@@ -40,11 +40,12 @@
         "marker": "public void saveState(Bundle outState)",
         "requires": [
           "ControlHelper.getSavedStateKey(mFieldName)",
-          "outState.putLong",
-          "datePickerDialog.dismiss()"
+          "outState.putLong"
         ],
-        "forbids": [],
-        "sha256": "cb8864d3b118804f30f5b7e91efef339eb626b791968108ed9dadc875b6e535e"
+        "forbids": [
+          "datePickerDialog"
+        ],
+        "sha256": "2947f881060d378d8d58666a4b2195164b4d5ab264ea356dc2046e429d424cb8"
       }
     }
   },

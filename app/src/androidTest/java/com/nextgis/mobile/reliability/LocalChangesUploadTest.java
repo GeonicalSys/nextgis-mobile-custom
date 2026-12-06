@@ -2,10 +2,13 @@ package com.nextgis.mobile.reliability;
 
 import android.accounts.Account;
 import android.accounts.AccountManager;
+import android.app.DatePickerDialog;
 import android.content.*;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
+import android.view.View;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.work.WorkManager;
@@ -14,13 +17,21 @@ import com.nextgis.maplib.datasource.ngw.Connection;
 import com.nextgis.maplib.map.*;
 import com.nextgis.maplib.util.*;
 import com.nextgis.maplibui.GISApplication;
+import com.nextgis.maplibui.activity.FormBuilderModifyAttributesActivity;
+import com.nextgis.maplibui.activity.ModifyAttributesActivity;
+import com.nextgis.maplibui.api.IControl;
 import com.nextgis.maplibui.mapui.LocalChangesWorker;
 import com.nextgis.maplibui.mapui.NGWVectorLayerUI;
 import com.nextgis.maplibui.util.CollectorProjectRegistry;
+import com.nextgis.maplibui.util.ConstantsUI;
+import com.nextgis.maplibui.util.FeatureFormDraftStore;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONArray;
@@ -721,6 +732,131 @@ public class LocalChangesUploadTest {
             assertLocalHistoryAndNumbers(f, 42);
         }
     }
+    @Test public void auditCalendarSurvivesAutosaveAndUploadsTheSelectedDate() throws Exception {
+        checkCalendarAutosaveAndUpload(true);
+    }
+
+    @Test public void standardCalendarSurvivesAutosaveAndUploadsTheSelectedDate() throws Exception {
+        checkCalendarAutosaveAndUpload(false);
+    }
+
+    private void checkCalendarAutosaveAndUpload(boolean ngfp) throws Exception {
+        LocalDate selected = LocalDate.of(2024, 2, 29);
+        try (Endpoint endpoint = new Endpoint(); Fixture f = new Fixture(endpoint)) {
+            assertNull("Use an isolated form workspace", FeatureFormDraftStore.load(f.app));
+            endpoint.serveFeatures = true;
+            f.layer.createField(new Field(GeoConstants.FTDate, "date_audit", "Дата аудита"));
+            f.layer.setIsEditable(true);
+            f.layer.setSyncType(Constants.SYNC_ALL);
+            f.layer.setSyncDirection(3);
+            assertTrue(f.layer.save());
+            GeoGeometry geometry = GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",
+                    GeoConstants.CRS_WEB_MERCATOR);
+            Intent intent = new Intent(f.app, ngfp ? FormBuilderModifyAttributesActivity.class
+                    : ModifyAttributesActivity.class)
+                    .putExtra(ConstantsUI.KEY_LAYER_ID, f.layer.getId())
+                    .putExtra(ConstantsUI.KEY_FEATURE_ID, (long) Constants.NOT_FOUND)
+                    .putExtra(ConstantsUI.KEY_GEOMETRY, geometry)
+                    .putExtra(ConstantsUI.KEY_GEOMETRY_CHANGED, true);
+            File form = null;
+            File meta = null;
+            try {
+                if (ngfp) {
+                    form = File.createTempFile("audit-date-form", ".json", f.app.getCacheDir());
+                    meta = File.createTempFile("audit-date-meta", ".json", f.app.getCacheDir());
+                    String layout = "[{\"type\":\"date_time\",\"attributes\":"
+                            + "{\"field\":\"date_audit\",\"date_type\":0,\"datetime\":null,\"last\":false}}]";
+                    Files.write(form.toPath(), layout.getBytes(StandardCharsets.UTF_8));
+                    Files.write(meta.toPath(), "{}".getBytes(StandardCharsets.UTF_8));
+                    intent.putExtra(ConstantsUI.KEY_FORM_PATH, form).putExtra(ConstantsUI.KEY_META_PATH, meta);
+                }
+                try (ActivityScenario<ModifyAttributesActivity> scenario = ActivityScenario.launch(intent)) {
+                    scenario.onActivity(activity -> {
+                        DatePickerDialog picker = openAuditCalendar(activity);
+                        picker.updateDate(selected.getYear(), selected.getMonthValue() - 1,
+                                selected.getDayOfMonth());
+                    });
+                    // The production checkpoint runs every 3 seconds while a new form is open.
+                    Thread.sleep(6500);
+                    FeatureFormDraftStore.Snapshot draft = FeatureFormDraftStore.load(f.app);
+                    assertNotNull("A real draft checkpoint must have happened", draft);
+                    assertEquals(f.layer.getId(), draft.layerId);
+                    assertEquals(0, endpoint.featureWrites.get());
+                    scenario.onActivity(activity -> {
+                        DatePickerDialog picker = auditCalendar(activity);
+                        assertTrue("Draft checkpoint must leave the calendar open", picker.isShowing());
+                        assertEquals(selected.getDayOfMonth(), picker.getDatePicker().getDayOfMonth());
+                        picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+                    });
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                    scenario.onActivity(activity -> assertEquals(selected, auditDate(activity)));
+                    scenario.recreate();
+                    scenario.onActivity(activity -> {
+                        assertEquals(selected, auditDate(activity));
+                        DatePickerDialog picker = openAuditCalendar(activity);
+                        picker.updateDate(2024, 2, 1);
+                        picker.getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
+                    });
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                    scenario.onActivity(activity -> {
+                        assertEquals(selected, auditDate(activity));
+                        activity.findViewById(com.nextgis.maplibui.R.id.form_save).performClick();
+                    });
+                    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+                    while (FeatureFormDraftStore.load(f.app) != null
+                            && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(50);
+                    assertNull("Form Save must complete", FeatureFormDraftStore.load(f.app));
+                }
+                f.awaitSent(f.layer);
+                assertEquals(1, endpoint.featureWrites.get());
+                URL readback = URI.create(endpoint.url() + "/api/resource/1329/feature/42").toURL();
+                try (InputStream response = readback.openStream()) {
+                    JSONObject feature = new JSONObject(new String(response.readAllBytes(), StandardCharsets.UTF_8));
+                    assertEquals(selected.toString(), feature.getJSONObject("fields").getString("date_audit"));
+                }
+            } finally {
+                FeatureFormDraftStore.clear(f.app);
+                if (form != null) Files.deleteIfExists(form.toPath());
+                if (meta != null) Files.deleteIfExists(meta.toPath());
+            }
+        }
+    }
+
+    private static IControl auditDateControl(ModifyAttributesActivity activity) {
+        try {
+            java.lang.reflect.Field fields = ModifyAttributesActivity.class.getDeclaredField("mFields");
+            fields.setAccessible(true);
+            Object control = ((Map<?, ?>) fields.get(activity)).get("date_audit");
+            assertNotNull("The form must bind its actual DATE control", control);
+            return (IControl) control;
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private static DatePickerDialog openAuditCalendar(ModifyAttributesActivity activity) {
+        assertTrue(((View) auditDateControl(activity)).performClick());
+        DatePickerDialog picker = auditCalendar(activity);
+        assertTrue(picker.isShowing());
+        return picker;
+    }
+
+    private static DatePickerDialog auditCalendar(ModifyAttributesActivity activity) {
+        IControl control = auditDateControl(activity);
+        try {
+            java.lang.reflect.Field dialog = control.getClass().getDeclaredField("datePickerDialog");
+            dialog.setAccessible(true);
+            return (DatePickerDialog) dialog.get(control);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private static LocalDate auditDate(ModifyAttributesActivity activity) {
+        long millis = (Long) auditDateControl(activity).getValue();
+        return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
     @Test public void savingLineUploadsImmediatelyEvenWhenFullAutoSyncIsDisabledWithoutChangingTime() throws Exception {
         try (Endpoint endpoint = new Endpoint(); Fixture f = new Fixture(endpoint)) {
             long before = ProjectSyncState.lastComplete(f.app, f.path);

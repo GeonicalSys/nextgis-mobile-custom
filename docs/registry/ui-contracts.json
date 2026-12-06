@@ -2759,11 +2759,12 @@
       "marker": "public void saveState(Bundle outState)",
       "requires": [
         "ControlHelper.getSavedStateKey(mFieldName)",
-        "outState.putLong",
-        "datePickerDialog.dismiss()"
+        "outState.putLong"
       ],
-      "forbids": [],
-      "sha256": "00ae61d4525d48d9ead93e0fdbebaf83511bbe900f7e937d1168349a8b8129a7"
+      "forbids": [
+        "datePickerDialog"
+      ],
+      "sha256": "f48ddbed6a345714bea78d7e7eb72431f31aca03c940d6f98296b341bd6f97d9"
     },
     {
       "id": "WF-DATE-STD-OPEN",
@@ -2844,11 +2845,12 @@
       "marker": "public void saveState(Bundle outState)",
       "requires": [
         "ControlHelper.getSavedStateKey(mFieldName)",
-        "outState.putLong",
-        "datePickerDialog.dismiss()"
+        "outState.putLong"
       ],
-      "forbids": [],
-      "sha256": "cb8864d3b118804f30f5b7e91efef339eb626b791968108ed9dadc875b6e535e"
+      "forbids": [
+        "datePickerDialog"
+      ],
+      "sha256": "2947f881060d378d8d58666a4b2195164b4d5ab264ea356dc2046e429d424cb8"
     },
     {
       "id": "WF-DATE-NGFP-OPEN",
@@ -5995,7 +5997,7 @@
         "Cursor.getLong(NULL/nonintegral) имеет implementation-defined результат/исключение по официальному API; blank/null/zero на устройстве здесь не подтверждены.",
         "Точный native результат прямого TIME callback с неинициализированными date ints и политика такого представления неизвестны."
       ],
-      "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field> и dismiss held DatePicker. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
+      "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field>. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
       "source_ids": [
         "WF-DATE-STD-INIT",
         "WF-DATE-STD-VALUE",
@@ -6015,7 +6017,8 @@
       ],
       "expectations": [
         "Oracle: проверять отдельно bound field type, числовой getValue, отображаемый текст, Bundle key/value и итоговый ContentValues; изменение source fingerprint требует semantic review, не автоматической замены ожидания.",
-        "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state."
+        "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state.",
+        "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
       ],
       "unknowns": [
         "Фактические tenant schema/значения, default zone/locale/clock и installed Cursor/formatter/API не наблюдались.",
@@ -6049,7 +6052,7 @@
         "SQL NULL/nonintegral cursor и malformed state/default/locale outcomes не приравниваются к explicit saved-state null.",
         "При actual FTDate snapshot применяет UTC-day conversion к числу; mode/date-looking text сами не доказывают FTDate или совпадение business day."
       ],
-      "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key, затем dismiss held DatePicker. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
+      "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
       "source_ids": [
         "WF-DATE-NGFP-INIT",
         "WF-DATE-NGFP-VALUE",
@@ -6071,7 +6074,8 @@
       ],
       "expectations": [
         "Oracle: при известном mode/schema/default/last/state отдельно сопоставлять text, mValue seed, shared Calendar/getter, accepted callbacks и output ContentValues; сохранять различие explicit-null/absent/copied value.",
-        "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review."
+        "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review.",
+        "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
       ],
       "unknowns": [
         "Actual private NGFP/date bindings/schema/preferences/clock/zone/locale/runtime не читались.",
@@ -8290,22 +8294,22 @@
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/control/DateTime.java",
-      "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded.",
+      "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
       "contract_ids": [
         "UI-FORM-DATE-STANDARD-VALUE",
         "UI-FORM-DATE-NGFP-VALUE"
       ],
-      "sha256": "a145b3e35fd0c0eb820109a5dc01d8cc38e155e6a65c9e4fd1d722dd3384fcc6"
+      "sha256": "1d6c6fa5f2ac16eff72fdb5158d0013bd02e05a4b8667abb1516b05e0d36a7d6"
     },
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/formcontrol/DateTime.java",
-      "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional.",
+      "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
       "contract_ids": [
         "UI-FORM-DATE-STANDARD-VALUE",
         "UI-FORM-DATE-NGFP-VALUE"
       ],
-      "sha256": "88f2f02eabee6636dc3c4de3f8132d51e0e414ae5a3fa09fa693e7fef6a0860c"
+      "sha256": "c2ccbab7d7bd1a2a0e93eb124a2e80444c21391fb6bd9a7a68ddde56e90d79f8"
     },
     {
       "repository": "maplibui",
