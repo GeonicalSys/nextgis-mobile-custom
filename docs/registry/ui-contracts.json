@@ -1049,10 +1049,11 @@
         "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
         "SyncResultUtil.readAccountFailureReasons(bundle, part)",
         "recordLateProjectFailure(result, failedProjects, target.name,",
-        "notifications.sendFailureNotification(context, failurePresentation)"
+        "notifications.sendFailureNotification(context, failurePresentation)",
+        "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
       ],
       "forbids": [],
-      "sha256": "78c721a13dd2203a035bfba0628719b86b3a764ce8582bb103199816ca5f885f"
+      "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -8190,7 +8191,7 @@
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "5cf5a5d9a8005887b5e75a5f66e703a2142cdd92a5c31825db0b38e1df38a7ea"
+      "sha256": "eef29d4c25973ddcefa1d21652131d59942130473de8e3ee6ae8713e6ff1d8cb"
     },
     {
       "repository": "maplib",
