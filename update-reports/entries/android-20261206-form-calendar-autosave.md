@@ -6,6 +6,7 @@ at: '2026-12-06T22:25:00+04:00'
 title: Проверка календаря форм при автосохранении и отправке даты
 why: В обеих формах выбранная дата аудита должна сохраняться после паузы в календаре, восстановления формы и синхронизации.
 covers:
+- maplibui
 - app/src/androidTest/java/com/nextgis/mobile/reliability/LocalChangesUploadTest.java
 - agent-system/knowledge/ui-contracts/ui-contracts-ui-form-date-ngfp-value.json
 - agent-system/knowledge/ui-contracts/ui-contracts-ui-form-date-standard-value.json
