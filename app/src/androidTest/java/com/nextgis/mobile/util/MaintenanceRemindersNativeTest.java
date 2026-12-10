@@ -138,14 +138,11 @@ public class MaintenanceRemindersNativeTest {
                                     + " update=" + reminder.update + " bounds=" + bounds + " height=" + decor.getHeight(),
                                     bounds.top >= 0 && bounds.bottom <= decor.getHeight());
                             if (reminder.update == MaintenanceReminders.Update.INSTALL) {
-                                assertEquals("Обновить", ((TextView) button).getText().toString());
-                                View later = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-                                assertTrue("Later remains visible", later.isShown() && later.getWidth() > 0);
-                                android.graphics.Rect laterBounds = new android.graphics.Rect(0, 0, later.getWidth(), later.getHeight());
-                                ((ViewGroup) decor).offsetDescendantRectToMyCoords(later, laterBounds);
-                                assertTrue("Both actions inside dialog: " + laterBounds,
-                                        laterBounds.top >= 0 && laterBounds.bottom <= decor.getHeight());
-                                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                                assertEquals("Установить", ((TextView) button).getText().toString());
+                                assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
+                                assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isShown());
+                                dialog.onBackPressed();
+                                assertTrue(dialog.isShowing());
                             } else dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
                         });
                     } finally {

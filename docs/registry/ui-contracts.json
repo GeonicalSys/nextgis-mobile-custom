@@ -1735,7 +1735,7 @@
         "startActivity(intent)"
       ],
       "forbids": [],
-      "sha256": "9acc94200817c748f914205976430b69971b69b1b55f98878ef8a43471fdf4b4"
+      "sha256": "060bf6f7df4716b646107c695b4ec94e219409544fd1bfb2ff33f6d99ac09ab1"
     },
     {
       "id": "WF-SETTINGS-RESET-CONFIRM",
@@ -3590,7 +3590,7 @@
         "MaintenanceReminders.markShown(activity, StartupUpdateCheckScheduler.PROCESS_SESSION)"
       ],
       "forbids": [],
-      "sha256": "71f0af58988f163c24881a090a5e4bc9752f3c4ff6c161d344e1cc4399b39024"
+      "sha256": "15afec9e9d2f99c745cb0277250fba7eb88cdd7c6691dd03ae7d58d7b29525f6"
     },
     {
       "id": "underlay-transfer-start",
@@ -6319,7 +6319,7 @@
         "Successful update check has a separate clock; local ready-APK validation does not prove internet success."
       ],
       "actions": [
-        "Acknowledge the advisory; a ready APK uses the existing manual Install/Later offer.",
+        "Acknowledge advisories with OK. A ready APK offers only Install; Back and outside touches leave the offer open.",
         "The reminder does not perform full sync or silently install an APK."
       ],
       "conditions": [
@@ -6340,7 +6340,7 @@
       "expectations": [
         "Oracle: exactly seven days does not warn, more than seven days does; update/check/project clocks advance only from their own events.",
         "Same process within24h suppresses another advisory; new process can warn again the same day. Local-only/different project cannot reuse the previous project warning.",
-        "Complete warning and Install/Later/OK actions remain available with bounded scrolling and unchanged handlers."
+        "The warning remains readable with bounded scrolling. The ready offer has one Install button and returns after the system installer is canceled."
       ],
       "unknowns": [
         "Process-scoped suppression is weaker than a global once-per-day policy; this release does not change that policy.",
@@ -7899,7 +7899,7 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "488f8c8d7fc6525695a979e1e37a0631145cc7ab0aef1147f1b205286c09b6c7"
+      "sha256": "27c495ea10723cf41a67df73fa9a8d56691a9ca403e40ab7d8a860aad5617406"
     },
     {
       "repository": "root",
@@ -7912,7 +7912,7 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "b1f89645caa524e232db0cbdb58e54cae7cfdcd90b7cca41a7ff5ef1a9f3f0b7"
+      "sha256": "a7b8142ee66f75512593991c2beb8bf2947e60c0287da8f49d2b8c45f4e148cb"
     },
     {
       "repository": "root",
@@ -8449,7 +8449,7 @@
       "contract_ids": [
         "UI-MAINTENANCE-REMINDERS"
       ],
-      "sha256": "6bc9e41f0f5e839f9bd58282e3c39cd6b5043427208924327f547693545bd88b"
+      "sha256": "bf863e6de4e00e61c20cc48c8d38ce8d2a917f8839c1028e2f7b62373687cfbd"
     },
     {
       "repository": "root",

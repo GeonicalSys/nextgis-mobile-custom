@@ -41,7 +41,7 @@
       "role": "module_manifest_ordered_value",
       "value": {
         "path": "app/src/main/java/com/nextgis/mobile/util/StartupUpdateCheckScheduler.java",
-        "responsibility": "Main-thread foreground-only startup retries with bounded backoff, focus/network/resume wakeups, completion restoration limited to the current process session and no duplicate in-flight requests."
+        "responsibility": "Main-thread foreground-only startup retries with bounded backoff, focus/network/resume/verified-APK wakeups, completion restoration limited to the current process session and no duplicate in-flight requests."
       }
     }
   },

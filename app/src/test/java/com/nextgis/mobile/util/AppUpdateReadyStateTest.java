@@ -133,7 +133,7 @@ public class AppUpdateReadyStateTest {
         }
     }
 
-    @Test @Config(qualifiers = "ru") public void laterKeepsReadyStateAndOnlyUpdateInvokesInstallation() {
+    @Test @Config(qualifiers = "ru") public void onlyInstallDismissesReadyOfferAndInvokesInstallation() {
         org.robolectric.android.controller.ActivityController<android.app.Activity> controller =
                 org.robolectric.Robolectric.buildActivity(android.app.Activity.class);
         android.app.Activity activity = controller.get();
@@ -144,15 +144,14 @@ public class AppUpdateReadyStateTest {
         try {
             dialog.show();
             assertEquals("Обновление готово", activity.getString(com.nextgis.mobile.R.string.update_ready_title));
-            assertEquals("Обновить", dialog.getButton(-1).getText().toString());
-            assertEquals("Позже", dialog.getButton(-2).getText().toString());
+            assertEquals("Установить", dialog.getButton(-1).getText().toString());
+            assertFalse(dialog.getButton(-2).isShown());
+            assertFalse(dialog.getButton(-3).isShown());
             assertEquals(0, installs.get());
-            dialog.getButton(-2).performClick();
-            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            dialog.onBackPressed();
+            assertTrue(dialog.isShowing());
             assertEquals(0, installs.get());
             assertNotNull(AppUpdateManager.readReadyUpdate(context));
-            dialog = AppUpdateManager.readyDialog(activity, "99.1", "", installs::incrementAndGet);
-            dialog.show();
             dialog.getButton(-1).performClick();
             Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             assertEquals(1, installs.get());

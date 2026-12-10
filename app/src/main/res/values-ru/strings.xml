@@ -194,9 +194,8 @@
     <string name="update_release_notes">Что нового:\n%1$s</string>
     <string name="update_error">Не удалось подготовить обновление. Попробуйте ещё раз позже.</string>
     <string name="update_ready_title">Обновление готово</string>
-    <string name="update_ready_message">Версия %1$s скачана и проверена. Установить обновление?</string>
-    <string name="update_install">Обновить</string>
-    <string name="update_later">Позже</string>
+    <string name="update_ready_message">Версия %1$s скачана и проверена. Для продолжения работы установите обновление.</string>
+    <string name="update_install">Установить</string>
     <string name="update_background_downloading">Обновление загружается в фоне. Можно продолжать работу.</string>
     <string name="update_waiting_network">Обновление скачается при подключении к Wi-Fi или мобильной сети без роуминга.</string>
     <string name="update_preparing_installation">Подготовка обновления…</string>

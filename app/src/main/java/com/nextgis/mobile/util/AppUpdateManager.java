@@ -39,6 +39,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -70,6 +71,7 @@ public final class AppUpdateManager
     private static final String UPDATE_STATE_PREFERENCES = "app_update_state";
     private static final String KEY_PENDING_INSTALL_MANIFEST = "pending_install_manifest";
     private static final String KEY_READY_MANIFEST = "ready_manifest";
+    private static final int INSTALL_UPDATE_REQUEST = 0x5541;
     private static final Object STATE_LOCK = new Object();
     private static final int BUFFER_SIZE = 128 * 1024;
     private static final int MAX_MANIFEST_SIZE = 512 * 1024;
@@ -80,6 +82,7 @@ public final class AppUpdateManager
     private static final AtomicBoolean BACKGROUND_PREPARE_IN_PROGRESS = new AtomicBoolean(false);
     private static final AtomicLong CHECK_SEQUENCE = new AtomicLong();
     private static final AtomicLong LAST_STARTUP_REVIEW = new AtomicLong();
+    private static WeakReference<AlertDialog> readyOfferDialog = new WeakReference<>(null);
     private static final OkHttpClient MANIFEST_HTTP_CLIENT = new OkHttpClient.Builder()
             .callTimeout(45, TimeUnit.SECONDS)
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -151,6 +154,7 @@ public final class AppUpdateManager
                     R.string.update_install_permission_not_granted,
                     Toast.LENGTH_LONG)
                     .show();
+            offerPreparedUpdateAgain(activity);
             return false;
         }
 
@@ -271,12 +275,10 @@ public final class AppUpdateManager
                         && !MaintenanceReminders.alreadyShown(activity, StartupUpdateCheckScheduler.PROCESS_SESSION)) {
                     boolean readyOffer = updateReady && reminder.update != MaintenanceReminders.Update.DOWNLOAD;
                     if (readyOffer) {
-                        readyDialog(activity, manifest.versionName, manifest.releaseNotes,
-                                reminder.message(activity), () -> installPreparedUpdate(activity, manifest)).show();
+                        showReadyUpdate(activity, manifest, reminder.message(activity));
                     } else MaintenanceReminders.dialog(activity, reminder).show();
                     MaintenanceReminders.markShown(activity, StartupUpdateCheckScheduler.PROCESS_SESSION);
-                    // An offline warning never completes the pending network check. A ready
-                    // offer already contains Install/Later and must not be offered twice.
+                    // An offline warning never completes the pending network check.
                     finishCheck(completion, checkError == null && (readyOffer
                             || manifest.versionCode <= BuildConfig.VERSION_CODE));
                     return;
@@ -316,7 +318,7 @@ public final class AppUpdateManager
                     finishCheck(completion, false);
                     return;
                 }
-                showReadyUpdate(activity, manifest);
+                showReadyUpdate(activity, manifest, "");
                 HyperLog.v(Constants.TAG, "Updater check completed id=" + checkId + " result=offer_shown"
                         + " availableVersion=" + manifest.versionName + " availableCode=" + manifest.versionCode
                         + " elapsedMs=" + (SystemClock.elapsedRealtime() - started));
@@ -501,12 +503,45 @@ public final class AppUpdateManager
     }
 
 
-    private static void showReadyUpdate(Activity activity, UpdateManifest manifest)
+    private static void showReadyUpdate(Activity activity, UpdateManifest manifest, String reminder)
     {
-        readyDialog(activity, manifest.versionName, manifest.releaseNotes,
-                () -> installPreparedUpdate(activity, manifest)).show();
+        AlertDialog existing = readyOfferDialog.get();
+        if (existing != null && existing.getOwnerActivity() == activity && existing.isShowing()) return;
+        AlertDialog dialog = readyDialog(activity, manifest.versionName, manifest.releaseNotes, reminder,
+                () -> installPreparedUpdate(activity, manifest));
+        dialog.setOwnerActivity(activity);
+        readyOfferDialog = new WeakReference<>(dialog);
+        dialog.show();
     }
 
+    private static void offerPreparedUpdateAgain(Activity activity)
+    {
+        IO_EXECUTOR.execute(() -> {
+            UpdateManifest ready = readReadyUpdate(activity);
+            if (ready != null) {
+                runOnUiThread(activity, () -> showReadyUpdate(activity, ready, ""));
+            } else {
+                AppUpdateWorker.enqueue(activity.getApplicationContext());
+            }
+        });
+    }
+
+    public static boolean onInstallationResult(Activity activity, int requestCode, int resultCode)
+    {
+        if (requestCode != INSTALL_UPDATE_REQUEST) return false;
+        if (resultCode != Activity.RESULT_OK) offerPreparedUpdateAgain(activity);
+        return true;
+    }
+
+    public static Runnable watchPreparedUpdate(Context context, Runnable onReady)
+    {
+        SharedPreferences preferences = pendingInstallationPreferences(context);
+        SharedPreferences.OnSharedPreferenceChangeListener listener = (changed, key) -> {
+            if (KEY_READY_MANIFEST.equals(key) && changed.contains(KEY_READY_MANIFEST)) onReady.run();
+        };
+        preferences.registerOnSharedPreferenceChangeListener(listener);
+        return () -> preferences.unregisterOnSharedPreferenceChangeListener(listener);
+    }
 
     static AlertDialog readyDialog(Context context, String version, String notes, Runnable install)
     {
@@ -525,9 +560,10 @@ public final class AppUpdateManager
         AlertDialog dialog = builder
                 .setTitle(R.string.update_ready_title)
                 .setMessage(message)
-                .setNegativeButton(R.string.update_later, null)
+                .setCancelable(false)
                 .setPositiveButton(R.string.update_install, (prompt, which) -> install.run())
                 .create();
+        dialog.setCanceledOnTouchOutside(false);
         return reminder.isEmpty() ? dialog : MaintenanceReminders.scrollable(dialog);
     }
 
@@ -549,7 +585,6 @@ public final class AppUpdateManager
                         "updates/update-" + manifest.versionCode + ".apk");
                 if (!apk.isFile() || apk.length() != manifest.apkSize
                         || !manifest.apkSha256.equalsIgnoreCase(sha256File(apk))) {
-                    AppUpdateWorker.enqueue(activity.getApplicationContext());
                     throw new IOException("Prepared APK is missing or corrupt");
                 }
                 validateDownloadedApk(activity, apk, manifest);
@@ -559,6 +594,8 @@ public final class AppUpdateManager
                     requestInstallation(activity, validated, manifest);
                 });
             } catch (Exception error) {
+                clearReadyUpdate(activity, manifest.toJson().toString());
+                AppUpdateWorker.enqueue(activity.getApplicationContext());
                 runOnUiThread(activity, () -> {
                     dismiss(progress);
                     showError(activity, error);
@@ -865,12 +902,14 @@ public final class AppUpdateManager
             com.nextgis.maplibui.util.FittedDialogs.compatBuilder(activity)
                     .setTitle(R.string.update_install_permission_title)
                     .setMessage(R.string.update_install_permission_message)
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> offerPreparedUpdateAgain(activity))
+                    .setOnCancelListener(dialog -> offerPreparedUpdateAgain(activity))
                     .setPositiveButton(R.string.update_open_settings, (dialog, which) -> {
                         if (!savePendingInstallation(activity, manifest)) {
                             showError(
                                     activity,
-                                    new IOException("Cannot persist pending update state"));
+                                    new IOException("Cannot persist pending update state"),
+                                    () -> offerPreparedUpdateAgain(activity));
                             return;
                         }
                         Intent settingsIntent = new Intent(
@@ -880,7 +919,7 @@ public final class AppUpdateManager
                             activity.startActivity(settingsIntent);
                         } catch (ActivityNotFoundException error) {
                             clearPendingInstallation(activity);
-                            showError(activity, error);
+                            showError(activity, error, () -> offerPreparedUpdateAgain(activity));
                         }
                     })
                     .show();
@@ -893,14 +932,20 @@ public final class AppUpdateManager
                 apkFile);
         Intent installIntent = new Intent(Intent.ACTION_INSTALL_PACKAGE)
                 .setData(apkUri)
+                .putExtra(Intent.EXTRA_RETURN_RESULT, true)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            activity.startActivity(installIntent);
+            activity.startActivityForResult(installIntent, INSTALL_UPDATE_REQUEST);
         } catch (ActivityNotFoundException error) {
             Intent fallbackIntent = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(apkUri, "application/vnd.android.package-archive")
+                    .putExtra(Intent.EXTRA_RETURN_RESULT, true)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            activity.startActivity(fallbackIntent);
+            try {
+                activity.startActivityForResult(fallbackIntent, INSTALL_UPDATE_REQUEST);
+            } catch (ActivityNotFoundException unavailable) {
+                showError(activity, unavailable, () -> offerPreparedUpdateAgain(activity));
+            }
         }
     }
 
@@ -975,6 +1020,11 @@ public final class AppUpdateManager
 
     private static void showError(Activity activity, Exception error)
     {
+        showError(activity, error, null);
+    }
+
+    private static void showError(Activity activity, Exception error, Runnable retry)
+    {
         if (!isActivityUsable(activity)) {
             return;
         }
@@ -982,7 +1032,8 @@ public final class AppUpdateManager
         com.nextgis.maplibui.util.FittedDialogs.compatBuilder(activity)
                 .setTitle(R.string.update_title)
                 .setMessage(R.string.update_error)
-                .setPositiveButton(android.R.string.ok, null)
+                .setPositiveButton(android.R.string.ok, retry == null ? null : (dialog, which) -> retry.run())
+                .setOnCancelListener(retry == null ? null : dialog -> retry.run())
                 .show();
     }
 

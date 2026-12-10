@@ -172,6 +172,7 @@ public class SettingsActivity
             int resultCode,
             Intent data)    {
         super.onActivityResult(requestCode, resultCode, data);
+        if (AppUpdateManager.onInstallationResult(this, requestCode, resultCode)) return;
 
         switch (requestCode) {
             case REQUEST_NOTIFICATION_PERMISSION:
