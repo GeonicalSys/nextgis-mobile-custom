@@ -3726,13 +3726,14 @@
       "path": "src/main/java/com/nextgis/maplib/map/LayerIdentifyPolicy.java",
       "marker": "public static boolean shouldInclude(VectorLayer layer)",
       "requires": [
-        "layer != null && layer.isVisible()"
+        "return layer != null"
       ],
       "forbids": [
         "LocalVectorTile",
-        "getLayerOriginMetadata"
+        "getLayerOriginMetadata",
+        "isVisible"
       ],
-      "sha256": "1e91e39462d9457a70d95a3c68c0434275067d1dc1e7137f6c44c181863bb565"
+      "sha256": "d92fe6757882f9c9837c05efe9f00377ff1ecc65cf369939d334fa456c23c5d7"
     },
     {
       "id": "visible-vector-long-press",
@@ -6403,7 +6404,7 @@
     {
       "id": "UI-MAP-IDENTIFY-VISIBLE-VECTORS",
       "group": "identify",
-      "title": "Выбор только видимых векторных объектов",
+      "title": "Выбор векторных объектов по тапу",
       "surface": "Map tap and long-press",
       "variants": [
         "lisa",
@@ -6412,20 +6413,19 @@
       "widgets": [
         "mapViewMaplibre"
       ],
-      "meaning": "Map identify candidates require visible=true; a legacy rendering flag does not expose hidden objects.",
-      "value_origin": "Layer visibility -> LayerIdentifyPolicy.shouldInclude -> three MapFragment tap/long-press branches -> original SQLite/RTree candidate/query and existing chooser.",
-      "units": "Layer visibility boolean and original feature identities; screen pixels convert through each existing tap envelope, unchanged.",
+      "meaning": "Tap and long-press can identify features in any loaded vector layer of the current map.",
+      "value_origin": "Loaded vector layers -> LayerIdentifyPolicy.shouldInclude -> three MapFragment tap/long-press branches -> original SQLite/RTree candidates and geometry check.",
+      "units": "Original feature identities. Each gesture converts screen pixels through its existing tap envelope.",
       "updates": [
-        "Switching a layer off excludes it from both selection gestures.",
-        "Old mobile_render_mode/local_vector_tiles metadata remains serialized but never bypasses visibility."
+        "Layer visibility affects rendering. Its features can participate in identification at both visibility settings."
       ],
       "actions": [
-        "Enable a layer before selecting its objects on the map; existing attribute navigation and write-right gates are unchanged."
+        "Tap or long-press a feature position. Select a result when multiple objects overlap. Available actions follow the selected layer's editing rights."
       ],
       "conditions": [
         "The same policy is used for native tap, long-press and legacy Canvas tap."
       ],
-      "saved_state": "No saved rows, geometry, schema, FID, editing permissions or sync settings are migrated by this policy change.",
+      "saved_state": "Selecting a feature preserves layer visibility and uses its stored geometry, attributes and feature ID.",
       "source_ids": [
         "visible-vector-identify",
         "visible-vector-long-press",
@@ -6433,10 +6433,10 @@
         "visible-vector-native-tap"
       ],
       "expectations": [
-        "Oracle: two overlapping hidden vectors, one carrying old render metadata, produce neither candidate; enabling one produces its original attributes."
+        "A single hidden feature can be selected directly. Overlapping visible and hidden features can be chosen from one list. The selected hidden layer stays off."
       ],
       "unknowns": [
-        "Native post-removal selection/source matrix is NOT_RUN; source and compiled policy fixtures are not device acceptance."
+        "The legacy Canvas gesture path shares the source policy. Native MapLibre gesture evidence is recorded separately."
       ]
     },
     {

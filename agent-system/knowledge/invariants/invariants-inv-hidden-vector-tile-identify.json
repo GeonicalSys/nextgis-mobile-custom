@@ -65,17 +65,18 @@
     "definition": {
       "role": "complete_registry_definition",
       "value": {
-        "title": "Only visible vector layers participate in tap and long-press identification",
+        "title": "Loaded vector layers participate in tap and long-press identification regardless of visibility",
         "owners": [
           "maplib",
           "app"
         ],
-        "statement": "LayerIdentifyPolicy requires a nonnull visible vector layer. Old local_vector_tiles origin metadata does not bypass hidden-layer selection. Tap and long-press share this rule. Turning rendering off preserves original SQLite geometry, attributes, schema and editing/sync rights; it does not implicitly expose hidden objects through the map.",
+        "statement": "LayerIdentifyPolicy accepts every nonnull loaded vector layer, including layers using old local_vector_tiles origin metadata. Tap and long-press query original SQLite geometry and attributes without enabling the layer. Feature actions use the layer's existing editing rights.",
         "related_code": [
           "maplib/src/main/java/com/nextgis/maplib/map/LayerIdentifyPolicy.java",
           "app/src/main/java/com/nextgis/mobile/fragment/MapFragment.kt",
           "maplib/src/test/java/com/nextgis/maplib/map/LayerIdentifyPolicyTest.java",
-          "app/src/androidTest/java/com/nextgis/mobile/rendering/DirectVectorTilesTest.java"
+          "app/src/androidTest/java/com/nextgis/mobile/rendering/DirectVectorTilesTest.java",
+          "app/src/androidTest/java/com/nextgis/mobile/rendering/TrackControlsTest.java"
         ],
         "verify_smoke": [
           "SMOKE-HIDDEN-VECTOR-TILE-IDENTIFY"

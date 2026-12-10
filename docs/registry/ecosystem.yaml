@@ -178,10 +178,10 @@ contracts:
     or external-database availability never mutates resource identity or local data, and Android retries only failed pull
     layers without repeating successful ones. Published kvartal/vydel/vertexfeature_recent mobile configs may still carry
     local_vector_tiles; the current mobile preserves it as inert origin metadata, selects direct SQLite tiles for supported
-    ordinary renderers and excludes hidden vectors from map identify. Schema, authoritative geometry/FID, editability and
-    sync policy remain separately authoritative. The producer configs are unchanged; exact clean-source bytes/hashes are regression
-    inputs, not business data. Canonical LISA scenario/resource references to the removed LocalVectorTileProvider require
-    owner follow-up before end-to-end closure.
+    ordinary renderers and identifies vectors on the current map regardless of visibility. Schema, authoritative geometry/FID,
+    editability and sync policy remain separately authoritative. The producer configs are unchanged; exact clean-source bytes/hashes
+    are regression inputs, not business data. Canonical LISA scenario/resource references to the removed LocalVectorTileProvider
+    require owner follow-up before end-to-end closure.
   owners:
   - app
   - maplib

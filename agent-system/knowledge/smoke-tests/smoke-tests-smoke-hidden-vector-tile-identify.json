@@ -57,12 +57,12 @@
           "maplib"
         ],
         "steps": [
-          "Prepare overlapping visible vectors with and without old local_vector_tiles metadata",
-          "Turn both layers off in the layer list",
-          "Tap and long-press a known technical feature position",
-          "Enable one layer, repeat both selections and inspect its original attributes"
+          "Prepare one read-only vector layer and two overlapping vector layers, with and without old local_vector_tiles metadata",
+          "Turn off the lone layer and tap and long-press at the known feature position",
+          "Tap at the two overlapping geometries with both layers off and again with one layer on",
+          "Select a hidden-layer result and inspect the original feature ID, attributes, rights and visibility"
         ],
-        "expected": "Neither hidden layer is queried/listed; the visible layer is identifiable through full original SQLite attributes. Legacy rendering metadata never bypasses visibility or changes stored rows/rights."
+        "expected": "The lone hidden feature is selected directly. Each overlapping feature appears exactly once. The selected feature uses its original attributes and rights. Layer visibility is preserved."
       }
     }
   },

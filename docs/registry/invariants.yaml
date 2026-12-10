@@ -2290,18 +2290,19 @@ invariants:
     - app/docs/README.md
     - docs/reference/official-differences.md
   INV-HIDDEN-VECTOR-TILE-IDENTIFY:
-    title: Only visible vector layers participate in tap and long-press identification
+    title: Loaded vector layers participate in tap and long-press identification regardless of visibility
     owners:
     - maplib
     - app
-    statement: LayerIdentifyPolicy requires a nonnull visible vector layer. Old local_vector_tiles origin metadata does not
-      bypass hidden-layer selection. Tap and long-press share this rule. Turning rendering off preserves original SQLite geometry,
-      attributes, schema and editing/sync rights; it does not implicitly expose hidden objects through the map.
+    statement: LayerIdentifyPolicy accepts every nonnull loaded vector layer, including layers using old local_vector_tiles
+      origin metadata. Tap and long-press query original SQLite geometry and attributes without enabling the layer. Feature
+      actions use the layer's existing editing rights.
     related_code:
     - maplib/src/main/java/com/nextgis/maplib/map/LayerIdentifyPolicy.java
     - app/src/main/java/com/nextgis/mobile/fragment/MapFragment.kt
     - maplib/src/test/java/com/nextgis/maplib/map/LayerIdentifyPolicyTest.java
     - app/src/androidTest/java/com/nextgis/mobile/rendering/DirectVectorTilesTest.java
+    - app/src/androidTest/java/com/nextgis/mobile/rendering/TrackControlsTest.java
     verify_smoke:
     - SMOKE-HIDDEN-VECTOR-TILE-IDENTIFY
     must_update_docs:
@@ -2318,7 +2319,7 @@ invariants:
       and actual measured system/Java headroom. Source/owner/content/style generations fence late work. Resource pressure
       is retryable without successful partial PBF, ID thinning or simplification. There is no HTTP server, socket queue or
       503 retry route. These bounds do not cap all SDK native allocations or prove OOM impossible. Preserve style order, full
-      original editor reads and visible-only identify semantics.
+      original editor reads and visibility-independent vector identify semantics.
     related_code:
     - maplib/src/main/java/com/nextgis/maplib/map/RenderTileWorkGate.java
     - maplib/src/main/java/com/nextgis/maplib/map/RenderMemoryGuard.java

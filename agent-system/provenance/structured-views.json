@@ -26,13 +26,13 @@
     },
     "docs/registry/invariants.yaml": {
       "layout_id": "lisa:mobile:metadata:invariants-registry",
-      "sha256_utf8_lf": "edd49e1ca93ea1b6e4ab57d0242697397cb9d5696b85df18dccce1f878e73a83",
+      "sha256_utf8_lf": "446b451be09217ade7768ab28d1f69c204ac03570561d622086aa65f8bb90135",
       "source_fingerprints": {
         "agent-system/provenance/keyed-docs-registries.json": "19ab1241499dc790d3d759a492b82bcce80ef30944309c0ef0d714d4660260fa",
         "docs/scripts/keyed_registry_knowledge.py": "11c5b3647e72bdfcaeb12b5dd7662b304cc0492787a4660bb90e6deaf74d85dc",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "928ff6e3edd5102df7872b425ced6dab2593eda06069fc9810bddc93584c7ef2",
+      "ordered_records_sha256": "9f1265f31817beb60955646e02ca08fdb667aa601ea4f9e8eedd25c58e72aa95",
       "ordered_count": 93
     },
     "docs/registry/upstream-overlaps.yaml": {
@@ -48,13 +48,13 @@
     },
     "docs/registry/smoke-tests.yaml": {
       "layout_id": "lisa:mobile:metadata:smoke-tests-registry",
-      "sha256_utf8_lf": "f48dc50aa79555de44687768526d8f71f440779a9d2590dd1573b5349518f37a",
+      "sha256_utf8_lf": "2ef388736a484cb42b2a8167af60352ab38921158d11d5d3a60d5f1249dfe864",
       "source_fingerprints": {
         "agent-system/provenance/keyed-docs-registries.json": "19ab1241499dc790d3d759a492b82bcce80ef30944309c0ef0d714d4660260fa",
         "docs/scripts/keyed_registry_knowledge.py": "11c5b3647e72bdfcaeb12b5dd7662b304cc0492787a4660bb90e6deaf74d85dc",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "f6788269110e0bb46bfbee902b945f3908e336a2cb21d7914c7a7cbc58c8fdee",
+      "ordered_records_sha256": "f95a50cc897276707418d98f4b058641d6cd9c3b6f27130ea95d005f4b633ce8",
       "ordered_count": 121
     },
     "docs/registry/config-keys.yaml": {
@@ -81,13 +81,13 @@
     },
     "docs/registry/ecosystem.yaml": {
       "layout_id": "lisa:mobile:metadata:ecosystem-registry",
-      "sha256_utf8_lf": "80043bb891b93d668d669ec2382343ec8d57836c43147037e6c8ff69eb91a70d",
+      "sha256_utf8_lf": "847b3ae5246681029d1c8250ca8d5bd2d08732dc2f700d0f2bbae964d4c9c562",
       "source_fingerprints": {
         "agent-system/provenance/sectioned-docs-registries.json": "1cae6c05e81c279fff124b0723959efe0ebac368e90baf7a5ab2d0bb3e2f0f35",
         "docs/scripts/keyed_registry_knowledge.py": "11c5b3647e72bdfcaeb12b5dd7662b304cc0492787a4660bb90e6deaf74d85dc",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "04471bd83312a74836c2632b874cca1dab91df806b2973b7731ac2a7f1008859",
+      "ordered_records_sha256": "a5230504c8aec029c87b20e879497b1d9544861a8fe98e9424251dcb7a0b2e39",
       "ordered_count": 15
     },
     "docs/registry/change-impact.yaml": {
@@ -114,13 +114,13 @@
     },
     "docs/registry/ui-contracts.json": {
       "layout_id": "lisa:mobile:metadata:ui-contracts-registry",
-      "sha256_utf8_lf": "1337aff697efa940aac6aee7afa6788849336ae0e4230c24d056999b0942532c",
+      "sha256_utf8_lf": "2d093617011cbc9d9673e50fb857ae9e972b9cd33d0e9a702ed4a62293e7970c",
       "source_fingerprints": {
         "agent-system/provenance/ui-contracts.json": "466c091fc7477ee2e0949e1cb84defa7eaf2f4473aae773aab024d21e512dc7c",
         "docs/scripts/ui_catalogue_knowledge.py": "123673e3984832ec94154f4ad354b47b396782de67fdd544be9edab098ba33f9",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "e0b01da46f464ffbacf216d9a320592c57219889a5c6b0537ce0538453df6ad4",
+      "ordered_records_sha256": "bfe15f5d71925794446c00eef0d11af3025e8ccbde84254b8aa0ff599090b545",
       "ordered_count": 511
     }
   }
