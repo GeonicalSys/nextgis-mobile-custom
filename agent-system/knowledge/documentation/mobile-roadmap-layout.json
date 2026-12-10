@@ -112,6 +112,11 @@
     },
     {
       "type": "contains",
+      "target": "lisa:mobile:task:mobile-roadmap-retry-pending-changes",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
       "target": "lisa:mobile:resource:mobile-roadmap-vector-tile-heading",
       "status": "source_backed"
     },
