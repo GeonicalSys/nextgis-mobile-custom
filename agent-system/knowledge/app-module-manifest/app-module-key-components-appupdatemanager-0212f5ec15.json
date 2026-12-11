@@ -41,7 +41,7 @@
       "role": "module_manifest_ordered_value",
       "value": {
         "path": "app/src/main/java/com/nextgis/mobile/util/AppUpdateManager.java",
-        "responsibility": "Branch-specific Lisa Mobile manifest, trusted versioned URL, integrity, identity, Android 9-10 archive-certificate fallback, process-death-safe install continuation, and correlated check/network/HTTP/error/result logs; automatic completion distinguishes a valid result from a retry and does not require Android VALIDATED."
+        "responsibility": "Branch-specific Lisa Mobile manifest, trusted versioned URL, integrity, identity, Android 9-10 archive-certificate fallback, process-death-safe install continuation, a single required action for verified APKs and a renewed offer after installer cancellation, and correlated check/network/HTTP/error/result logs; automatic completion distinguishes a valid result from a retry and does not require Android VALIDATED."
       }
     }
   },

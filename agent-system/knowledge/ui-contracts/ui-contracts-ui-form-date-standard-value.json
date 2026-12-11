@@ -82,7 +82,7 @@
           "Cursor.getLong(NULL/nonintegral) имеет implementation-defined результат/исключение по официальному API; blank/null/zero на устройстве здесь не подтверждены.",
           "Точный native результат прямого TIME callback с неинициализированными date ints и политика такого представления неизвестны."
         ],
-        "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field> и dismiss held DatePicker. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
+        "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field>. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
         "source_ids": [
           "WF-DATE-STD-INIT",
           "WF-DATE-STD-VALUE",
@@ -102,7 +102,8 @@
         ],
         "expectations": [
           "Oracle: проверять отдельно bound field type, числовой getValue, отображаемый текст, Bundle key/value и итоговый ContentValues; изменение source fingerprint требует semantic review, не автоматической замены ожидания.",
-          "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state."
+          "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state.",
+          "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
         ],
         "unknowns": [
           "Фактические tenant schema/значения, default zone/locale/clock и installed Cursor/formatter/API не наблюдались.",

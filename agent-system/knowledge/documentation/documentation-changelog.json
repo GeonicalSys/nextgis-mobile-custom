@@ -94,6 +94,16 @@
   "relations": [
     {
       "type": "contains",
+      "target": "lisa:mobile:evidence:documentation-changelog-2026-12-10-required-ready-update",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:evidence:documentation-changelog-2026-12-10-hidden-layer-identify",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
       "target": "lisa:mobile:evidence:documentation-changelog-perf01-phone-20261116",
       "status": "source_backed"
     },
@@ -110,6 +120,11 @@
     {
       "type": "contains",
       "target": "lisa:mobile:evidence:documentation-changelog-2026-11-24-walk-finish-recovery",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:evidence:documentation-changelog-2026-11-24-parallel-full",
       "status": "source_backed"
     },
     {

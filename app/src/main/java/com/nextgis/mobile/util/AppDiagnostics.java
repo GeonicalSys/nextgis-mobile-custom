@@ -50,7 +50,8 @@ public final class AppDiagnostics {
     private static final Set<String> CONTEXTS = new HashSet<>(
             Arrays.asList("app", "device", "os", "runtime", "gpu", "trace"));
     private static final Set<String> DIAGNOSTIC_CONTEXTS = new HashSet<>(
-            Arrays.asList("map_runtime", "gps_recovery", "sync_journal", "report_origin", "process_exit", "background_gps_start"));
+            Arrays.asList("map_runtime", "gps_recovery", "sync_journal", "sync_attempt", "report_origin",
+                    "process_exit", "background_gps_start"));
     private static volatile com.nextgis.maplib.util.MapRuntimeDiagnostics.Trace startup;
     private static volatile Context diagnosticContext;
 
@@ -140,6 +141,7 @@ public final class AppDiagnostics {
         startup = null;
         if (trace != null) trace.finish(0, null);
         DiagnosticsProcessExitReporter.reportAsync();
+        SyncAttemptDiagnostics.replayAsync(diagnosticContext);
     }
 
     static void configure(Context context, SentryAndroidOptions options) {
@@ -354,10 +356,10 @@ public final class AppDiagnostics {
             event.setUser(user);
         }
         java.util.List<String> contextKeys = java.util.Collections.list(event.getContexts().keys());
-        contextKeys.sort(java.util.Comparator.comparingInt(key -> "report_origin".equals(key) ? 0
-                : "process_exit".equals(key) ? 1 : "sync_journal".equals(key) ? 2
-                : "background_gps_start".equals(key) ? 3 : "gps_recovery".equals(key) ? 4
-                : "map_runtime".equals(key) ? 5 : 6));
+        contextKeys.sort(java.util.Comparator.comparingInt(key -> "sync_attempt".equals(key) ? 0
+                : "report_origin".equals(key) ? 1 : "process_exit".equals(key) ? 2
+                : "sync_journal".equals(key) ? 3 : "background_gps_start".equals(key) ? 4
+                : "gps_recovery".equals(key) ? 5 : "map_runtime".equals(key) ? 6 : 7));
         for (String key : contextKeys) {
             Object context = event.getContexts().get(key);
             if (context instanceof Response) {

@@ -39,12 +39,12 @@
       "value": {
         "repository": "maplibui",
         "path": "src/main/java/com/nextgis/maplibui/control/DateTime.java",
-        "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded.",
+        "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
         "contract_ids": [
           "UI-FORM-DATE-STANDARD-VALUE",
           "UI-FORM-DATE-NGFP-VALUE"
         ],
-        "sha256": "a145b3e35fd0c0eb820109a5dc01d8cc38e155e6a65c9e4fd1d722dd3384fcc6"
+        "sha256": "1d6c6fa5f2ac16eff72fdb5158d0013bd02e05a4b8667abb1516b05e0d36a7d6"
       }
     }
   },

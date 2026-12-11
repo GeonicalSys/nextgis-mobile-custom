@@ -2,8 +2,12 @@ package com.nextgis.mobile.rendering;
 
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.PointF;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.nextgis.maplib.datasource.*;
@@ -13,6 +17,7 @@ import com.nextgis.maplib.util.DatabaseContext;
 import com.nextgis.maplib.util.GeoConstants;
 import com.nextgis.maplibui.mapui.NGWVectorLayerUI;
 import com.nextgis.mobile.reliability.EmulatorNetworkFixture;
+import com.nextgis.mobile.fragment.MapFragment;
 import com.nextgis.mobile.util.VerificationEnvironment;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -22,6 +27,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import static org.junit.Assert.*;
@@ -51,7 +57,7 @@ public class DirectVectorTilesTest {
                     assertEquals(schema, layer.getFields());
                     assertFalse("Config read-only policy must survive the renderer migration", layer.isEditable());
                     assertFalse("The published hidden state must be preserved", layer.isVisible());
-                    assertFalse("A hidden config is not an identify candidate", LayerIdentifyPolicy.shouldInclude(layer));
+                    assertTrue("The hidden layer must be eligible for identify", LayerIdentifyPolicy.shouldInclude(layer));
                     layer.setVisible(true); assertTrue(layer.save());
                 } catch (Exception error) { throw new AssertionError(error); }});
                 reload(f, layer); assertStreaming(f, layer);
@@ -60,10 +66,93 @@ public class DirectVectorTilesTest {
                 f.screen.onActivity(activity -> {
                     layer.setVisible(false);
                     ((MapDrawable) f.app.getMap()).checkLayerVisibility(layer.getId());
-                    assertFalse(LayerIdentifyPolicy.shouldInclude(layer));
+                    assertTrue(LayerIdentifyPolicy.shouldInclude(layer));
                 });
             }
         }
+    }
+
+    @Test public void tapAndLongPressSelectOriginalFeatureWithoutShowingHiddenLayer() throws Exception {
+        try (VectorStyleRenderingTest.Fixture f = new VectorStyleRenderingTest.Fixture()) {
+            NGWVectorLayerUI layer = add(f, false, 40);
+            reload(f, layer);
+            f.screen.onActivity(activity -> {
+                MapDrawable map = (MapDrawable) f.app.getMap();
+                layer.setVisible(false);
+                map.checkLayerVisibility(layer.getId());
+                assertFalse(layer.isVisible());
+                assertNull(activity.getMapFragment().getSelectedLayer());
+            });
+            f.renderedFrame();
+            assertTrue("The layer body must stay off before selection",
+                    hits(f, layer, "nglayer-layer-" + layer.getId()).isEmpty());
+
+            pressMap(f, 0.002, false);
+            f.screen.onActivity(activity -> assertNull("An empty tap must not select the hidden layer",
+                    activity.getMapFragment().getSelectedLayer()));
+
+            pressMap(f, 0, false);
+            assertSelectedWhileHidden(f, layer);
+
+            f.screen.onActivity(activity -> activity.getMapFragment().setNewMode(MapFragment.MODE_NORMAL));
+            pressMap(f, 0, true);
+            assertSelectedWhileHidden(f, layer);
+        }
+    }
+
+    private static void pressMap(VectorStyleRenderingTest.Fixture f, double longitude, boolean longPress) {
+        // Keep consecutive presses outside the map's double-tap window.
+        SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout() + 100L);
+        AtomicReference<PointF> screenPoint = new AtomicReference<>();
+        f.screen.onActivity(activity -> {
+            MapDrawable map = (MapDrawable) f.app.getMap();
+            View view = map.getMaplibreMapView();
+            PointF local = map.getMaplibreMap().getProjection()
+                    .toScreenLocation(new org.maplibre.android.geometry.LatLng(0, longitude));
+            assertTrue(local.x >= 0 && local.x < view.getWidth());
+            assertTrue(local.y >= 0 && local.y < view.getHeight());
+            int[] origin = new int[2];
+            view.getLocationOnScreen(origin);
+            screenPoint.set(new PointF(local.x + origin[0], local.y + origin[1]));
+        });
+        PointF point = screenPoint.get();
+        long start = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, point.x, point.y, 0);
+        try {
+            InstrumentationRegistry.getInstrumentation().sendPointerSync(down);
+            SystemClock.sleep(longPress ? ViewConfiguration.getLongPressTimeout() + 150L : 60L);
+            MotionEvent up = MotionEvent.obtain(start, SystemClock.uptimeMillis(),
+                    MotionEvent.ACTION_UP, point.x, point.y, 0);
+            try {
+                InstrumentationRegistry.getInstrumentation().sendPointerSync(up);
+            } finally {
+                up.recycle();
+            }
+        } finally {
+            down.recycle();
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    private static void assertSelectedWhileHidden(VectorStyleRenderingTest.Fixture f, NGWVectorLayerUI layer) throws Exception {
+        AtomicBoolean selected = new AtomicBoolean();
+        await("Map gesture must select an original feature from the hidden layer", () -> {
+            f.screen.onActivity(activity -> selected.set(activity.getMapFragment().getSelectedLayer() == layer));
+            return selected.get();
+        });
+        f.screen.onActivity(activity -> {
+            MapFragment map = activity.getMapFragment();
+            assertSame(layer, map.getSelectedLayer());
+            long featureId = map.getEditLayerOverlay().getSelectedFeatureId();
+            assertEquals(42L, featureId);
+            assertEquals("51", map.getSelectedLayer().getFeature(featureId).getFieldValueAsString("vyd"));
+            assertEquals(MapFragment.MODE_SELECT_FOR_VIEW, ((MaplibreMapInteraction) map).getMode().intValue());
+            assertTrue(activity.getBottomToolbar().getMenu()
+                    .findItem(com.nextgis.mobile.R.id.menu_feature_attributes).isEnabled());
+            assertFalse("Identifying the feature must leave the layer switched off", layer.isVisible());
+        });
+        assertTrue("The layer body must stay off after selection",
+                hits(f, layer, "nglayer-layer-" + layer.getId()).isEmpty());
     }
 
     @Test public void liveFireflyAndAdvancedPolygonEditsKeepDirectSourcesAndOriginalRows() throws Exception {

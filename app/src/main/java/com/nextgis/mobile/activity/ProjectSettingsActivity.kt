@@ -85,6 +85,11 @@ class ProjectSettingsActivity : AppCompatActivity() {
         refresh()
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        AppUpdateManager.onInstallationResult(this, requestCode, resultCode)
+    }
+
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()

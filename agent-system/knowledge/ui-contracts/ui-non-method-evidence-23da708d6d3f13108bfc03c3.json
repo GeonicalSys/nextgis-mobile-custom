@@ -39,12 +39,12 @@
       "value": {
         "repository": "maplibui",
         "path": "src/main/java/com/nextgis/maplibui/formcontrol/DateTime.java",
-        "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional.",
+        "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
         "contract_ids": [
           "UI-FORM-DATE-STANDARD-VALUE",
           "UI-FORM-DATE-NGFP-VALUE"
         ],
-        "sha256": "88f2f02eabee6636dc3c4de3f8132d51e0e414ae5a3fa09fa693e7fef6a0860c"
+        "sha256": "c2ccbab7d7bd1a2a0e93eb124a2e80444c21391fb6bd9a7a68ddde56e90d79f8"
       }
     }
   },

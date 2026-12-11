@@ -177,6 +177,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     private var ngwUrlImportInProgress = false
     private val startupUpdateCheckHandler = Handler(Looper.getMainLooper())
     private var updateNetworkCallback: ConnectivityManager.NetworkCallback? = null
+    private var unwatchPreparedUpdate: Runnable? = null
     private var crashRecoveryOffered = false
     private var companionCheckedThisLaunch = false
     private var recheckPermissionsOnResume = false
@@ -232,6 +233,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             savedInstanceState?.getString("startup_update_session") == StartupUpdateCheckScheduler.PROCESS_SESSION,
             savedInstanceState?.getBoolean("startup_update_completed", false) == true
         )
+        unwatchPreparedUpdate = AppUpdateManager.watchPreparedUpdate(this, startupUpdateCheck::onReadyUpdate)
 
         setContentView(R.layout.activity_main)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
@@ -1237,6 +1239,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         //http://stackoverflow.com/questions/10114324/show-dialogfragment-from-onactivityresult
         //http://stackoverflow.com/questions/16265733/failure-delivering-result-onactivityforresult/18345899
         super.onActivityResult(requestCode, resultCode, data)
+        if (AppUpdateManager.onInstallationResult(this, requestCode, resultCode)) return
         if (DebugCompanionInstaller.onActivityResult(this, requestCode, null)) return
 
         when (requestCode) {
@@ -2138,6 +2141,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         trackPowerWarning.close()
         HyperLog.v(Constants.TAG, "MainActivity.onDestroy")
         startupUpdateCheck.close()
+        unwatchPreparedUpdate?.run()
         stopWatchingUpdateNetwork()
         ngwUrlExecutor.shutdownNow()
         mMessageReceiver = null

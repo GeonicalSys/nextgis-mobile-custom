@@ -66,7 +66,7 @@
           "Successful update check has a separate clock; local ready-APK validation does not prove internet success."
         ],
         "actions": [
-          "Acknowledge the advisory; a ready APK uses the existing manual Install/Later offer.",
+          "Acknowledge advisories with OK. A ready APK offers only Install; Back and outside touches leave the offer open.",
           "The reminder does not perform full sync or silently install an APK."
         ],
         "conditions": [
@@ -87,7 +87,7 @@
         "expectations": [
           "Oracle: exactly seven days does not warn, more than seven days does; update/check/project clocks advance only from their own events.",
           "Same process within24h suppresses another advisory; new process can warn again the same day. Local-only/different project cannot reuse the previous project warning.",
-          "Complete warning and Install/Later/OK actions remain available with bounded scrolling and unchanged handlers."
+          "The warning remains readable with bounded scrolling. The ready offer has one Install button and returns after the system installer is canceled."
         ],
         "unknowns": [
           "Process-scoped suppression is weaker than a global once-per-day policy; this release does not change that policy.",

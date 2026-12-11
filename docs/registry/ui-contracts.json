@@ -1049,10 +1049,11 @@
         "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
         "SyncResultUtil.readAccountFailureReasons(bundle, part)",
         "recordLateProjectFailure(result, failedProjects, target.name,",
-        "notifications.sendFailureNotification(context, failurePresentation)"
+        "notifications.sendFailureNotification(context, failurePresentation)",
+        "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
       ],
       "forbids": [],
-      "sha256": "78c721a13dd2203a035bfba0628719b86b3a764ce8582bb103199816ca5f885f"
+      "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -1734,7 +1735,7 @@
         "startActivity(intent)"
       ],
       "forbids": [],
-      "sha256": "9acc94200817c748f914205976430b69971b69b1b55f98878ef8a43471fdf4b4"
+      "sha256": "060bf6f7df4716b646107c695b4ec94e219409544fd1bfb2ff33f6d99ac09ab1"
     },
     {
       "id": "WF-SETTINGS-RESET-CONFIRM",
@@ -2759,11 +2760,12 @@
       "marker": "public void saveState(Bundle outState)",
       "requires": [
         "ControlHelper.getSavedStateKey(mFieldName)",
-        "outState.putLong",
-        "datePickerDialog.dismiss()"
+        "outState.putLong"
       ],
-      "forbids": [],
-      "sha256": "00ae61d4525d48d9ead93e0fdbebaf83511bbe900f7e937d1168349a8b8129a7"
+      "forbids": [
+        "datePickerDialog"
+      ],
+      "sha256": "f48ddbed6a345714bea78d7e7eb72431f31aca03c940d6f98296b341bd6f97d9"
     },
     {
       "id": "WF-DATE-STD-OPEN",
@@ -2844,11 +2846,12 @@
       "marker": "public void saveState(Bundle outState)",
       "requires": [
         "ControlHelper.getSavedStateKey(mFieldName)",
-        "outState.putLong",
-        "datePickerDialog.dismiss()"
+        "outState.putLong"
       ],
-      "forbids": [],
-      "sha256": "cb8864d3b118804f30f5b7e91efef339eb626b791968108ed9dadc875b6e535e"
+      "forbids": [
+        "datePickerDialog"
+      ],
+      "sha256": "2947f881060d378d8d58666a4b2195164b4d5ab264ea356dc2046e429d424cb8"
     },
     {
       "id": "WF-DATE-NGFP-OPEN",
@@ -3587,7 +3590,7 @@
         "MaintenanceReminders.markShown(activity, StartupUpdateCheckScheduler.PROCESS_SESSION)"
       ],
       "forbids": [],
-      "sha256": "71f0af58988f163c24881a090a5e4bc9752f3c4ff6c161d344e1cc4399b39024"
+      "sha256": "15afec9e9d2f99c745cb0277250fba7eb88cdd7c6691dd03ae7d58d7b29525f6"
     },
     {
       "id": "underlay-transfer-start",
@@ -3723,13 +3726,14 @@
       "path": "src/main/java/com/nextgis/maplib/map/LayerIdentifyPolicy.java",
       "marker": "public static boolean shouldInclude(VectorLayer layer)",
       "requires": [
-        "layer != null && layer.isVisible()"
+        "return layer != null"
       ],
       "forbids": [
         "LocalVectorTile",
-        "getLayerOriginMetadata"
+        "getLayerOriginMetadata",
+        "isVisible"
       ],
-      "sha256": "1e91e39462d9457a70d95a3c68c0434275067d1dc1e7137f6c44c181863bb565"
+      "sha256": "d92fe6757882f9c9837c05efe9f00377ff1ecc65cf369939d334fa456c23c5d7"
     },
     {
       "id": "visible-vector-long-press",
@@ -5995,7 +5999,7 @@
         "Cursor.getLong(NULL/nonintegral) имеет implementation-defined результат/исключение по официальному API; blank/null/zero на устройстве здесь не подтверждены.",
         "Точный native результат прямого TIME callback с неинициализированными date ints и политика такого представления неизвестны."
       ],
-      "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field> и dismiss held DatePicker. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
+      "saved_state": "saveState сохраняет Long либо явный null по nextgis_control_<field>. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. Absent control, null getter, explicit-null ContentValues и copy-preserved empty — разные состояния: base putFieldValue сам не добавляет putNull для null getter; copied defaults могут сохранить отдельное значение.",
       "source_ids": [
         "WF-DATE-STD-INIT",
         "WF-DATE-STD-VALUE",
@@ -6015,7 +6019,8 @@
       ],
       "expectations": [
         "Oracle: проверять отдельно bound field type, числовой getValue, отображаемый текст, Bundle key/value и итоговый ContentValues; изменение source fingerprint требует semantic review, не автоматической замены ожидания.",
-        "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state."
+        "Контрпример: объявить DATE значением UTC-midnight, TIME секундами либо очистку поля только по пустому отображению/nullable getter без доказанного producer и downstream state.",
+        "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
       ],
       "unknowns": [
         "Фактические tenant schema/значения, default zone/locale/clock и installed Cursor/formatter/API не наблюдались.",
@@ -6049,7 +6054,7 @@
         "SQL NULL/nonintegral cursor и malformed state/default/locale outcomes не приравниваются к explicit saved-state null.",
         "При actual FTDate snapshot применяет UTC-day conversion к числу; mode/date-looking text сами не доказывают FTDate или совпадение business day."
       ],
-      "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key, затем dismiss held DatePicker. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
+      "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
       "source_ids": [
         "WF-DATE-NGFP-INIT",
         "WF-DATE-NGFP-VALUE",
@@ -6071,7 +6076,8 @@
       ],
       "expectations": [
         "Oracle: при известном mode/schema/default/last/state отдельно сопоставлять text, mValue seed, shared Calendar/getter, accepted callbacks и output ContentValues; сохранять различие explicit-null/absent/copied value.",
-        "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review."
+        "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review.",
+        "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
       ],
       "unknowns": [
         "Actual private NGFP/date bindings/schema/preferences/clock/zone/locale/runtime не читались.",
@@ -6313,7 +6319,7 @@
         "Successful update check has a separate clock; local ready-APK validation does not prove internet success."
       ],
       "actions": [
-        "Acknowledge the advisory; a ready APK uses the existing manual Install/Later offer.",
+        "Acknowledge advisories with OK. A ready APK offers only Install; Back and outside touches leave the offer open.",
         "The reminder does not perform full sync or silently install an APK."
       ],
       "conditions": [
@@ -6334,7 +6340,7 @@
       "expectations": [
         "Oracle: exactly seven days does not warn, more than seven days does; update/check/project clocks advance only from their own events.",
         "Same process within24h suppresses another advisory; new process can warn again the same day. Local-only/different project cannot reuse the previous project warning.",
-        "Complete warning and Install/Later/OK actions remain available with bounded scrolling and unchanged handlers."
+        "The warning remains readable with bounded scrolling. The ready offer has one Install button and returns after the system installer is canceled."
       ],
       "unknowns": [
         "Process-scoped suppression is weaker than a global once-per-day policy; this release does not change that policy.",
@@ -6398,7 +6404,7 @@
     {
       "id": "UI-MAP-IDENTIFY-VISIBLE-VECTORS",
       "group": "identify",
-      "title": "Выбор только видимых векторных объектов",
+      "title": "Выбор векторных объектов по тапу",
       "surface": "Map tap and long-press",
       "variants": [
         "lisa",
@@ -6407,20 +6413,19 @@
       "widgets": [
         "mapViewMaplibre"
       ],
-      "meaning": "Map identify candidates require visible=true; a legacy rendering flag does not expose hidden objects.",
-      "value_origin": "Layer visibility -> LayerIdentifyPolicy.shouldInclude -> three MapFragment tap/long-press branches -> original SQLite/RTree candidate/query and existing chooser.",
-      "units": "Layer visibility boolean and original feature identities; screen pixels convert through each existing tap envelope, unchanged.",
+      "meaning": "Tap and long-press can identify features in any loaded vector layer of the current map.",
+      "value_origin": "Loaded vector layers -> LayerIdentifyPolicy.shouldInclude -> three MapFragment tap/long-press branches -> original SQLite/RTree candidates and geometry check.",
+      "units": "Original feature identities. Each gesture converts screen pixels through its existing tap envelope.",
       "updates": [
-        "Switching a layer off excludes it from both selection gestures.",
-        "Old mobile_render_mode/local_vector_tiles metadata remains serialized but never bypasses visibility."
+        "Layer visibility affects rendering. Its features can participate in identification at both visibility settings."
       ],
       "actions": [
-        "Enable a layer before selecting its objects on the map; existing attribute navigation and write-right gates are unchanged."
+        "Tap or long-press a feature position. Select a result when multiple objects overlap. Available actions follow the selected layer's editing rights."
       ],
       "conditions": [
         "The same policy is used for native tap, long-press and legacy Canvas tap."
       ],
-      "saved_state": "No saved rows, geometry, schema, FID, editing permissions or sync settings are migrated by this policy change.",
+      "saved_state": "Selecting a feature preserves layer visibility and uses its stored geometry, attributes and feature ID.",
       "source_ids": [
         "visible-vector-identify",
         "visible-vector-long-press",
@@ -6428,10 +6433,10 @@
         "visible-vector-native-tap"
       ],
       "expectations": [
-        "Oracle: two overlapping hidden vectors, one carrying old render metadata, produce neither candidate; enabling one produces its original attributes."
+        "A single hidden feature can be selected directly. Overlapping visible and hidden features can be chosen from one list. The selected hidden layer stays off."
       ],
       "unknowns": [
-        "Native post-removal selection/source matrix is NOT_RUN; source and compiled policy fixtures are not device acceptance."
+        "The legacy Canvas gesture path shares the source policy. Native MapLibre gesture evidence is recorded separately."
       ]
     },
     {
@@ -7894,7 +7899,7 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "488f8c8d7fc6525695a979e1e37a0631145cc7ab0aef1147f1b205286c09b6c7"
+      "sha256": "27c495ea10723cf41a67df73fa9a8d56691a9ca403e40ab7d8a860aad5617406"
     },
     {
       "repository": "root",
@@ -7907,7 +7912,7 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "b1f89645caa524e232db0cbdb58e54cae7cfdcd90b7cca41a7ff5ef1a9f3f0b7"
+      "sha256": "a7b8142ee66f75512593991c2beb8bf2947e60c0287da8f49d2b8c45f4e148cb"
     },
     {
       "repository": "root",
@@ -8186,7 +8191,7 @@
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "5cf5a5d9a8005887b5e75a5f66e703a2142cdd92a5c31825db0b38e1df38a7ea"
+      "sha256": "eef29d4c25973ddcefa1d21652131d59942130473de8e3ee6ae8713e6ff1d8cb"
     },
     {
       "repository": "maplib",
@@ -8290,22 +8295,22 @@
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/control/DateTime.java",
-      "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded.",
+      "purpose": "Static picker selector constants/current mValue initializer and anonymous callback ownership for generic date UI; methods are separately guarded. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
       "contract_ids": [
         "UI-FORM-DATE-STANDARD-VALUE",
         "UI-FORM-DATE-NGFP-VALUE"
       ],
-      "sha256": "a145b3e35fd0c0eb820109a5dc01d8cc38e155e6a65c9e4fd1d722dd3384fcc6"
+      "sha256": "1d6c6fa5f2ac16eff72fdb5158d0013bd02e05a4b8667abb1516b05e0d36a7d6"
     },
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/formcontrol/DateTime.java",
-      "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional.",
+      "purpose": "Independent Calendar/mValue/null initializers, selector fields and anonymous callback ownership; source carrier observations remain conditional. DatePicker cleanup belongs to view detachment, while saveState captures the confirmed value.",
       "contract_ids": [
         "UI-FORM-DATE-STANDARD-VALUE",
         "UI-FORM-DATE-NGFP-VALUE"
       ],
-      "sha256": "88f2f02eabee6636dc3c4de3f8132d51e0e414ae5a3fa09fa693e7fef6a0860c"
+      "sha256": "c2ccbab7d7bd1a2a0e93eb124a2e80444c21391fb6bd9a7a68ddde56e90d79f8"
     },
     {
       "repository": "maplibui",
@@ -8444,7 +8449,7 @@
       "contract_ids": [
         "UI-MAINTENANCE-REMINDERS"
       ],
-      "sha256": "6bc9e41f0f5e839f9bd58282e3c39cd6b5043427208924327f547693545bd88b"
+      "sha256": "bf863e6de4e00e61c20cc48c8d38ce8d2a917f8839c1028e2f7b62373687cfbd"
     },
     {
       "repository": "root",

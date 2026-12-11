@@ -91,7 +91,7 @@
           "maplib",
           "app"
         ],
-        "statement": "Direct SQLite tile builds use shared cancellable two-permit pre-dispatch admission, per-layer serialization and actual measured system/Java headroom. Source/owner/content/style generations fence late work. Resource pressure is retryable without successful partial PBF, ID thinning or simplification. There is no HTTP server, socket queue or 503 retry route. These bounds do not cap all SDK native allocations or prove OOM impossible. Preserve style order, full original editor reads and visible-only identify semantics.",
+        "statement": "Direct SQLite tile builds use shared cancellable two-permit pre-dispatch admission, per-layer serialization and actual measured system/Java headroom. Source/owner/content/style generations fence late work. Resource pressure is retryable without successful partial PBF, ID thinning or simplification. There is no HTTP server, socket queue or 503 retry route. These bounds do not cap all SDK native allocations or prove OOM impossible. Preserve style order, full original editor reads and visibility-independent vector identify semantics.",
         "related_code": [
           "maplib/src/main/java/com/nextgis/maplib/map/RenderTileWorkGate.java",
           "maplib/src/main/java/com/nextgis/maplib/map/RenderMemoryGuard.java",

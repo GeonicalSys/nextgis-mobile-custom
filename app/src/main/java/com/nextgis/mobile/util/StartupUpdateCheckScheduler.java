@@ -31,6 +31,7 @@ public final class StartupUpdateCheckScheduler {
     private boolean resumed;
     private boolean closed;
     private boolean inFlight;
+    private boolean newReadyUpdate;
     private int retryIndex;
     private int attemptNumber;
     private long scheduledAt = Long.MAX_VALUE;
@@ -64,6 +65,13 @@ public final class StartupUpdateCheckScheduler {
     public void onNetworkChanged() {
         retryIndex = 0;
         schedule(START_DELAY_MS, "network_changed");
+    }
+
+    public void onReadyUpdate() {
+        pending = true;
+        newReadyUpdate = inFlight;
+        retryIndex = 0;
+        schedule(START_DELAY_MS, "ready_update");
     }
 
     public void complete(String reason) {
@@ -105,7 +113,10 @@ public final class StartupUpdateCheckScheduler {
             if (!inFlight || currentAttempt != attemptNumber) return;
             inFlight = false;
             if (closed || !pending) return;
-            if (completed) {
+            if (newReadyUpdate) {
+                newReadyUpdate = false;
+                schedule(START_DELAY_MS, "ready_update");
+            } else if (completed) {
                 complete("valid_result");
             } else {
                 long delay = RETRY_DELAYS_MS[retryIndex];

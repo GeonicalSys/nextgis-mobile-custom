@@ -127,25 +127,36 @@ public final class ProjectSyncRunner {
         }
         boolean ownsProgress = false;
         boolean interrupted = false;
+        boolean diagnosticProjectFailure = false;
         List<String> failedProjects = new ArrayList<>();
         int failureReasons = SyncResultUtil.FAILURE_NONE;
         SyncAdapter.FailurePresentation failurePresentation = null;
         SyncAdapter notifications = new SyncAdapter(context, true);
         long generation = NgwSyncIo.captureGeneration();
+        String layerPath = requested.getString(com.nextgis.maplib.datasource.ngw.SyncAdapter.ACTION_LPATH);
+        String recoveryTarget = requested.getString(EXTRA_RECOVERY_TARGET);
+        boolean manual = requested.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false);
+        SyncAttemptDiagnostics diagnostics = null;
+        boolean handled = false;
         AppDiagnostics.operation(AppDiagnostics.Operation.SYNC, AppDiagnostics.Phase.START);
         try {
+            boolean all = allProjects(context);
+            diagnostics = SyncAttemptDiagnostics.start(context, accounts,
+                    recoveryTarget != null ? "recovery" : manual ? "manual" : "scheduled",
+                    layerPath != null ? "layer" : recoveryTarget != null ? "recovery_project"
+                            : all ? "all_projects" : "active_project");
             ProjectOperationCoordinator.requireScopedSyncDependents();
             com.nextgis.maplib.service.NGWSyncService.markSyncStarted();
             context.sendBroadcast(new Intent(SyncAdapter.SYNC_START).setPackage(context.getPackageName()));
             notifications.sendNotification(context, SyncAdapter.SYNC_START, null);
-            List<Target> targets = plan(inventory(context), allProjects(context),
-                    requested.getString(com.nextgis.maplib.datasource.ngw.SyncAdapter.ACTION_LPATH),
-                    requested.getString(EXTRA_RECOVERY_TARGET));
-            boolean manual = requested.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false);
+            List<Target> targets = plan(inventory(context), all, layerPath, recoveryTarget);
+            if (diagnostics != null) diagnostics.plan(targets, accounts.size());
             SyncRecoveryJournal.enqueueOrThrow(context, targets, accounts, manual);
+            if (diagnostics != null) diagnostics.queued();
             ownsProgress = NgwSyncProgress.ensureSession(context, Math.max(1, targets.size() * accounts.size()));
             for (Target target : targets) {
                 if (Thread.currentThread().isInterrupted() || generation != NgwSyncIo.captureGeneration()) break;
+                if (diagnostics != null) diagnostics.project(target);
                 MapContentProviderHelper map = null;
                 SyncWorkspaceSession session = null;
                 boolean background = false;
@@ -163,7 +174,8 @@ public final class ProjectSyncRunner {
                         map = new MapDrawable(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888),
                                 context, target.mapFile(), app.getLayerFactory(), false);
                     }
-                    session = new SyncWorkspaceSession(map, target.uid, generation);
+                    session = new SyncWorkspaceSession(map, target.uid, generation,
+                            diagnostics == null ? null : diagnostics::observeLayer);
                     try (SyncWorkspaceSession.Scope scope = session.enter()) {
                         if (background && !map.load()) throw new IOException("Cannot load project map");
                         onMain(app::prepareProjectSyncState);
@@ -182,18 +194,25 @@ public final class ProjectSyncRunner {
                             SyncResultUtil.clearAccountFailureSnapshot(bundle);
                             bundle.putBoolean(OfflineSyncIntentService.EXTRA_PROJECT_OPERATION_ALREADY_HELD, true);
                             bundle.putBoolean(com.nextgis.maplib.datasource.ngw.SyncAdapter.EXTRA_QUEUE_OWNS_LIFECYCLE, true);
+                            if (diagnostics != null) diagnostics.account(target, account, map, layerPath);
                             try {
                                 pass.perform(account, bundle, authority, provider, part);
                             } catch (RuntimeException error) {
-                                AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
+                                if (diagnostics != null) diagnostics.error(error);
+                                else AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
                                 SyncWorkspaceSession.markFailed(); part.stats.numIoExceptions++;
                                 HyperLog.e(Constants.TAG, "Project account sync failed project=" + target.key(), error);
                             }
+                            if (diagnostics != null) diagnostics.stage("drain_account_tasks");
                             interrupted |= awaitChildren(session, lease);
                             // No successful result may hide ready local edits still left in this account's outbox.
-                            if (!part.hasError() && com.nextgis.maplibui.mapui.LocalChangesWorker.hasPending(map, account.name))
-                                part.stats.numIoExceptions++;
+                            boolean pending = !part.hasError()
+                                    && com.nextgis.maplibui.mapui.LocalChangesWorker.hasPending(map, account.name);
+                            if (pending) part.stats.numIoExceptions++;
                             boolean complete = !part.hasError() && !session.hasFailed()
+                                    && !session.isCancelled() && !interrupted && !Thread.currentThread().isInterrupted()
+                                    && !app.hasCollectorImportBatchRegistered();
+                            boolean pendingOnly = pending && !session.hasFailed()
                                     && !session.isCancelled() && !interrupted && !Thread.currentThread().isInterrupted()
                                     && !app.hasCollectorImportBatchRegistered();
                             if (complete && !SyncRecoveryJournal.complete(context, target, account.name)) {
@@ -206,8 +225,9 @@ public final class ProjectSyncRunner {
                             }
                             projectComplete &= complete;
                             if (complete) completedAccounts.add(account.name);
+                            int reasons = SyncResultUtil.FAILURE_NONE;
                             if (!complete) {
-                                int reasons = SyncResultUtil.readAccountFailureReasons(bundle, part);
+                                reasons = SyncResultUtil.readAccountFailureReasons(bundle, part);
                                 if (reasons == SyncResultUtil.FAILURE_NONE || session.hasFailed()
                                         || session.isCancelled() || interrupted
                                         || Thread.currentThread().isInterrupted()
@@ -215,6 +235,8 @@ public final class ProjectSyncRunner {
                                     reasons |= SyncResultUtil.FAILURE_OTHER;
                                 failureReasons |= reasons;
                             }
+                            if (diagnostics != null)
+                                diagnostics.accountResult(account, map, layerPath, part, reasons, complete, pendingOnly);
                             aggregate(result, part);
                             if (session.isCancelled() || interrupted) break;
                         }
@@ -231,19 +253,25 @@ public final class ProjectSyncRunner {
                     fullProjectComplete = false;
                     if (error instanceof InterruptedException) interrupted = true;
                     else {
+                        diagnosticProjectFailure = true;
                         result.stats.numIoExceptions++;
                         projectFailureRecorded = true;
                         failureReasons |= SyncResultUtil.FAILURE_OTHER;
                         if (!failedProjects.contains(target.name)) failedProjects.add(target.name);
                         HyperLog.e(Constants.TAG, "Project sync failed project=" + target.key(), error);
-                        AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
+                        if (diagnostics != null) diagnostics.error(error);
+                        else AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
                     }
                 } finally {
                     try {
                         if (session != null) {
+                            if (diagnostics != null) diagnostics.stage("drain_project_tasks");
                             interrupted |= awaitChildren(session, lease);
                             lateChildFailed = session.hasFailed();
                             lateChildCancelled = session.isCancelled();
+                            if (diagnostics != null && lateChildFailed)
+                                diagnostics.stage("project_child_failed");
+                            diagnosticProjectFailure |= lateChildFailed;
                             fullProjectComplete &= !lateChildFailed && !lateChildCancelled;
                             if (lateChildFailed || lateChildCancelled || interrupted
                                     || Thread.currentThread().isInterrupted())
@@ -254,12 +282,14 @@ public final class ProjectSyncRunner {
                         // Restore only runtime bookkeeping for the open project, retaining every journal.
                         onMain(app::prepareProjectSyncState);
                     } catch (Exception error) {
+                        diagnosticProjectFailure = true;
                         fullProjectComplete = false;
                         result.stats.numIoExceptions++;
                         projectFailureRecorded = true;
                         failureReasons |= SyncResultUtil.FAILURE_OTHER;
                         if (!failedProjects.contains(target.name)) failedProjects.add(target.name);
                         HyperLog.e(Constants.TAG, "Project sync cleanup failed project=" + target.key(), error);
+                        if (diagnostics != null) diagnostics.error(error);
                     }
                 }
                 // A child can fail during final drain after account outcomes were collected.
@@ -271,6 +301,7 @@ public final class ProjectSyncRunner {
                 // Persist only after all child jobs and cleanup have finished successfully.
                 if (fullProjectComplete && !interrupted && !Thread.currentThread().isInterrupted()
                         && generation == NgwSyncIo.captureGeneration()) {
+                    if (diagnostics != null) diagnostics.completingProject();
                     long now = System.currentTimeMillis();
                     if (!com.nextgis.maplib.util.ProjectSyncState.markComplete(context, target.path, now))
                         throw new IOException("Cannot persist full project sync completion");
@@ -282,14 +313,30 @@ public final class ProjectSyncRunner {
                 }
                 if (interrupted || generation != NgwSyncIo.captureGeneration()) break;
             }
+            handled = true;
         } catch (Exception error) {
+            diagnosticProjectFailure = true;
             result.stats.numIoExceptions++;
             failureReasons |= SyncResultUtil.FAILURE_OTHER;
             HyperLog.e(Constants.TAG, com.nextgis.maplib.util.ProdLogUtil.withStack("Project sync queue failed", error));
-            AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
+            if (diagnostics != null) diagnostics.error(error);
+            else AppDiagnostics.report(AppDiagnostics.Operation.SYNC, error);
+            handled = true;
         } finally {
+            boolean cancelled = interrupted || Thread.currentThread().isInterrupted()
+                    || generation != NgwSyncIo.captureGeneration();
+            boolean failed = result.hasError() || !failedProjects.isEmpty();
+            if (diagnostics != null) {
+                try {
+                    if (handled) diagnostics.finish(result, diagnosticProjectFailure, cancelled);
+                    else diagnostics.abandon();
+                } catch (RuntimeException unavailable) {
+                    android.util.Log.w("ProjectSyncRunner", "Cannot finish sync diagnostics", unavailable);
+                }
+            }
             AppDiagnostics.operation(AppDiagnostics.Operation.SYNC,
-                    interrupted ? AppDiagnostics.Phase.CANCELLED : AppDiagnostics.Phase.FINISHED);
+                    cancelled ? AppDiagnostics.Phase.CANCELLED
+                            : failed ? AppDiagnostics.Phase.FAILED : AppDiagnostics.Phase.FINISHED);
             if (ownsProgress) {
                 if (interrupted || generation != NgwSyncIo.captureGeneration()) NgwSyncProgress.cancel();
                 else NgwSyncProgress.finishSession();

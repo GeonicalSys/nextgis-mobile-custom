@@ -45,7 +45,7 @@
           "MaintenanceReminders.markShown(activity, StartupUpdateCheckScheduler.PROCESS_SESSION)"
         ],
         "forbids": [],
-        "sha256": "71f0af58988f163c24881a090a5e4bc9752f3c4ff6c161d344e1cc4399b39024"
+        "sha256": "15afec9e9d2f99c745cb0277250fba7eb88cdd7c6691dd03ae7d58d7b29525f6"
       }
     }
   },

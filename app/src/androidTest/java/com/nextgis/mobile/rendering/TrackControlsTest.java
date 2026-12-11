@@ -561,17 +561,41 @@ public class TrackControlsTest {
                 } else { Ui.text(i == 3 ? "Трек: Первый маршрут" : "Трек: Второй маршрут"); await(t::panel); }
             }
             TrackActions.visibility(t.f.app, second, false, () -> {}); t.source(second, false);
-            t.f.screen.onActivity(activity -> { for (VectorLayerUI layer : objects) {
-                layer.setVisible(false); t.map().checkLayerVisibility(layer.getId());
-            }});
-            t.tap(0); await(t::panel); // One remaining track is selected directly.
-            TrackActions.visibility(t.f.app, first, false, () -> {}); t.source(first, false);
-            t.f.screen.onActivity(activity -> { point.setVisible(true); t.map().checkLayerVisibility(point.getId()); });
+            t.f.screen.onActivity(activity -> {
+                point.setVisible(false);
+                line.setVisible(false);
+                t.map().checkLayerVisibility(point.getId());
+                t.map().checkLayerVisibility(line.getId());
+            });
             t.tap(0);
+            Ui.text("Трек: Первый маршрут");
+            await(t::panel);
+
+            TrackActions.visibility(t.f.app, first, false, () -> {}); t.source(first, false);
+            t.f.screen.onActivity(activity -> {
+                polygon.setVisible(false);
+                t.map().checkLayerVisibility(polygon.getId());
+            });
+            t.tap(0);
+            for (String name : names) {
+                await(() -> {
+                    android.view.accessibility.AccessibilityNodeInfo row = Ui.find(node ->
+                            node.getText() != null && node.getText().toString().startsWith(name + ":"));
+                    if (row == null) return false;
+                    row.recycle();
+                    return true;
+                });
+            }
+            Ui.tap(node -> node.getText() != null && node.getText().toString().startsWith(names[0] + ":"));
             AtomicBoolean chosen = new AtomicBoolean();
-            await(() -> { t.f.screen.onActivity(activity -> chosen.set(activity.getMapFragment().getSelectedLayer() == point));
-                return chosen.get(); });
-            assertFalse("A lone vector object is selected directly", t.panel());
+            await(() -> {
+                t.f.screen.onActivity(activity -> chosen.set(activity.getMapFragment().getSelectedLayer() == point));
+                return chosen.get();
+            });
+            t.f.screen.onActivity(activity -> {
+                for (VectorLayerUI layer : objects) assertFalse(layer.isVisible());
+            });
+            assertFalse("Selecting a hidden object closes the track panel", t.panel());
         }
     }
 

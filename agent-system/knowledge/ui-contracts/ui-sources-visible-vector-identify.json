@@ -39,13 +39,14 @@
         "path": "src/main/java/com/nextgis/maplib/map/LayerIdentifyPolicy.java",
         "marker": "public static boolean shouldInclude(VectorLayer layer)",
         "requires": [
-          "layer != null && layer.isVisible()"
+          "return layer != null"
         ],
         "forbids": [
           "LocalVectorTile",
-          "getLayerOriginMetadata"
+          "getLayerOriginMetadata",
+          "isVisible"
         ],
-        "sha256": "1e91e39462d9457a70d95a3c68c0434275067d1dc1e7137f6c44c181863bb565"
+        "sha256": "d92fe6757882f9c9837c05efe9f00377ff1ecc65cf369939d334fa456c23c5d7"
       }
     }
   },

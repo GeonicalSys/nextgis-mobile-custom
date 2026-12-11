@@ -96,7 +96,11 @@ public class AppUpdateNativeTest {
         }
     }
 
-    @Test public void readyDialogKeepsCompleteRussianTextAndBothActionsAtLargeScales() {
+    @Test public void readyDialogKeepsCompleteRussianTextAndOnlyInstallAtLargeScales() {
+        assertTrue(android.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(AppSettingsConstants.KEY_PREF_INTRO, true)
+                .putBoolean("battery_dont_show_pref", true)
+                .putBoolean("background_gps_enabled", false).commit());
         int[][] screens = {{360, 640}, {640, 360}, {320, 568}, {568, 320}, {280, 500}, {500, 280}};
         AtomicInteger installs = new AtomicInteger();
         java.util.concurrent.atomic.AtomicReference<AlertDialog> installDialog =
@@ -129,11 +133,13 @@ public class AppUpdateNativeTest {
                                 decor.layout(0, 0, width, decor.getMeasuredHeight());
                             }
                             assertTrue(containsText(decor, "Обновление готово"));
-                            assertEquals("Обновить", dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString());
-                            assertEquals("Позже", dialog.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
+                            assertEquals("Установить", dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString());
+                            assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
+                            assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isShown());
                             textFits(decor);
                             assertTrue(decor.getHeight() <= height);
-                            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                            dialog.onBackPressed();
+                            assertTrue(dialog.isShowing());
                             assertEquals(0, installs.get());
                         } finally { dialog.dismiss(); }
                     }

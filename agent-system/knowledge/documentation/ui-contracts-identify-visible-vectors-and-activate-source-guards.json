@@ -32,8 +32,8 @@
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "не отождествляется с окончанием bytes. UI-MAP-IDENTIFY-VISIBLE-VECTORS закрепляет",
-        "visible-only policy трёх tap/long-press callers независимо от old render flag.",
+        "не отождествляется с окончанием bytes. Контракт выбора векторных объектов",
+        "распространяется на включённые и выключенные слои во всех трёх обработчиках.",
         "WF-PROJECT-ACTIVATE повторно просмотрен: удалены только четыре строки старого",
         "server clear; save/path/preferences/closeMapObj и native retirement сохраняются.",
         "Новые source guards не являются выполнением native UI или реального переноса.",

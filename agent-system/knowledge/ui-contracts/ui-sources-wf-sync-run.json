@@ -46,10 +46,11 @@
           "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
           "SyncResultUtil.readAccountFailureReasons(bundle, part)",
           "recordLateProjectFailure(result, failedProjects, target.name,",
-          "notifications.sendFailureNotification(context, failurePresentation)"
+          "notifications.sendFailureNotification(context, failurePresentation)",
+          "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
         ],
         "forbids": [],
-        "sha256": "78c721a13dd2203a035bfba0628719b86b3a764ce8582bb103199816ca5f885f"
+        "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
       }
     }
   },

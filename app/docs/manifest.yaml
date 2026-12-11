@@ -623,11 +623,12 @@ key_components:
   responsibility: Add-layer popup; Load project is first, Add NGW layer by URL stays hidden with its handler intact.
 - path: app/src/main/java/com/nextgis/mobile/util/AppUpdateManager.java
   responsibility: Branch-specific Lisa Mobile manifest, trusted versioned URL, integrity, identity, Android 9-10 archive-certificate
-    fallback, process-death-safe install continuation, and correlated check/network/HTTP/error/result logs; automatic completion
-    distinguishes a valid result from a retry and does not require Android VALIDATED.
+    fallback, process-death-safe install continuation, a single required action for verified APKs and a renewed offer after
+    installer cancellation, and correlated check/network/HTTP/error/result logs; automatic completion distinguishes a valid
+    result from a retry and does not require Android VALIDATED.
 - path: app/src/main/java/com/nextgis/mobile/util/StartupUpdateCheckScheduler.java
-  responsibility: Main-thread foreground-only startup retries with bounded backoff, focus/network/resume wakeups, completion
-    restoration limited to the current process session and no duplicate in-flight requests.
+  responsibility: Main-thread foreground-only startup retries with bounded backoff, focus/network/resume/verified-APK wakeups,
+    completion restoration limited to the current process session and no duplicate in-flight requests.
 - path: app/src/test/java/com/nextgis/mobile/util/StartupUpdateCheckSchedulerTest.java
   responsibility: Reproduce offline/request failure, restored process/window, modal focus, busy updater, companion UI, background
     response, bounded retries, duplicate callbacks and destruction without losing the pending check.

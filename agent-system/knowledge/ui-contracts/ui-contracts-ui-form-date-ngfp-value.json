@@ -90,7 +90,7 @@
           "SQL NULL/nonintegral cursor и malformed state/default/locale outcomes не приравниваются к explicit saved-state null.",
           "При actual FTDate snapshot применяет UTC-day conversion к числу; mode/date-looking text сами не доказывают FTDate или совпадение business day."
         ],
-        "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key, затем dismiss held DatePicker. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
+        "saved_state": "saveState сохраняет mCalendar milliseconds либо explicit-null key. Автосохранение черновика сохраняет подтверждённое значение и оставляет календарь открытым. Открытый календарь закрывается при отсоединении поля от окна, в том числе при пересоздании формы. last preference и mValue dialog seed не равны Bundle/state carrier. Null getter сам по себе не означает putNull: ContentValues/copy baseline и существующий snapshot fallback сохраняют свои условия.",
         "source_ids": [
           "WF-DATE-NGFP-INIT",
           "WF-DATE-NGFP-VALUE",
@@ -112,7 +112,8 @@
         ],
         "expectations": [
           "Oracle: при известном mode/schema/default/last/state отдельно сопоставлять text, mValue seed, shared Calendar/getter, accepted callbacks и output ContentValues; сохранять различие explicit-null/absent/copied value.",
-          "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review."
+          "Контрпример: объявить NGFP date_type schema-type ID, принять текст за payload, скрыть conditional seed-reset под blanket Cancel guarantee либо переписать source fingerprint без semantic review.",
+          "Открытый DatePicker переживает периодическое автосохранение. После подтверждения выбранный день восстанавливается при пересоздании формы и передаётся в синхронизацию поля DATE."
         ],
         "unknowns": [
           "Actual private NGFP/date bindings/schema/preferences/clock/zone/locale/runtime не читались.",
