@@ -26,13 +26,13 @@
     },
     "docs/registry/invariants.yaml": {
       "layout_id": "lisa:mobile:metadata:invariants-registry",
-      "sha256_utf8_lf": "3c13b89879567db0b5a5175d613912125c61589b98059a5ac8cd1992bacadf39",
+      "sha256_utf8_lf": "ae71365216d7359f1479395a317e94338c6009b0aa532a9a3dccd460b974b50d",
       "source_fingerprints": {
         "agent-system/provenance/keyed-docs-registries.json": "19ab1241499dc790d3d759a492b82bcce80ef30944309c0ef0d714d4660260fa",
         "docs/scripts/keyed_registry_knowledge.py": "11c5b3647e72bdfcaeb12b5dd7662b304cc0492787a4660bb90e6deaf74d85dc",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "d7cf591a21459d42f03a3a93462959c99081b3c1245c2fb1c0aeb912271b345b",
+      "ordered_records_sha256": "d699c3b6f5ab56a8e5c67aac4be59b3dd32d64cce83851e4b3b8e716b9b00495",
       "ordered_count": 93
     },
     "docs/registry/upstream-overlaps.yaml": {
@@ -48,13 +48,13 @@
     },
     "docs/registry/smoke-tests.yaml": {
       "layout_id": "lisa:mobile:metadata:smoke-tests-registry",
-      "sha256_utf8_lf": "2ef388736a484cb42b2a8167af60352ab38921158d11d5d3a60d5f1249dfe864",
+      "sha256_utf8_lf": "eb5a9ad1ba53077693c3b3dfef73d7998ee713f1fda16b129884df9628ba0d3b",
       "source_fingerprints": {
         "agent-system/provenance/keyed-docs-registries.json": "19ab1241499dc790d3d759a492b82bcce80ef30944309c0ef0d714d4660260fa",
         "docs/scripts/keyed_registry_knowledge.py": "11c5b3647e72bdfcaeb12b5dd7662b304cc0492787a4660bb90e6deaf74d85dc",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "f95a50cc897276707418d98f4b058641d6cd9c3b6f27130ea95d005f4b633ce8",
+      "ordered_records_sha256": "7f27f958db51494353ecc0c2c9a556959932b2057d6b774f06309d8d5b6bd691",
       "ordered_count": 121
     },
     "docs/registry/config-keys.yaml": {

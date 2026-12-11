@@ -82,6 +82,10 @@ public class NGIDLoginTest {
                     int capitals = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                             | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
                     assertEquals(0, login.getInputType() & capitals);
+                    assertEquals(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_NORMAL,
+                            login.getInputType() & (InputType.TYPE_MASK_CLASS | InputType.TYPE_MASK_VARIATION));
+                    assertEquals(InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+                            login.getInputType() & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
                     assertArrayEquals(new String[] { "username" }, login.getAutofillHints());
                     login.setText(" SETNOVO.Master ");
                     ((EditText) activity.findViewById(R.id.password)).setText("MiXeD PaSs I");

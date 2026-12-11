@@ -41,7 +41,7 @@
       "value": [
         "title: История документационной системы",
         "type: changelog",
-        "last_verified: 2026-11-22",
+        "last_verified: 2026-12-11",
         "related_code:",
         "  - docs"
       ]
@@ -92,6 +92,11 @@
     }
   },
   "relations": [
+    {
+      "type": "contains",
+      "target": "lisa:mobile:evidence:documentation-changelog-2026-12-11-field-diagnostic-session",
+      "status": "source_backed"
+    },
     {
       "type": "contains",
       "target": "lisa:mobile:evidence:documentation-changelog-2026-12-10-required-ready-update",

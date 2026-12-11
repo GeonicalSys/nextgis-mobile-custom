@@ -68,7 +68,7 @@
           "On intro and NGID login screens, enter mixed-case username and email with surrounding spaces; verify identifier lowercase and password unchanged using a test account.",
           "Open Web GIS import where the first resource is a group, then navigate up and recycle account/add/group rows by scrolling."
         ],
-        "expected": "Email-or-username hint and keyboard are correct; first/up/recycled group rows always use folder icon and retain their existing import actions."
+        "expected": "The field shows Login (Логин in Russian) and uses a text keyboard without automatic capitalization or suggestions in either orientation. First/up/recycled group rows always use the folder icon and retain their existing import actions."
       }
     }
   },

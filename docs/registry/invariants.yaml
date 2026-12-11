@@ -888,7 +888,8 @@ invariants:
     title: NextGIS ID accepts normalized email or username without changing password
     owners:
     - maplibui
-    statement: 'NGID login screens request email or username, avoid keyboard capitalization and submit the trimmed identifier
+    statement: 'The NGID screen labels the identifier Login (Логин in Russian) and accepts both usernames and email addresses
+      in that field. The text keyboard avoids automatic capitalization and suggestions. The trimmed identifier is submitted
       in Locale.ROOT lowercase. Password is passed unchanged. Web GIS account input keeps its separate existing rules.
 
       '
