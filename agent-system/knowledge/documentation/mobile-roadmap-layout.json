@@ -242,6 +242,11 @@
     },
     {
       "type": "contains",
+      "target": "lisa:mobile:task:mobile-roadmap-parallel-full",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
       "target": "lisa:mobile:resource:mobile-roadmap-started-work-heading",
       "status": "source_backed"
     },

@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:evidence:documentation-changelog-2026-11-24-parallel-full",
+  "kind": "evidence",
+  "owner": "android_projects/android_gisapp",
+  "topic": "documentation",
+  "status": "historical",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [],
+    "scope_refs": [
+      "lisa:mobile:resource:documentation-changelog"
+    ],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "not_applicable",
+    "implementation": "not_applicable",
+    "source_verification": "NOT_APPLICABLE",
+    "merge": "not_applicable",
+    "runtime_verification": "NOT_APPLICABLE",
+    "release": "not_applicable",
+    "retention": "Keep this dated documentation change with its original source scope."
+  },
+  "facets": {
+    "view-path": {
+      "role": "published_markdown_path",
+      "value": "docs/changelog.md"
+    },
+    "body": {
+      "role": "markdown_body_lines",
+      "value": [
+        "## 2026-11-24 — Параллельный прогон Full в дорожной карте",
+        "",
+        "MOB-DEV-03. В [дорожную карту](roadmap/mobile.md#mob-dev-03-параллельный-прогон-full-на-устройствах) добавлен будущий параллельный запуск на эмуляторе, USB-смартфоне и планшете по Wi‑Fi. Успешные результаты устройств сохраняются без срока давности при совпадении исходников, тестов и сборки. Итоговая квитанция сможет объединять результаты разных дней при полном покрытии обязательных сценариев, включая реальный офлайн на USB-смартфоне. Действующий выпускной регламент сохраняется.",
+        ""
+      ]
+    },
+    "entry": {
+      "role": "dated_documentation_change",
+      "value": {
+        "date": "2026-11-24",
+        "heading": "2026-11-24 — Параллельный прогон Full в дорожной карте",
+        "level": 2,
+        "parent": null
+      }
+    }
+  },
+  "relations": [],
+  "provenance": {
+    "manifest": "agent-system/provenance/documentation.json",
+    "scopes": [
+      "lisa:mobile:evidence:documentation-changelog-2026-11-24-parallel-full"
+    ]
+  }
+}
