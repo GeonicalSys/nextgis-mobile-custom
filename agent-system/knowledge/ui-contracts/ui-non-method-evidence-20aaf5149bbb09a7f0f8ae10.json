@@ -39,7 +39,7 @@
       "value": {
         "repository": "root",
         "path": "app/src/main/res/values/strings.xml",
-        "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. Map path labels/summary are presentation, not authority for multi-project move semantics. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained.",
+        "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. Map path labels/summary are presentation, not authority for multi-project move semantics. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained. Reviewed the SYNC-02 default-on preference and localized explanation. Existing settings and reset behavior preserved. 230 review. The English archive preparation notice does not change project, navigation, storage or reset actions.",
         "contract_ids": [
           "UI-NAVIGATION-STAKEOUT-TARGET",
           "UI-SETTINGS-MAP-STORAGE-MOVE",
@@ -47,7 +47,7 @@
           "UI-MOBILE-PROJECT-LOAD",
           "UI-PROJECT-SWITCH"
         ],
-        "sha256": "27c495ea10723cf41a67df73fa9a8d56691a9ca403e40ab7d8a860aad5617406"
+        "sha256": "2f082667c731a0c5c0e2ed6a872531804a9f07cd3a123363f7aeb609ea771e71"
       }
     }
   },

@@ -1,0 +1,105 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:contract:ui-contracts-ui-field-diagnostics",
+  "kind": "contract",
+  "owner": "android_projects/android_gisapp",
+  "topic": "ui-contracts",
+  "status": "active",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [
+      {
+        "repository": "android_projects/android_gisapp",
+        "include": [
+          "app/src/main/java/com/nextgis/mobile/diagnostics/DiagnosticActivity.java"
+        ],
+        "exclude": []
+      }
+    ],
+    "scope_refs": [],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "unknown",
+    "implementation": "unknown",
+    "source_verification": "UNKNOWN",
+    "merge": "unknown",
+    "runtime_verification": "NOT_RUN",
+    "release": "unknown",
+    "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
+  },
+  "facets": {
+    "registry-section": {
+      "role": "incumbent_ui_catalogue_section",
+      "value": "contracts"
+    },
+    "registry-key": {
+      "role": "incumbent_ui_evidence_key",
+      "value": "UI-FIELD-DIAGNOSTICS"
+    },
+    "definition": {
+      "role": "complete_ui_catalogue_definition",
+      "value": {
+        "id": "UI-FIELD-DIAGNOSTICS",
+        "group": "project",
+        "title": "Запись проблемы",
+        "surface": "Общие настройки и меню отправки журнала",
+        "variants": [
+          "lisa",
+          "belka"
+        ],
+        "widgets": [],
+        "meaning": "Временный сеанс записи действий. Отправка только по команде.",
+        "value_origin": "FieldRecorder.current → DiagnosticActivity / FieldPanel. Время определяется elapsedRealtime.",
+        "units": "мс от старта, предел 1 800 000 мс",
+        "updates": [
+          "Жизненный цикл экрана, события и таймер."
+        ],
+        "actions": [
+          "Начать, отметить момент, остановить, отправить или удалить."
+        ],
+        "conditions": [
+          "Локальный сеанс работает независимо от save_log и verbose_log."
+        ],
+        "saved_state": "При перезапуске восстановить целую часть. Для нового запуска нужна отдельная одноразовая команда.",
+        "source_ids": [
+          "field-controls",
+          "field-deadline",
+          "field-sink"
+        ],
+        "expectations": [
+          "На границе 30 минут прекратить приём, сохранить отчёт. Настройка GPS не изменяется.",
+          "Подтверждение ZIP и номер принятого события относятся к одному отчёту. Очередь доставки сохраняется при перезапуске. Координата из SQLite имеет тот же номер операции, что и выбор на карте."
+        ],
+        "unknowns": [
+          "Физические устройства и рабочая доставка требуют отдельной проверки."
+        ]
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:ui-sources-field-controls",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:ui-sources-field-deadline",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:ui-sources-field-sink",
+      "status": "source_backed"
+    }
+  ],
+  "provenance": {
+    "manifest": "agent-system/provenance/ui-contracts.json",
+    "scopes": [
+      "lisa:mobile:contract:ui-contracts-ui-field-diagnostics"
+    ]
+  }
+}

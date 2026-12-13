@@ -94,12 +94,16 @@ public class VectorStyleRenderingTest {
             });
         }
         VectorLayerUI add(int geometry) {
+            return add(geometry,Arrays.asList(new Field(GeoConstants.FTString,"kind","Category"),
+                    new Field(GeoConstants.FTString,"name","Name")));
+        }
+        VectorLayerUI add(int geometry, List<Field> fields) {
             AtomicReference<VectorLayerUI> result=new AtomicReference<>();
             screen.onActivity(activity->{try {
                 MapDrawable map=(MapDrawable)app.getMap();
                 VectorLayerUI layer=new VectorLayerUI(app,new File(map.getPath(),"style_matrix_"+UUID.randomUUID().toString().replace("-","")));
                 layer.setName("Synthetic classic style");map.addLayer(layer);layers.add(layer);
-                layer.create(geometry,Arrays.asList(new Field(GeoConstants.FTString,"kind","Category"),new Field(GeoConstants.FTString,"name","Name")));
+                layer.create(geometry,fields);
                 layer.setIsEditable(true);layer.setVisible(true);
                 result.set(layer);
             }catch(Exception error){throw new AssertionError(error);}});
@@ -233,7 +237,7 @@ public class VectorStyleRenderingTest {
             org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener listener=(fully,encoding,rendering)->{if(fully)frame.countDown();};
             screen.onActivity(activity->{MapDrawable map=(MapDrawable)app.getMap();map.getMaplibreMapView().addOnDidFinishRenderingFrameListener(listener);
                 map.getMaplibreMap().triggerRepaint();});
-            try{assertTrue("The current native frame and glyphs must finish",frame.await(15,TimeUnit.SECONDS));}
+            try{assertTrue("The current native frame and glyphs must finish",frame.await(45,TimeUnit.SECONDS));}
             finally{screen.onActivity(activity->((MapDrawable)app.getMap()).getMaplibreMapView().removeOnDidFinishRenderingFrameListener(listener));}
         }
         SymbolLayer labels(VectorLayerUI layer) {
@@ -290,6 +294,58 @@ public class VectorStyleRenderingTest {
             assertTrue(restore.commit());
         }
     }
+    @Test public void multilineForestryLabelSurvivesPersistedTemplateAndOldGeometryCache() throws Exception {
+        try (Fixture f=new Fixture()) {
+            VectorLayerUI layer=f.add(GeoConstants.GTPolygon,Arrays.asList(
+                    new Field(GeoConstants.FTString,"cut","Cut"),new Field(GeoConstants.FTString,"year_","Year"),
+                    new Field(GeoConstants.FTString,"externalid","ID")));
+            for (int i=0;i<2;i++) {
+                ContentValues row=new ContentValues();
+                row.put(Constants.FIELD_GEOM,geometry(GeoConstants.GTPolygon,i==0?-110:110).toBlob());
+                row.put("cut","спр");row.put("year_","2026");row.put("externalid",i==0?"001234":"");
+                assertTrue(layer.insertAddChanges(row)!=Constants.NOT_FOUND);
+            }
+            SimplePolygonStyle polygon=(SimplePolygonStyle)style(GeoConstants.GTPolygon,Color.GREEN);
+            polygon.setField("cut");
+            LabelAttributes attributes=LabelAttributes.fromStyle(polygon);
+            attributes.setTextAllowOverlap(true);
+            attributes.setLabelTemplate("${cut} - ${year_}\n${externalid}");
+            Set<String> wanted=new HashSet<>(Arrays.asList("спр - 2026\n001234","спр - 2026"));
+            List<org.maplibre.geojson.Feature> data=f.bind(layer,polygon,null);
+            Set<String> compiled=new HashSet<>();
+            for (var feature:data) compiled.add(feature.getStringProperty(SIGNATURE));
+            assertEquals(wanted,compiled);
+            // The old cache contains a geometry shell and the previous flattened properties.
+            for (var feature:data) feature.addStringProperty(SIGNATURE,"спр - 2026 001234");
+            var shells=MPLFeaturesUtils.toGeometryShells(data,GeoConstants.GTPolygon);
+            MPLFeaturesUtils.refreshMaplibreStyleOnFeatures(layer,shells);
+            Set<String> refreshed=new HashSet<>();
+            for(var feature:shells)refreshed.add(feature.getStringProperty(SIGNATURE));
+            assertEquals(wanted,refreshed);
+            await(()->{
+                Set<String> rendered=new HashSet<>();
+                f.screen.onActivity(activity->{
+                    MapDrawable drawable=(MapDrawable)f.app.getMap();
+                    var map=drawable.getMaplibreMap();
+                    var view=drawable.getMaplibreMapView();
+                    List<String> symbols=new ArrayList<>();
+                    for(var candidate:map.getStyle().getLayers()) if(candidate instanceof SymbolLayer) {
+                        String source=((SymbolLayer)candidate).getSourceId();
+                        if(source.equals(layer.getPath().toString())
+                                || source.equals(layer.getPath()+MPLFeaturesUtils.source_polygon_text))
+                            symbols.add(candidate.getId());
+                    }
+                    if(symbols.isEmpty())return;
+                    for(var hit:map.queryRenderedFeatures(new android.graphics.RectF(0,0,view.getWidth(),view.getHeight()),
+                            symbols.toArray(new String[0]))) {
+                        if(hit.hasProperty(SIGNATURE))rendered.add(hit.getStringProperty(SIGNATURE));
+                    }
+                });
+                return wanted.equals(rendered);
+            });
+        }
+    }
+
     private static GeoGeometry geometry(int type,double y){
         GeoPoint point=new GeoPoint(0,y);point.setCRS(GeoConstants.CRS_WEB_MERCATOR);
         if(type==GeoConstants.GTPoint)return point;

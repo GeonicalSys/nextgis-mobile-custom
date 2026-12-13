@@ -163,6 +163,7 @@ final class SyncAttemptDiagnostics {
     }
 
     synchronized void plan(List<ProjectSyncRunner.Target> projects, int accountCount) {
+        com.nextgis.maplib.util.FieldTrace.event("sync.plan","op",System.identityHashCode(this),"projects",projects.size(),"accounts",accountCount);
         planned = projects.size() * accountCount;
         put(record, "projects_selected", projects.size());
         JSONArray examples = new JSONArray();
@@ -207,6 +208,8 @@ final class SyncAttemptDiagnostics {
                                    int attempt, Throwable error) {
         if (finished) return;
         JSONObject pair = record.optJSONObject("current_pair");
+        if (com.nextgis.maplib.util.FieldTrace.active() && !"layer_progress".equals(phase)) com.nextgis.maplib.util.FieldTrace.event("sample.sync_layer","op",System.identityHashCode(this),
+                "phase",phase,"status",status,"attempt",attempt,"failed",error!=null);
         if ("layer_progress".equals(phase)) {
             progressed = SystemClock.elapsedRealtime();
             return;
@@ -222,7 +225,7 @@ final class SyncAttemptDiagnostics {
         }
         JSONObject observation = new JSONObject();
         put(observation, "phase", phase);
-        put(observation, "layer", clip(layer.getName()));
+        if (layer != null) put(observation, "layer", clip(layer.getName()));
         if (layer instanceof INGWLayer) {
             put(observation, "resource_id", ((INGWLayer) layer).getRemoteId());
             put(observation, "layer_account", clip(((INGWLayer) layer).getAccountName()));
@@ -239,6 +242,15 @@ final class SyncAttemptDiagnostics {
             put(observation, "stack", stack(error));
         }
         put(record, "current_layer", observation);
+        // A later layer or a generic "unfinished import" must not erase the refusal's origin.
+        if (phase != null && phase.startsWith("fill_")) {
+            JSONObject fill = new JSONObject();
+            put(fill, "phase", phase);
+            if (status >= 100 && status <= 599) put(fill, "http_status", status);
+            if (attempt > 0) put(fill, "attempt", attempt);
+            if (error != null) put(fill, "exception_type", error.getClass().getName());
+            put(record, "fill_failure", fill);
+        }
         if (pair != null && (status >= 0 || error != null)) {
             put(pair, "last_network_failure", observation);
             put(pair, "network_at_failure", networkAvailable(context));
@@ -268,6 +280,8 @@ final class SyncAttemptDiagnostics {
         put(pair, "after", after);
         if (pendingOnly && after.optBoolean("ready_remainder_outside_initial_scope")) complete = true;
         put(pair, "result", complete ? "completed" : "incomplete");
+        com.nextgis.maplib.util.FieldTrace.event(complete?"sync.account_complete":"warning.sync_incomplete","op",System.identityHashCode(this),
+                "flags",reasons,"features",featuresConfirmed,"attachments",attachmentsConfirmed);
         put(pair, "failure_flags", complete ? 0 : reasons);
         put(pair, "sync_stats", stats(result));
         if (complete) {
@@ -300,6 +314,7 @@ final class SyncAttemptDiagnostics {
     }
 
     synchronized void stage(String stage) {
+        com.nextgis.maplib.util.FieldTrace.event("sync.stage","op",System.identityHashCode(this),"phase",stage);
         put(record, "stage", stage);
         progressed = SystemClock.elapsedRealtime();
         put(record, "elapsed_ms", progressed - started);
@@ -314,6 +329,8 @@ final class SyncAttemptDiagnostics {
                 exchanged
                         || result.stats.numInserts + result.stats.numUpdates + result.stats.numDeletes > 0);
         put(record, "outcome", outcome);
+        com.nextgis.maplib.util.FieldTrace.event("sync.result","op",System.identityHashCode(this),"result",outcome,
+                "planned",planned,"completed",completed,"failed",failed,"features",featuresConfirmed,"attachments",attachmentsConfirmed);
         if (interrupted) put(record, "interruption", "cancel_requested");
         put(record, "ended_ms", System.currentTimeMillis());
         put(record, "elapsed_ms", SystemClock.elapsedRealtime() - started);
@@ -500,7 +517,7 @@ final class SyncAttemptDiagnostics {
         for (String key : new String[]{"attempt_id", "source", "scope", "stage", "interruption",
                 "elapsed_ms", "started_ms", "pairs_planned", "pairs_completed", "pairs_failed", "pairs_without_result",
                 "network_available_at_end", "current_pair_in_recovery", "exception_type", "stats",
-                "last_failure", "current_layer", "current_project", "current_pair", "accounts"}) {
+                "sync_journal", "fill_failure", "last_failure", "current_layer", "current_project", "current_pair", "accounts"}) {
             if (record.has(key)) context.put(key, jsonValue(record.opt(key)));
         }
         jsonMap(record).forEach(context::putIfAbsent);

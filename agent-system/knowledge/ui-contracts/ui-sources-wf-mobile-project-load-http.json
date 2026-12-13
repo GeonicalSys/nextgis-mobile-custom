@@ -41,10 +41,12 @@
         "requires": [
           "NetworkUtil.get(",
           "NGWUtil.getResourceUrl(connection.getURL(), remoteId)",
-          "new CollectorResource(data, connection)"
+          "new CollectorResource(data, connection)",
+          "LisaCatalog.COLLECTOR_CLS.equals(resource.getString(\"cls\"))",
+          "resource.getLong(\"id\") != remoteId"
         ],
         "forbids": [],
-        "sha256": "61b43a64ea0e441f95bb854afac750fd110e7484df575051136f3c983af07941"
+        "sha256": "cebc4edcdef7f43d6ddeabafca3d9faa02f6e76f9385cbfa08f3d37b9f78db55"
       }
     }
   },

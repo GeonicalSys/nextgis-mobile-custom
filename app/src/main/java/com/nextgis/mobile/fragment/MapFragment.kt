@@ -804,10 +804,17 @@ public class MapFragment
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         )
 
-        mapViewMaplibre.getMapAsync(this)
+        mapViewMaplibre.getMapAsync { ready ->
+            // A previous view may deliver its native map after this fragment was recreated.
+            if (mapLibreMapView === mapViewMaplibre && !mapViewMaplibre.isDestroyed &&
+                mapDrawableOrNull?.maplibreMapView === mapViewMaplibre) onMapReady(ready)
+        }
     }
 
     override fun onMapReady(mapboxMap: MapLibreMap) {
+        val ownerView = mapLibreMapView ?: return
+        if (ownerView.isDestroyed || mapDrawableOrNull?.maplibreMapView !== ownerView) return
+        com.nextgis.maplib.util.FieldTrace.event("map.ready")
         HyperLog.v(Constants.TAG, "MapFragment.onMapReady")
         val mapRef = mMapRef.get()
         val mapDrawable = mapRef?.map
@@ -830,6 +837,8 @@ public class MapFragment
         HttpRequestImpl.setOkHttpClient(client)
 
         mapDrawable.maplibreMap = mapboxMap
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+            com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.RENDER_READY)
         renderMemoryOwner = mapDrawable
         val reducedCache = mapDrawable.renderMemoryGuard.shouldReduceCache()
         mapboxMap.setTileCacheEnabled(!reducedCache)
@@ -1247,6 +1256,7 @@ public class MapFragment
             }
 
             override fun onFinishWalk(session: WalkSessionStore.Snapshot) {
+                com.nextgis.maplib.util.FieldTrace.event("walk.finish")
                 com.nextgis.maplibui.util.FittedDialogs.compatBuilder(requireContext())
                     .setTitle(com.nextgis.maplibui.R.string.walk_complete_object)
                     .setMessage(if (session.phase == WalkSessionPolicy.Phase.FINISHED)
@@ -1265,6 +1275,7 @@ public class MapFragment
             }
 
             override fun onPauseOrResumeWalk(session: WalkSessionStore.Snapshot, resume: Boolean) {
+                com.nextgis.maplib.util.FieldTrace.event("walk.resume","resume",resume)
                 val title = if (resume) com.nextgis.maplibui.R.string.walk_resume else com.nextgis.maplibui.R.string.walk_pause
                 com.nextgis.maplibui.util.FittedDialogs.compatBuilder(requireContext())
                     .setTitle(title)
@@ -1346,10 +1357,12 @@ public class MapFragment
     }
 
     private fun bindPointCreation(layer: VectorLayer) {
+        com.nextgis.maplib.util.FieldTrace.selectLayer(layer.id)
         pointSessionId?.let { WalkSessionStore.bindPoint(requireContext(), it, layer.id, WalkSessionStore.STAGE_GEOMETRY) }
     }
 
     private fun finishPointCreation() {
+        com.nextgis.maplib.util.FieldTrace.cancelPoint()
         pointSessionId?.let { context?.let { ctx -> WalkSessionStore.endPoint(ctx, it) } }
         pointSessionId = null
         newFeatureDefaults = null
@@ -1505,6 +1518,7 @@ public class MapFragment
 
 
     fun saveEdits(): Boolean {
+        com.nextgis.maplib.util.FieldTrace.event("geometry.save_requested","layer",mSelectedLayer?.id)
         val walkSession = WalkSessionStore.load(context)?.takeIf {
             it.id == finishedWalkEditId && it.phase == WalkSessionPolicy.Phase.FINISHED
                 && it.layerId == mSelectedLayer?.id && !it.isPointActive
@@ -1610,6 +1624,7 @@ public class MapFragment
 
         if (geometry == null || !geometry.isValid) {
             val message = invalidGeometryMessage(geometry)
+            com.nextgis.maplib.util.FieldTrace.event("warning.geometry_invalid","messageId",message)
             HyperLog.w(
                 Constants.TAG,
                 "Geometry save rejected layer=${mSelectedLayer?.id ?: Constants.NOT_FOUND} " +
@@ -1630,6 +1645,8 @@ public class MapFragment
         editLayerOverlay!!.setHasEdits(false)
 
         if (mSelectedLayer != null) {
+            com.nextgis.maplib.util.FieldTrace.point("geometry.valid",geometry,
+                com.nextgis.maplib.util.FieldTrace.pointOperation(),GeoConstants.CRS_WEB_MERCATOR)
             if (featureId == Constants.NOT_FOUND.toLong() || walkSession != null) {
                 //show attributes edit activity
                 val vectorLayerUI = mSelectedLayer as IVectorLayerUI
@@ -1960,6 +1977,7 @@ public class MapFragment
         value == MODE_AZIMUTH_CURRENT || value == MODE_AZIMUTH_POINTS
 
     fun setNewMode(requestedMode: Int, vararg readOnly: Boolean) {
+        com.nextgis.maplib.util.FieldTrace.event("map.mode_requested","mode",requestedMode)
         pendingRulerStart = null
         if (requestedMode != MODE_NORMAL) clearSelectedTrack()
         val mode = if ((requestedMode == MODE_SELECT_FOR_VIEW || requestedMode == MODE_SELECT_ACTION)
@@ -2485,6 +2503,9 @@ public class MapFragment
 
 
     override fun onDestroyView() {
+        val retiringOwner = renderMemoryOwner
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+            com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.RENDER_DETACH)
         if (com.nextgis.mobile.BuildConfig.PRIVATE_RESOURCE_PROFILING) {
             recordResourceScene(4, 0)
             try {
@@ -2551,11 +2572,9 @@ public class MapFragment
                 }
             }
 
-            val mapDrawable = mapDrawableOrNull
-            if (mapDrawable?.maplibreMapView === mapLibreView) {
-                mapDrawable.maplibreMap = null
-                mapDrawable.maplibreMapView = null
-            }
+            // The active project may already have replaced the drawable behind the map widget.
+            retiringOwner?.detachRenderer(mapLibreView)
+            mapDrawableOrNull?.takeIf { it !== retiringOwner }?.detachRenderer(mapLibreView)
             mapLibreView.onDestroy()
         }
         mapLibreMapView = null
@@ -4079,6 +4098,7 @@ public class MapFragment
 
     /** Start a new sketch immediately: one centre point/node, then taps add subsequent nodes. */
     private fun startNewGeometryCreation(layer: VectorLayer) {
+        com.nextgis.maplib.util.FieldTrace.beginPoint("map_center",layer.id)
         bindPointCreation(layer)
         ensureLayerVisibleForCreation(layer)
         if (mSelectedLayer !== layer) {
@@ -4116,6 +4136,7 @@ public class MapFragment
 
     protected fun addPointByTap() {
         if (isDialogShown || !beginPointCreation(ADD_POINT_BY_TAP)) return
+        com.nextgis.maplib.util.FieldTrace.beginPoint("manual_tap",-1)
         if (mSelectedLayer != null) mSelectedLayer!!.isLocked = false
 
         //show select layer dialog if several layers, else start default or custom form
@@ -4166,7 +4187,14 @@ public class MapFragment
         setNewMode(MODE_EDIT)
         undoRedoOverlay!!.clearHistory()
         val mapLibreMap = mMapRef.get()!!.map!!.maplibreMap
+        val diagnosticOp = com.nextgis.maplib.util.FieldTrace.pointOperation()
+        com.nextgis.maplib.util.FieldTrace.point("geometry.seed",editLayerOverlay!!.selectedFeature.geometry,
+            diagnosticOp, GeoConstants.CRS_WEB_MERCATOR)
+        if (diagnosticOp != 0L) com.nextgis.maplib.util.FieldTrace.point("geometry.device",mCurrentCenter,
+            diagnosticOp,GeoConstants.CRS_WEB_MERCATOR)
         editLayerOverlay!!.createPointFromOverlay()
+        com.nextgis.maplib.util.FieldTrace.point("geometry.overlay_applied",editLayerOverlay!!.selectedFeature.geometry,
+            diagnosticOp, GeoConstants.CRS_WEB_MERCATOR)
         editLayerOverlay!!.setHasEdits(true)
         undoRedoOverlay!!.saveToHistory(editLayerOverlay!!.selectedFeature)
 
@@ -4230,6 +4258,10 @@ public class MapFragment
             cancelEdits()
             return
         }
+        val diagnosticOp = com.nextgis.maplib.util.FieldTrace.beginPoint("device",layer.id)
+        if (diagnosticOp != 0L) com.nextgis.maplib.util.FieldTrace.event("geometry.device","op",diagnosticOp,
+            "lon",location.longitude,"lat",location.latitude,"accuracy",location.accuracy,
+            "ageMs",android.os.SystemClock.elapsedRealtime()-location.elapsedRealtimeNanos/1000000)
         bindPointCreation(layer)
         val point = GeoPoint(location.longitude, location.latitude).apply {
             crs = GeoConstants.CRS_WGS84
@@ -4481,6 +4513,7 @@ public class MapFragment
             || mRulerOverlay?.isMeasuring == true || isMapAzimuthMode(mode)
 
     fun onLongPressFromMaplibre(clickeEnelope: GeoEnvelope, clickPoint : PointF): Boolean {
+        com.nextgis.maplib.util.FieldTrace.event("map.long_press","x",clickPoint.x,"y",clickPoint.y)
 
         if (!(mode == MODE_NORMAL || mode == MODE_SELECT_ACTION) || mRulerOverlay!!.isMeasuring) {
             return false
@@ -4733,6 +4766,9 @@ public class MapFragment
 
 
     fun showOverlayPoint(screenX : Double, screenY: Double) {
+        com.nextgis.maplib.util.FieldTrace.event("map.overlay","op",com.nextgis.maplib.util.FieldTrace.marker(),
+            "x",screenX,"y",screenY,"locationMode",
+            mPreferences?.getString(SettingsConstantsUI.KEY_PREF_SHOW_CURRENT_LOC,"3")?.toIntOrNull())
         hideMainButton()
         showAddByTapButton()
         editLayerOverlay!!.setOverlayPoint(screenX, screenY)
@@ -4740,6 +4776,9 @@ public class MapFragment
         val pointf = PointF(screenX.toFloat(), screenY.toFloat())
         val latLng: LatLng = mMapRef.get()!!.map!!.maplibreMap.getProjection().fromScreenLocation(pointf)
 
+        if (com.nextgis.maplib.util.FieldTrace.active()) com.nextgis.maplib.util.FieldTrace.event(
+            "map.marker_wgs84","op",com.nextgis.maplib.util.FieldTrace.marker(),
+            "lon",latLng.longitude,"lat",latLng.latitude)
         mMapRef.get()!!.map.addPressedPoint(latLng)
     }
 
@@ -5230,6 +5269,15 @@ public class MapFragment
     }
 
     override fun onLocationChanged(location: Location?) {
+        val pointOp = com.nextgis.maplib.util.FieldTrace.pointOperation()
+        if (pointOp != 0L && location != null) com.nextgis.maplib.util.FieldTrace.event(
+            "geometry.fix_received","op",pointOp,"accuracy",location.accuracy,
+            "ageMs",android.os.SystemClock.elapsedRealtime()-location.elapsedRealtimeNanos/1000000,
+            "editorReplaced",false)
+        if (com.nextgis.maplib.util.FieldTrace.active() && location != null)
+            com.nextgis.maplib.util.FieldTrace.event("sample.location","accuracy",location.accuracy,
+                "ageMs",android.os.SystemClock.elapsedRealtime()-location.elapsedRealtimeNanos/1000000,
+                "source",if(location.provider=="gps") "gps" else if(location.provider=="network") "network" else "other")
         if (location == null) {
             onLocationUnavailable()
             return
@@ -5705,6 +5753,7 @@ public class MapFragment
     }
 
     override fun onClick(v: View) {
+        com.nextgis.maplib.util.FieldTrace.event("map.action","widget",v.id,"enabled",v.isEnabled)
         when (v.id) {
             R.id.fl_compass -> showFullCompass()
             R.id.add_current_location -> {

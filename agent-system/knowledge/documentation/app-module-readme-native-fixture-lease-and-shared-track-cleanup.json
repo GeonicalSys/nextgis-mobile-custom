@@ -34,6 +34,8 @@
       "value": [
         "Shared track/style native fixtures, MapEditingToolsTest and WalkCheckpointTest",
         "wait for startup underlay migration to finish before acquiring recording leases.",
+        "SharedTracksTest also checks workspace availability on the UI thread before",
+        "the requested switch or deletion. It never retries a rejected mutation.",
         "TrackPersistenceTest disables sending while synthetic shared points exist, then",
         "cleans its rows before restoring the preference.",
         ""

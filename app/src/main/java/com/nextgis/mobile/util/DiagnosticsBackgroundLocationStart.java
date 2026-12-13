@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemClock;
-import io.sentry.Sentry;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -51,18 +50,14 @@ public final class DiagnosticsBackgroundLocationStart {
 
     /** Keep the original exception, handled classification and existing report rate limit. */
     public static void report(Context context, Request request, String stage, RuntimeException error) {
-        boolean[] invoked = {false};
+        Map<String, Object> witness = null;
         try {
-            Map<String, Object> witness = failure(context, request, stage, SystemClock.elapsedRealtime());
-            Sentry.withScope(scope -> {
-                scope.setContexts(CONTEXT, witness);
-                invoked[0] = true;
-                AppDiagnostics.report(AppDiagnostics.Operation.LOCATION, error);
-            });
+            witness = failure(context, request, stage, SystemClock.elapsedRealtime());
         } catch (RuntimeException unavailable) {
             // A failed optional observation must not lose the existing failure report.
-            if (!invoked[0]) AppDiagnostics.report(AppDiagnostics.Operation.LOCATION, error);
         }
+        // Scope merging varies by Android SDK integration. Bind evidence to this event only.
+        AppDiagnostics.reportLocationRefusal(error, witness);
     }
 
     private static String stage(String stage) {

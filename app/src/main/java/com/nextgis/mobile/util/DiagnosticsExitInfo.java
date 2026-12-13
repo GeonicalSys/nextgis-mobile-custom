@@ -117,6 +117,7 @@ final class DiagnosticsExitInfo {
         result.put("description", DiagnosticsPayloadLimiter.text(best.getDescription()));
         result.put("pss_kib", best.getPss());
         result.put("rss_kib", best.getRss());
+        ProcessWitness.attach(result, best, 0, -1);
         return result;
     }
 }

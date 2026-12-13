@@ -248,6 +248,23 @@ public class SyncRecoveryJournalConfirmationTest {
         return status == null ? 0 : status.syncRequests;
     }
 
+    @Test public void secondFailureIdentifiesThePreservedViewWithoutLeakingIdentity() throws Exception {
+        enqueue(false, alpha);
+        prefs.outcome = Outcome.FALSE_CACHE_ONLY;
+        rejectedEnqueue(beta);
+        prefs.outcome = Outcome.RUNTIME_AFTER_CACHE;
+        try {
+            enqueue(false, beta);
+            fail();
+        } catch (SyncRecoveryJournal.PersistenceFailure failure) {
+            assertEquals("preserved_after_unconfirmed_write", failure.diagnostics.get("queue_source"));
+            assertEquals("write_exception", failure.diagnostics.get("write_outcome"));
+            assertFalse(failure.diagnostics.toString().contains(alpha.name));
+            assertFalse(failure.diagnostics.toString().contains(target.key()));
+        }
+        assertAccounts(pending(), alpha.name);
+    }
+
     @Test public void falseAckKeepsBothPairsDespiteChangedFrameworkCache() throws Exception {
         enqueue(false, alpha, beta);
         long originalTime = entry(pending(), alpha.name).getLong("started_at");

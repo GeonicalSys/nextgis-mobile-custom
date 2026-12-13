@@ -1,8 +1,9 @@
 ---
 title: Подготовка NGW Collector-проекта
 type: runbook
-last_verified: 2026-11-02
+last_verified: 2026-12-13
 related_code:
+  - maplib/src/main/java/com/nextgis/maplib/util/CollectorCatalog.java
   - maplib/src/main/java/com/nextgis/maplib/map/CollectorProjectMetadata.java
   - maplib/src/main/java/com/nextgis/maplib/map/LayerOriginMetadata.java
   - maplib/src/main/java/com/nextgis/maplib/util/DistrictFilterUtil.java
@@ -18,9 +19,10 @@ related_code:
 
 ## Ресурс проекта
 
-1. На корневой группе каталога Лисы в Веб ГИС задайте `keyname=lisa` (тот же
-   ключ для приложений Lisa и Belka). Проекты Collector кладите в эту группу
-   или во вложенные группы.
+1. Для версий по 229 включительно сохраните корневую группу с ключом
+   `keyname=lisa` и её вложенные папки. С версии 230 ЛИСА и БЕЛКА видят проекты
+   и в других доступных папках. Выдайте выбранной учётной записи права на
+   мобильный проект и необходимые слои.
 2. Создайте/выберите NGW-ресурс типа `collector_project` и добавьте в него нужные vector/PostGIS
    слои в требуемом порядке.
 2. Для фильтрации по району задайте на проекте `resmeta.items.district` —

@@ -41,17 +41,18 @@
         "requires": [
           "if (mIsViewOnly)",
           "FeatureSaveJournal.find(",
-          "if (!validateRequiredFields(values)) return false",
+          "if (!validateRequiredFields(values)) {\n            com.nextgis.maplib.util.FieldTrace.event(\"form.rejected\",\"op\",diagnosticOp,\"gate\",\"required\");\n            return false;\n        }",
           "app.getMap() != com.nextgis.maplib.util.DatabaseContext.getMapForLayer(mLayer)",
           "getContentResolver().update(ContentUris.withAppendedId(uri, savedId), values, null, null) != 1",
           "FeatureSaveJournal.holdUpload(saveDb,",
           "FeatureSaveJournal.completeForm(saveDb,",
           "ProjectRecoveryGuard.releaseCompletedFormHolds(",
           "if (!putSign())",
-          "if (!clearFormDraft()) return false"
+          "if (!clearFormDraft()) return false",
+          "mLayer.getGeometryForId(mFeatureId, saveDb)"
         ],
         "forbids": [],
-        "sha256": "6542b2e80d74ee6c8b541c82e4f5e803e828a3ab9eeaaa6d615e2ff841ce5df0"
+        "sha256": "641fa3e1e8dad9c28f1c5eb6148fc5997c6e15432d6080738688ddd2f06ab503"
       }
     },
     "review-20261114": {
@@ -68,7 +69,7 @@
         "requires": [
           "if (mIsViewOnly)",
           "FeatureSaveJournal.find(",
-          "if (!validateRequiredFields(values)) return false",
+          "if (!validateRequiredFields(values)) {\n            com.nextgis.maplib.util.FieldTrace.event(\"form.rejected\",\"op\",diagnosticOp,\"gate\",\"required\");\n            return false;\n        }",
           "app.getMap() != com.nextgis.maplib.util.DatabaseContext.getMapForLayer(mLayer)",
           "getContentResolver().update(updateUri, values, null, null) == 1"
         ],

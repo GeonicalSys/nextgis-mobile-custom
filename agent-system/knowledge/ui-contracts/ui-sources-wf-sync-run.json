@@ -46,11 +46,13 @@
           "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
           "SyncResultUtil.readAccountFailureReasons(bundle, part)",
           "recordLateProjectFailure(result, failedProjects, target.name,",
-          "notifications.sendFailureNotification(context, failurePresentation)",
-          "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
+          "diagnostics.finish(result, diagnosticProjectFailure, cancelled)",
+          "failurePresentation = SyncAdapter.failurePresentation(context, failureReasons)",
+          "SyncAdapter.FailurePresentation presentation = failurePresentation",
+          "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))"
         ],
         "forbids": [],
-        "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
+        "sha256": "43ce2846f00280c7ae4790f0860a853fb961e21529a91106bdffc5f14ca03d3b"
       }
     }
   },

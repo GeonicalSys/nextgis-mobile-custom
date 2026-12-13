@@ -44,6 +44,10 @@ public class SyncRecoveryJournalTest {
         } catch (IOException error) {
             assertTrue(error.getMessage().contains("phase=read_queue"));
             assertTrue(error.getCause() instanceof org.json.JSONException);
+            var diagnostics = ((SyncRecoveryJournal.PersistenceFailure) error).diagnostics;
+            assertEquals("before_write", diagnostics.get("write_outcome"));
+            assertEquals("org.json.JSONException", diagnostics.get("cause_type"));
+            assertFalse(diagnostics.toString().contains("{broken"));
             assertTrue(error.getMessage().contains("projects=1 accounts=1"));
         }
         assertEquals("{broken", prefs.getString("pending_v2", ""));
@@ -77,6 +81,9 @@ public class SyncRecoveryJournalTest {
             java.util.Map<String, Object> diagnostics = ((SyncRecoveryJournal.PersistenceFailure) error).diagnostics;
             assertEquals("commit", diagnostics.get("phase"));
             assertEquals("owned_thread", diagnostics.get("write_mode"));
+            assertEquals("framework", diagnostics.get("queue_source"));
+            assertEquals("commit_false", diagnostics.get("write_outcome"));
+            assertTrue((Long) diagnostics.get("elapsed_ms") >= 0L);
             assertEquals(false, diagnostics.get("caller_interrupted_at_entry"));
             assertTrue(((Number) diagnostics.get("storage_available_bytes")).longValue() >= 0);
         }

@@ -50,7 +50,7 @@
         "ProjectOperationCoordinator LAYER_FILL lease удерживается до cleanup/finally.",
         "Смена владельца отменяет публикацию; существующий OSM и уже загруженные tiles",
         "не заменяются. Скрытый нижний OSM, URL и диапазон масштабов сохраняются.",
-        "Readiness ожидается вне main в остатке прежнего startup deadline 30 секунд.",
+        "На ожидание готовности вне главного потока отводится общий срок подготовки.",
         "DefaultBasemapInitializerTest проверяет worker/main, отказ/замену владельца и lease;",
         "DefaultBasemapStartupTest проверяет реальный холодный ZIP, heartbeat main, tile hash",
         "и завершённый cleanup, без preseed или обхода production initialization.",
@@ -61,7 +61,8 @@
         "значение setValue является суммой compressed bytes, а revision не считается числом entry.",
         "Cold case повторно проверяет dispatch main, монотонный прогресс и завершение",
         "настоящего ZIP: не более 30 секунд без прогресса и 120 секунд на весь cold test.",
-        "Общий startup barrier 30 секунд для остальных fixtures и host budgets не меняются.",
+        "Для остальных сценариев общий срок подготовки на эмуляторе составляет 90 секунд,",
+        "на физическом устройстве — 30 секунд.",
         ""
       ]
     }

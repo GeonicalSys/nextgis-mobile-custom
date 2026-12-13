@@ -52,6 +52,27 @@ public class DiagnosticsProcessExitReporterTest {
         assertFalse(processExit.containsKey("observed_process_age_ms"));
     }
 
+    @Test public void previousProcessWitnessSurvivesReplayWithoutTheCurrentStartupScope() throws Exception {
+        ApplicationExitInfo info = exit("app", 42, 2000);
+        set(info, "setProcessStateSummary", byte[].class, ProcessWitness.encode(42, 1500, 223,
+                AppDiagnostics.Operation.TRACK, AppDiagnostics.Phase.SAVE,
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.TRACK_READ, 20, 100, 20, 400, 100, 0));
+        var event = DiagnosticsProcessExitReporter.event("app", owner(), info, Map.of("status", "missing"));
+        event.setTag("operation", "STARTUP"); event.setTag("operation_phase", "START");
+        event.setBreadcrumbs(new java.util.ArrayList<>(List.of(new io.sentry.Breadcrumb("current process"))));
+        event = AppDiagnostics.prepareCachedForSend(event);
+        var context = (Map<?,?>) event.getContexts().get("process_exit");
+        var state = (Map<?,?>) context.get("last_sample");
+        assertEquals("TRACK", state.get("operation"));
+        assertEquals("SAVE", state.get("phase"));
+        assertEquals(500L, state.get("age_at_exit_ms"));
+        assertEquals("old-revision", event.getTag("source_revision"));
+        assertNull(event.getTag("operation")); assertNull(event.getTag("operation_phase"));
+        assertTrue(event.getBreadcrumbs().isEmpty());
+        assertFalse(((Map<?,?>)DiagnosticsProcessExitReporter.event("app", owner().put("build", 230),
+                info, Map.of()).getContexts().get("process_exit")).containsKey("last_sample"));
+    }
+
     @Test public void systemUserAndUpdateStopsAreNotReportedAsCrashes() {
         for (int reason : new int[]{ApplicationExitInfo.REASON_EXIT_SELF, ApplicationExitInfo.REASON_USER_REQUESTED,
                 ApplicationExitInfo.REASON_USER_STOPPED, ApplicationExitInfo.REASON_PACKAGE_UPDATED,

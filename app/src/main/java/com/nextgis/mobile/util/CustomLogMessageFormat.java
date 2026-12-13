@@ -35,6 +35,8 @@ public class CustomLogMessageFormat extends LogFormat {
     public String getFormattedLogMessage(String logLevelName, String tag, String message, String timeStamp, String senderName, String osVersion,
                                          String deviceUUID) {
         AppDiagnostics.observeLog(message);
+        if (com.nextgis.maplib.util.FieldTrace.active() && ("ERROR".equals(logLevelName) || "WARN".equals(logLevelName)))
+            com.nextgis.maplib.util.FieldTrace.event("warning.local_log","severity",logLevelName);
         String uuid = deviceUUID;
         if (uuid == null) {
             uuid = "DeviceUUID";

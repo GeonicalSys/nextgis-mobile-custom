@@ -327,6 +327,37 @@ public class ProjectSyncRunnerTest {
             assertSame(f.active,f.app.getMap());
         }
     }
+    @Test public void coldUiRetainsExhaustedImportUntilTheMissingTableIsPresent() throws Exception {
+        try (Fixture f = new Fixture()) {
+            assertNull(CollectorImportJournal.load(f.app));
+            CollectorImportJournal.Snapshot s = new CollectorImportJournal.Snapshot();
+            s.groupId = f.active.getId(); s.accountName = ACCOUNT.name;
+            s.remoteIds = s.fullProjectRemoteIds = new long[]{98762};
+            s.names = new String[]{"pending"}; s.configJsons = new String[]{null};
+            s.formIds = new long[]{0}; s.editables = new boolean[]{true};
+            assertTrue(CollectorImportJournal.save(f.app, s));
+            try {
+                var inst = InstrumentationRegistry.getInstrumentation();
+                inst.runOnMainSync(() -> {
+                    f.app.prepareProjectSyncState();
+                    f.app.finalizeCollectorImportVerifyAndRepairIfNeeded();
+                });
+                assertArrayEquals(s.remoteIds, CollectorImportJournal.load(f.app).remoteIds);
+                assertTrue(f.app.hasCollectorImportBatchRegistered());
+                assertFalse(ProjectOperationCoordinator.isBusy());
+                // Simulate a completed replacement returning before the next verification.
+                f.a.setRemoteId(98762);
+                assertTrue(f.a.hasLocalDataTable());
+                inst.runOnMainSync(f.app::finalizeCollectorImportVerifyAndRepairIfNeeded);
+                assertNull(CollectorImportJournal.load(f.app));
+                assertSame(f.active, f.app.getMap());
+                assertTrue(f.a.hasLocalDataTable());
+            } finally {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(f.app::clearCollectorImportBatch);
+            }
+        }
+    }
+
     @Test public void actualFillServiceCreatesLayerInBackgroundWorkspaceOnly() throws Exception {
         try(Fixture f=new Fixture()) {
             File geojson=new File(f.app.getCacheDir(),"sync-fill-"+UUID.randomUUID()+".geojson");

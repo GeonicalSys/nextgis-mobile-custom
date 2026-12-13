@@ -4,7 +4,7 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "planned",
+  "status": "active",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
@@ -29,10 +29,10 @@
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
         "goal": "The proposed generation and change marker still depends on REL-01 and the PERF-01 baseline.",
-        "implementation": "The first prototype is one real authorized PostGIS resource with a conservative full-read fallback. The marker must account for deletion, dependencies and source recreation.",
-        "source_verification": "The acceptance oracle must distinguish equal counts, filters, permissions, schema and late commits. The verified prototype remains open.",
+        "implementation": "Owner approved a pass-scoped experiment on two unfiltered read-only layers of test Collector 1403. Default off. General adoption remains open.",
+        "source_verification": "Verify equal counts, filters, permissions, schema and late commits for the actual skip path. Diagnostic comparison alone does not establish acceptance.",
         "merge": "The server marker and consumer need their own delivery record after agreement.",
-        "runtime_verification": "Test concurrent committed changes and independent outbound edits through the actual NGW path under separate authorization.",
+        "runtime_verification": "Direct HTTPS on T40 Plus, 2026-12-12. Eight full runs with diagnostic comparison. Three Collector projects under one login also passed 20 ID set checks with mandatory full reads. Account-specific territorial access was not tested. 2026-12-13: verified SQLite recovery, empty district restart and a committed change followed by restoration during a full download on T40. Separate pilot evidence is required for actual skips.",
         "release": "Release eligibility follows verified prototype and consumer adoption."
       }
     },
@@ -45,13 +45,20 @@
       "value": [
         "## SYNC-01 Пропуск неизменённых PostgreSQL слоёв",
         "",
-        "Приоритет P1. Состояние: Предложена; нужны принятый серверный контракт и проверка на настоящем слое. Зависимости: REL-01 и PERF-01.",
+        "Приоритет P1. В работе. Зависимости — REL-01 и PERF-01. На 13.12.2026 разрешён и реализован ограниченный эксперимент на T40. По умолчанию приложение загружает объекты полностью.",
         "",
-        "Служебный маркер изменения слоя и поколения источника должен учитывать все изменения результата, включая удаления и зависимые таблицы. Проверить возможность чтения служебных данных через обычные разрешённые PostGIS ресурсы и API установленного NGW. Начать с одного настоящего слоя и параллельных транзакций.",
+        "На тестовом проекте 1403 приложение напрямую через HTTPS читало отметки ресурса 1886 и полностью загружало «Лесосеки активные» (1833) и «Углы лесосек» (1838). Все 16 наблюдений в восьми проходах согласовались с контрольным чтением, включая изменение связанной таблицы, удаление и восстановление. Проверены два сеанса WebGIS и запреты чтения. Разные территориальные выборки двух сеансов через одно подключение PostGIS не подтверждены. После опыта диагностические метки сняты.",
         "",
         "Приёмка: неизменённый слой не скачивает объекты; изменённый использует безопасную полную загрузку; исходящие правки отправляются независимо. Изменения атрибута/геометрии при прежнем количестве, delete+insert с прежним количеством, длинная транзакция, смена фильтра/прав/схемы и пересоздание источника не пропускаются. Отсутствие достоверного маркера возвращает к полной проверке.",
         "",
         "Количество объектов и время последнего запуска приложения не являются достаточным доказательством актуальности. Протокол отдельно доказывает, что его граница не пропускает поздно завершившиеся транзакции.",
+        "",
+        "В первых двух этапах приложение всегда читало все объекты. Для третьего этапа владелец разрешил отдельный проверочный режим.",
+        "",
+        "1. Вариант А проверен на T40 с полным чтением. Для одного входа проверены два района Collector и проект без фильтра. В 20 контрольных состояниях совпали ID. Проверены смена и снятие района, несколько районов у объекта, похожие ключи и замена ID при прежнем количестве. На копии проверены год, схема и смена поколения после восстановления. Сохранять штатные права и обработку отказов WebGIS. Служебная отметка общая для слоя. Полноту подтверждать отдельно по каждому проекту и фильтру.",
+        "2. Снимок и его подтверждение записываются одной транзакцией [SQLite](../architecture/ngw-sync-and-storage.md). На T40 проверены обновление, повреждения, прерывания по обе стороны фиксации и пустая выборка после перезапуска. Промежуточное изменение длины угла с возвратом до конца чтения отклонено по изменению границы PostgreSQL. При непрерывной записи возможны повторные полные чтения. На этом этапе время пропуска не измерялось.",
+        "3. В отдельной проверочной сборке на Азимуте разрешён пропуск только для 1833 и 1838 проекта 1403 без фильтров. Каждая попытка требует явного включения в текущем сеансе. До расширения охвата сопоставить обычные и ускоренные проходы на чистой и обновлённой картах, проверить очереди, формы и масштабную видимость.",
+        "4. Проверить старую БД, старый клиент и смешанный проект. Без поддержки проекта действует прежний обмен. Отсутствие истории у отдельного слоя или ответ `full` либо `wait` означает полное чтение этого слоя. У остальных решение самостоятельное. Режим `SYNC_NONE` сохранить. Расширять охват только после проверки всех источников и связей каждого представления.",
         ""
       ]
     },
@@ -65,7 +72,7 @@
     },
     "lifecycle-basis": {
       "role": "scope_of_independent_lifecycle_at_pinned_roadmap_basis",
-      "value": "Requires the declared server contract prototype."
+      "value": "12.12.2026. Начат пилот, зафиксированы результаты диагностики. Реализация пропуска и его приёмка впереди."
     }
   },
   "relations": [

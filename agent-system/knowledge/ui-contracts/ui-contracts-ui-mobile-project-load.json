@@ -25,7 +25,8 @@
         "repository": "android_projects/android_gisapp/maplib",
         "include": [
           "src/main/java/com/nextgis/maplib/util/LisaCatalog.java",
-          "src/main/java/com/nextgis/maplib/util/LisaCatalogLookup.java"
+          "src/main/java/com/nextgis/maplib/util/LisaCatalogLookup.java",
+          "src/main/java/com/nextgis/maplib/util/CollectorCatalog.java"
         ],
         "exclude": []
       },
@@ -80,7 +81,7 @@
         "units": "Нет физических единиц. Account, remote resource ID, project UID и локальный workspace имеют разные роли.",
         "updates": [
           "Без аккаунта предлагается собственный NGWLoginActivity; один аккаунт используется сразу, несколько выбираются пользователем.",
-          "Каталог keyname lisa и список прочитанных проектов разрешаются по выбранному Connection. Выбор строки только меняет radio state; импорт начинается по кнопке Загрузить."
+          "Для выбранного входа запрашиваются доступные мобильные проекты на всех страницах. Одноимённые варианты различаются путём и номером. Строка меняет выбор, импорт начинается только по кнопке «Загрузить»."
         ],
         "actions": [
           "Загрузить проект",
@@ -90,11 +91,12 @@
         "conditions": [
           "Существующий ProjectSyncInterruption gate действует на входе и перед импортом.",
           "Load выключен до выбора индекса; используется именно projects.get(selected[0]), а не поиск по имени.",
-          "Это dedicated Lisa-catalog route, а не UI-PROJECT-CHOOSER для сохранённых рабочих областей и не arbitrary customer-root selector.",
+          "Поиск работает по типу collector_project во всей доступной части WebGIS. Если API поиска отсутствует, читаются доступные дочерние группы от корня. Недочитанная страница не выдаётся за полный список.",
           "Неполный snapshot или отсутствие поддерживаемых items останавливает импорт. Registry workspace/lease admission и batch failure сохраняют прежние ограничения.",
-          "Серверный collector_project и классы исходников сохраняют имена протокола. User-facing названия говорят мобильный проект."
+          "Серверный collector_project и классы исходников сохраняют имена протокола. User-facing названия говорят мобильный проект.",
+          "Ответ каталога или проекта обрабатывает только действующий экран. Уже удалённое окно не закрывается второй раз. До первого кадра учитывается зарегистрированный родитель окна."
         ],
-        "saved_state": "Registry готовит owning workspace под operation lease. Принятие batch и workspace.save не являются полным download/sync ACK. Эта copy-правка не меняет project/remote IDs, форматы, очереди, разрешения или сохранённые данные.",
+        "saved_state": "Локальная идентичность определяется входом и серверным ID. Путь в папках используется только для показа. Постановка загрузки и сохранение карты не подтверждают полный обмен.",
         "source_ids": [
           "WF-MOBILE-PROJECT-LOAD-MENU",
           "WF-MOBILE-PROJECT-LOAD-ENTRY",
@@ -113,7 +115,7 @@
         ],
         "unknowns": [
           "Native dialog/window/font/rotation/effective flavor-locale resource merge и установленное приложение здесь не исполнялись.",
-          "Ограниченный обход и пропущенные failed child reads не доказывают полный список WebGIS; remote/custom catalog accessibility и фактический network outcome требуют отдельной приёмки.",
+          "Постраничный ответ и перенос проверены на тестовых ресурсах Азимута. Полнота доступа на других серверах и при смене прав между запросами зависит от их ответа.",
           "Подписи не доказывают завершение импорта, scripts adoption, server authorization или scope ownership."
         ]
       }

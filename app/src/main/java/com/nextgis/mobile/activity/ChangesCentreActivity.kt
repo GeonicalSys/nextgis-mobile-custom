@@ -172,6 +172,17 @@ class ChangesCentreActivity : AppCompatActivity() {
         LocalChangesRepository.State.READ_ERROR -> R.string.changes_read_error
     }
     private fun reason(row: LocalChangesRepository.Row): String? = when {
+        row.reason == "upgrade_schema_pending" -> getString(R.string.changes_schema_pending)
+        row.reason == "upgrade_metadata_unavailable" -> getString(R.string.changes_schema_unavailable)
+        row.reason == "upgrade_kept_remote" -> getString(R.string.changes_preserved)
+        row.reason == "upgrade_target_absent" -> getString(R.string.changes_target_absent)
+        row.reason == "upgrade_local_finish" || row.reason == "upgrade_committed_waiting_fid" ->
+            getString(R.string.changes_auto_finish)
+        row.reason == "upgrade_file_unavailable" -> getString(R.string.changes_file_waiting)
+        row.reason.startsWith("upgrade_") -> getString(R.string.changes_auto_retry)
+        row.reason == "field_point_conflict" -> getString(R.string.changes_field_point_conflict)
+        row.reason == "field_photo_conflict" -> getString(R.string.changes_field_photo_conflict)
+        row.reason == "field_review_incomplete" -> getString(R.string.changes_field_review_incomplete)
         row.reason.startsWith("http_") -> getString(R.string.changes_reason_http, row.reason.substringAfter("http_"))
         row.reason == "finish_form" -> getString(R.string.changes_reason_form)
         row.reason == "local_only" -> getString(R.string.changes_reason_local)

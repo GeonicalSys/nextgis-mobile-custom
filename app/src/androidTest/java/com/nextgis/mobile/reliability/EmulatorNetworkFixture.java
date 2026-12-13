@@ -23,11 +23,20 @@ public final class EmulatorNetworkFixture implements AutoCloseable {
         data = Settings.Global.getInt(context.getContentResolver(), "mobile_data", 0);
     }
     public void connected(boolean connected) throws Exception {
+        WifiManager adapter = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        boolean requestScan = connected && adapter.getWifiState() != WifiManager.WIFI_STATE_ENABLED;
         shell("svc data disable");
         shell(connected ? "svc wifi enable" : "svc wifi disable");
-        long deadline = SystemClock.elapsedRealtime() + 15000;
-        while (!matches(connected) && SystemClock.elapsedRealtime() < deadline)
+        long deadline = SystemClock.elapsedRealtime() + 45000;
+        while (!matches(connected) && SystemClock.elapsedRealtime() < deadline) {
+            // On a radio restart the emulator can defer automatic discovery past the
+            // deadline. Request discovery once. Only an actual active Wi-Fi link counts.
+            if (requestScan && adapter.getWifiState() == WifiManager.WIFI_STATE_ENABLED) {
+                requestScan = false;
+                shell("cmd wifi start-scan");
+            }
             Thread.sleep(50);
+        }
         assertTrue("Fixture connectivity did not reach " + (connected ? "connected Wi-Fi" : "offline"), matches(connected));
     }
     private boolean matches(boolean connected) {
@@ -48,7 +57,7 @@ public final class EmulatorNetworkFixture implements AutoCloseable {
         // connectivity check can still see the previous Wi-Fi connection about to vanish.
         WifiManager wifiManager = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         int expectedState = wifi != 0 ? WifiManager.WIFI_STATE_ENABLED : WifiManager.WIFI_STATE_DISABLED;
-        long deadline = SystemClock.elapsedRealtime() + 15000;
+        long deadline = SystemClock.elapsedRealtime() + 45000;
         while (wifiManager.getWifiState() != expectedState && SystemClock.elapsedRealtime() < deadline)
             Thread.sleep(50);
         assertEquals("Fixture Wi-Fi restoration", expectedState, wifiManager.getWifiState());

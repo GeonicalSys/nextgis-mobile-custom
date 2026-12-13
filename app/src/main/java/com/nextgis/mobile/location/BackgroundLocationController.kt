@@ -44,6 +44,7 @@ class BackgroundLocationController(private val application: Application) :
     }
 
     private fun reconcile(now: Long = SystemClock.elapsedRealtime()) {
+        com.nextgis.maplib.util.FieldTrace.event("background.location","visible",visible.size,"resumed",resumed.size)
         val enabled = preferences.getBoolean(BackgroundLocationPolicy.PREFERENCE, true)
         val allowed = PermissionUtil.hasAnyLocationPermission(application)
         val source = (application as IGISApplication).gpsEventSource

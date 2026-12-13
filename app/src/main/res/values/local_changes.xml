@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_auto_retry">Your change is saved. The app will check the previous submission and send a field copy automatically if needed.</string>
+    <string name="changes_auto_finish">The server accepted this record. The app will finish linking it locally without creating it again.</string>
+    <string name="changes_schema_unavailable">The original layer could not be verified. Your data is saved. The app will check again automatically.</string>
+    <string name="changes_schema_pending">Some fields are missing on the server. Their values are saved locally and will be sent when the fields are available.</string>
+    <string name="changes_preserved">The original version could not be verified. The server record was kept. The delete request remains in history.</string>
+    <string name="changes_target_absent">The server did not show this record. The app kept the delete request in history without repeating it.</string>
+    <string name="changes_file_waiting">The original file and its backup could not be read. The change is saved and the app will check again automatically.</string>
     <string name="changes_centre">Changes and synchronization</string>
     <string name="changes_project">Project</string>
     <string name="changes_summary">Local changes: %1$d. Server confirmations in history: %2$d.</string>
@@ -86,4 +93,7 @@
     <string name="changes_link_keep_local">Link and keep my data</string>
     <string name="changes_linked_keep_local">The point is linked. Your local changes are retained and queued as an update.</string>
     <string name="changes_server_commit_known">The server has already confirmed creation. Finish confirmation using its object ID; creating another point is disabled.</string>
+    <string name="changes_field_point_conflict">This ID is already in use on the device. The point and photos are saved and will be checked again at the next sync.</string>
+    <string name="changes_field_photo_conflict">An attachment with the same name exists on the server. No unique match was confirmed. The local file is saved for another check.</string>
+    <string name="changes_field_review_incomplete">The server data could not be fully checked. The edit is saved and will be checked again at the next sync.</string>
 </resources>

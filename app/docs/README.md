@@ -384,7 +384,7 @@ DefaultBasemapInitializer распаковывает настоящий mapnik.z
 ProjectOperationCoordinator LAYER_FILL lease удерживается до cleanup/finally.
 Смена владельца отменяет публикацию; существующий OSM и уже загруженные tiles
 не заменяются. Скрытый нижний OSM, URL и диапазон масштабов сохраняются.
-Readiness ожидается вне main в остатке прежнего startup deadline 30 секунд.
+На ожидание готовности вне главного потока отводится общий срок подготовки.
 DefaultBasemapInitializerTest проверяет worker/main, отказ/замену владельца и lease;
 DefaultBasemapStartupTest проверяет реальный холодный ZIP, heartbeat main, tile hash
 и завершённый cleanup, без preseed или обхода production initialization.
@@ -395,7 +395,8 @@ DefaultBasemapStartupTest проверяет реальный холодный Z
 значение setValue является суммой compressed bytes, а revision не считается числом entry.
 Cold case повторно проверяет dispatch main, монотонный прогресс и завершение
 настоящего ZIP: не более 30 секунд без прогресса и 120 секунд на весь cold test.
-Общий startup barrier 30 секунд для остальных fixtures и host budgets не меняются.
+Для остальных сценариев общий срок подготовки на эмуляторе составляет 90 секунд,
+на физическом устройстве — 30 секунд.
 
 ## Контакты и руководство пользователя
 
@@ -432,6 +433,8 @@ MainApplication импортирует старые источники до от
 SwiftShader, который не отображает проверяемые подписи.
 
 ## Немедленная отправка и часы открытого проекта
+
+После обновления 230 приложение ставит отдельную локальную задачу защиты очереди для каждого проекта. Проверка сохранённых правок не зависит от флажка новых конфликтов или от расписания полного обмена. Для испытаний на собственных синтетических данных служит UpgradeRecoveryTest.
 
 MainApplication восстанавливает LocalChangesWorker всех downloaded workspaces.
 Отдельный worker отправляет saved edits/outbox без полного sync и без изменения
@@ -568,11 +571,12 @@ touch targets проверяет `LargeTextLayoutTest`. Контракт:
 Guards перед dispatch/queue/upload закрывают отключение после network constraint;
 recovery journal и SQLite sent=0 остаются для повтора при подключении.
 
-EmulatorNetworkFixture ждёт активный connected Wi-Fi после переключения radios:
-асинхронное отключение mobile data не должно дать ложную готовность сети.
-Перед следующим тестом fixture ждёт завершения восстановления Wi-Fi adapter.
-CI запускает восемь TrackUploadTest после новой установки APK, отдельно от
-recorder fixtures. Это изоляция проверки; runtime network guards прежние.
+EmulatorNetworkFixture работает только на изолированном эмуляторе.
+При восстановлении Wi-Fi после включения адаптера оснастка один раз запрашивает
+поиск сети. В течение 45 секунд должен появиться активный Wi-Fi.
+Включённого адаптера или мобильного интернета для успеха недостаточно.
+Перед следующим тестом восстанавливаются исходные настройки радиомодулей.
+TrackUploadTest проверяет передачу трека отдельно от проверок записи.
 
 BackgroundLocationWarningTest возвращает ограниченное приложение из фонового
 состояния системной кнопкой Back. Внутренний broadcast ActivityScenario может
@@ -1246,6 +1250,15 @@ pixel oracles. Windows Job ограничивает собственное де�
 Full graphics/stress выполняются на выбранном физическом устройстве. Профиль, cache и ограничения:
 [руководство по автотестам](../../docs/runbooks/automated-tests.md).
 
+Если в Full отказали проверки и исправлены только тесты, используй
+`-Scope Full -RetryFailedFrom <каталог предыдущей попытки> -TestFixReason <причина>`.
+Сохраняй пройденные методы и профили на обоих устройствах. Запускай только
+незачтённые проверки на нужном устройстве и необходимые связанные этапы.
+Если вся часть устройства зачтена, повторно подключать его не нужно.
+При изменении приложения, версии, зависимостей, схемы сборки или перечня
+проверок нужен новый Full. Сохрани исходные отказы и журналы всех попыток.
+Check-Publication должен принять полное покрытие перед репетицией.
+
 LayerSelectionDialogTest проверяет три строки/геометрии и настоящие touches,
 36 enlarged UI profiles. ProjectLayerSelectionTest проверяет штатное создание
 со snapshot разрешённого проекта 1403; при отсутствии проекта нужно спросить
@@ -1253,6 +1266,8 @@ LayerSelectionDialogTest проверяет три строки/геометри
 
 Shared track/style native fixtures, MapEditingToolsTest and WalkCheckpointTest
 wait for startup underlay migration to finish before acquiring recording leases.
+SharedTracksTest also checks workspace availability on the UI thread before
+the requested switch or deletion. It never retries a rejected mutation.
 TrackPersistenceTest disables sending while synthetic shared points exist, then
 cleans its rows before restoring the preference.
 
@@ -1282,7 +1297,7 @@ Related line-labels verifies winding Russian labels, one anchor per visible SQL 
 Graphics LocationOrbitTest теперь ждёт завершения текущего app layer apply
 перед подстановкой технической позиции; одного ненулевого Style недостаточно.
 При таймауте выводятся camera, source/cache и loading flags. Related cursor-rendering
-запускает оба обязательных метода отдельно; assertions и 30 секунд сохранены.
+запускает оба обязательных метода отдельно; ожидание готовности ограничено 90 секундами, проверки сохранены.
 
 MapSelectionDialog переносит длинные строки общего списка, оставляет прокрутку
 и Cancel. Полевые линейные рисуются над треками/обычными данными, но под точками,

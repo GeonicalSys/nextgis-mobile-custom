@@ -177,7 +177,8 @@ lone/hidden cases, прежние Color/Rename/Hide/Delete, 72 локальны�
 При сбое сохраняются ширина/высота, density, тема, font scale и input witnesses.
 
 Ui.tap берёт координаты из активного focused/unobscured accessibility window.
-Общий30s budget включает поиск и повторное измерение после явного UID-rejected
+На поиск и повторное измерение после явного отказа Android по UID отведено
+90 секунд. Повтор допустим только для события
 DOWN, который Android не доставил ни одной кнопке. После принятого DOWN сбой
 остаётся FAIL. Прежние UID guards и единственный принятый жест сохраняются.
 

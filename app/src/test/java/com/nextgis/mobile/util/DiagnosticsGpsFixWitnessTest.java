@@ -13,6 +13,21 @@ public class DiagnosticsGpsFixWitnessTest {
                 () -> cachedNanos);
     }
 
+    @Test public void tickAndProbeAreNotTheSameTimeAndCannotProveCallbackLoss() {
+        for (long fix : new long[]{9500L, 9850L, 10010L}) {
+            Map<String,Object> cache = collect(9000L, fix * 1_000_000L);
+            Map<String,Object> timing = DiagnosticsGpsFixWitness.timeline(9800L, cache);
+            assertEquals(fix == 9500 ? "by_tick" : fix == 9850 ? "after_tick" : "during_probe",
+                    timing.get("measurement_vs_tick"));
+            assertEquals(fix - 9800, timing.get("measurement_minus_tick_ms"));
+            assertEquals(200L, timing.get("tick_to_probe_ms"));
+            assertEquals(3, timing.size());
+        }
+        assertEquals("unknown", DiagnosticsGpsFixWitness.timeline(null, Map.of()).get("measurement_vs_tick"));
+        assertEquals("unknown", DiagnosticsGpsFixWitness.timeline(10001L, collect(9000L, 9900000000L))
+                .get("measurement_vs_tick"));
+    }
+
     @Test public void missingCacheDoesNotInventAFixOrComparison() {
         Map<String, Object> result = collect(9_000L, null);
         assertEquals("missing", result.get("read_status"));

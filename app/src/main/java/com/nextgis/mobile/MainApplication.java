@@ -128,12 +128,19 @@ public class MainApplication extends GISApplication
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        com.nextgis.mobile.util.AppDiagnostics.trimMemory(level);
+    }
+
+    @Override
     public void onCreate() {
         if (com.nextgis.maplib.scripts.ProjectScriptProcess.isSandbox(this)) {
             super.onCreate();
             return;
         }
         initializeDiagnostics();
+        if (isDefaultApplicationProcess()) com.nextgis.mobile.diagnostics.FieldRecorder.install(this);
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("stale_sync_notifications");
         if (isDefaultApplicationProcess()) {
             com.nextgis.mobile.util.SyncNotifications.clearStaleProgress(this);
@@ -183,6 +190,7 @@ public class MainApplication extends GISApplication
         }
 
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("shared_track_migration");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.TRACK_MIGRATION);
         boolean trackMigrationFailed = false;
         if (isDefaultApplicationProcess()) {
             // Read legacy track schemas before opening map helpers can upgrade those databases.
@@ -193,6 +201,7 @@ public class MainApplication extends GISApplication
             }
         }
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("gis_application_load");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.MAP_BOOTSTRAP);
         super.onCreate();
         if (trackMigrationFailed) android.widget.Toast.makeText(this,
                 R.string.shared_tracks_migration_failed, android.widget.Toast.LENGTH_LONG).show();
@@ -209,13 +218,20 @@ public class MainApplication extends GISApplication
         NGWUtil.UUID = TrackerService.getUid(this);
 
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("background_workers");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.WORKER_SETUP);
         if (isDefaultApplicationProcess()) {
             com.nextgis.mobile.util.AppUpdateWorker.schedule(this);
             com.nextgis.mobile.usage.UsageAnalytics.start(this);
             backgroundLocationController = new com.nextgis.mobile.location.BackgroundLocationController(this);
             backgroundLocationController.start();
-            com.nextgis.maplibui.mapui.TrackWorker.scheduleAll(this);
-            com.nextgis.maplibui.mapui.LocalChangesWorker.scheduleAll(this);
+            try (var ignored = com.nextgis.maplib.util.MapRuntimeDiagnostics.startupStep(
+                    com.nextgis.maplib.util.MapRuntimeDiagnostics.StartupPhase.TRACK_JOBS)) {
+                com.nextgis.maplibui.mapui.TrackWorker.scheduleAll(this);
+            }
+            try (var ignored = com.nextgis.maplib.util.MapRuntimeDiagnostics.startupStep(
+                    com.nextgis.maplib.util.MapRuntimeDiagnostics.StartupPhase.UPLOAD_JOBS)) {
+                com.nextgis.maplibui.mapui.LocalChangesWorker.scheduleAll(this);
+            }
             if (LegacyUnderlayMigrationContract.shouldScheduleSharedCatalogMigration(
                     deferLegacyDebugWorkspace)) {
                 com.nextgis.maplibui.util.SharedUnderlayProjects.scheduleMigration(this);
@@ -292,6 +308,9 @@ public class MainApplication extends GISApplication
     public MapBase getMapBase() {
         return getMap();
     }
+
+    /** Main-thread diagnostics must never initialize a map by calling getMap(). */
+    public MapBase loadedDiagnosticMap() { return mMap; }
 
     /** Retire only the captured live map; this does not wait for blocking renderer IO. */
     public synchronized boolean retireMapForStorageMove(MapBase expected) {

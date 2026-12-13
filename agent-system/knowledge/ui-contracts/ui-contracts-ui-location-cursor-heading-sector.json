@@ -71,7 +71,8 @@
           "Toggle sector; stale/missing heading removes angular information."
         ],
         "conditions": [
-          "Fresh device rotation sensor sample for heading; default setting false; location independently required."
+          "Fresh device rotation sensor sample for heading; default setting false; location independently required.",
+          "При смене экрана запоздалый вызов прежней карты не отвязывает новую. Координаты и направление применяются только к живому представлению и его источнику."
         ],
         "saved_state": "Sector preference persists; fix/heading memory rebuilt; recording inputs are unchanged.",
         "source_ids": [

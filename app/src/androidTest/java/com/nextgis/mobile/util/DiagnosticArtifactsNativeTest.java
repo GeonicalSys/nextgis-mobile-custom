@@ -130,6 +130,42 @@ public class DiagnosticArtifactsNativeTest {
             }
         }
     }
+    @Test public void damagedArchiveAndEightRejectionsCannotStarveLaterReportsAfterRestart() throws Exception {
+        try(Endpoint endpoint=new Endpoint()) {
+            File queue=new File(root,"queue");
+            artifacts=DiagnosticArtifacts.forTests(context,endpoint.url(),"synthetic-artifact-token",queue);
+            SentryOptions options=options();
+            List<File> files = new ArrayList<>();
+            for(int i=1; i<=10; i++) {
+                SentryEvent event = new SentryEvent(new IOException("Synthetic diagnostic"));
+                event.setEventId(new io.sentry.protocol.SentryId(new UUID(1234,i)));
+                artifacts.store(options.getSerializer(),SentryEnvelope.from(options.getSerializer(),event,null));
+                files.add(new File(queue,event.getEventId()+".zip"));
+            }
+            WorkManager manager=WorkManager.getInstance(context);
+            manager.cancelUniqueWork(AppDiagnostics.RETRY_WORK).getResult().get(10,TimeUnit.SECONDS);
+            manager.cancelUniqueWork(AppDiagnostics.RETRY_WORK+"-upload").getResult().get(10,TimeUnit.SECONDS);
+            byte[] original=Files.readAllBytes(files.get(0).toPath());
+            byte[] last=Files.readAllBytes(files.get(9).toPath());
+            endpoint.status=503; network.connected(true);
+            assertFalse(artifacts.retry());
+            assertEquals(8,endpoint.archives.size());
+            for(File file:files)assertTrue(file.isFile());
+            DiagnosticArtifacts.endTests(artifacts);
+            artifacts=DiagnosticArtifacts.forTests(context,endpoint.url(),"synthetic-artifact-token",queue);
+            Files.write(files.get(0).toPath(),new byte[]{1,2,3});
+            endpoint.status=201;
+            assertFalse(artifacts.retry());
+            assertFalse(files.get(9).exists());
+            assertArrayEquals(last,endpoint.archives.get(9));
+            assertArrayEquals(new byte[]{1,2,3}, Files.readAllBytes(files.get(0).toPath()));
+            assertFalse(files.get(1).exists());
+            Files.write(files.get(0).toPath(),original);
+            assertTrue(artifacts.retry());
+            assertFalse(artifacts.pending());
+            assertEquals(10,new HashSet<>(endpoint.hashes).size());
+        }
+    }
     @Test public void falseAcknowledgementRedirectAndServerFailureNeverConsumeTheImmutableArchive() throws Exception {
         try(Endpoint endpoint=new Endpoint()) {
             artifacts=DiagnosticArtifacts.forTests(context,endpoint.url(),"synthetic-artifact-token",new File(root,"queue"));

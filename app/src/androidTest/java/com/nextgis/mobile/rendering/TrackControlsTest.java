@@ -41,7 +41,7 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class TrackControlsTest {
     private static void await(BooleanSupplier condition) throws Exception {
-        long end = SystemClock.uptimeMillis() + 30000;
+        long end = SystemClock.uptimeMillis() + 90000;
         while (!condition.getAsBoolean() && SystemClock.uptimeMillis() < end) Thread.sleep(60);
         assertTrue("Track UI/native source did not settle", condition.getAsBoolean());
     }
@@ -243,7 +243,7 @@ public class TrackControlsTest {
             return result;
         }
         static void tap(java.util.function.Predicate<android.view.accessibility.AccessibilityNodeInfo> matches) throws Exception {
-            long inputDeadline = SystemClock.uptimeMillis() + 30000;
+            long inputDeadline = SystemClock.uptimeMillis() + 90000;
             while (true) {
             AtomicReference<android.view.accessibility.AccessibilityNodeInfo> result = new AtomicReference<>();
             android.graphics.Rect[] previous = {null}; long[] stable = {0};

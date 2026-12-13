@@ -258,7 +258,8 @@ key_components:
     succeed.
 - path: app/src/androidTest/java/com/nextgis/mobile/reliability/LocalChangesUploadTest.java
   responsibility: Verify real saved line delivery, disabled full schedule, offline/HTTP retry, draft exclusion and background
-    workspace isolation on a loopback emulator.
+    workspace isolation on a loopback emulator. The sibling UpgradeRecoveryTest opens an isolated pre-upgrade SQLite workspace
+    and compares server IDs and photo bytes after retries.
 - path: app/src/main/java/com/nextgis/mobile/location/BackgroundLocationController.kt
   responsibility: Keep foreground GPS active on every app Activity even with background disabled; own the separate default-enabled
     service through a two-hour monotonic inactivity timer, disarm both automatic leases on explicit task exit until the next
@@ -731,6 +732,7 @@ settings_refs:
 - diagnosticDeliveryChecks
 - diagnostic-reports
 - sync_all_projects
+- sync_auto_conflicts
 - track_recording_mode
 - feature_label_field
 - map_show_loc

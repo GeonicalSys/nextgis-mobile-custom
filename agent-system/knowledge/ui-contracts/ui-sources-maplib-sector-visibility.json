@@ -41,10 +41,11 @@
         "requires": [
           "showUserHeadingAccuracySector = visible",
           "USER_HEADING_LAYER_ID",
-          "visible ? Property.VISIBLE : Property.NONE"
+          "visible ? Property.VISIBLE : Property.NONE",
+          "MapLibreMap map = liveLocationMap()"
         ],
         "forbids": [],
-        "sha256": "5bab8be78857758eb245e97813144dcaea8772eb7e9d34582e177a0476db8cd1"
+        "sha256": "b98a741e6feb24a8cbb0d38210a54f0480df198ecfbc520a518dd7664574c043"
       }
     }
   },

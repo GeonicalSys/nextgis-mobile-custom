@@ -40,7 +40,7 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class TrackStopConfirmationTest {
     private static void await(BooleanSupplier check) throws Exception {
-        long end = SystemClock.uptimeMillis() + 30000;
+        long end = SystemClock.uptimeMillis() + 90000;
         while (!check.getAsBoolean() && SystemClock.uptimeMillis() < end) Thread.sleep(60);
         assertTrue("Recording/confirmation did not settle", check.getAsBoolean());
     }

@@ -67,6 +67,23 @@ final class DiagnosticsGpsFixWitness {
         return result;
     }
 
+    /** Compare measurement times only. Android does not tell us when it inserted the cached fix. */
+    static Map<String,Object> timeline(Object tick, Map<?, ?> witness) {
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("measurement_vs_tick", "unknown");
+        Long observed = integralMillis(tick);
+        if (observed == null || observed < 0 || witness == null) return result;
+        Long start = integralMillis(witness.get("probe_started_elapsed_realtime_ms"));
+        Long end = integralMillis(witness.get("probe_finished_elapsed_realtime_ms"));
+        if (start == null || end == null || start < observed || end < start) return result;
+        result.put("tick_to_probe_ms", start - observed);
+        Long fix = integralMillis(witness.get("cached_fix_elapsed_realtime_ms"));
+        if (!"available".equals(witness.get("read_status")) || fix == null || fix <= 0 || fix > end) return result;
+        result.put("measurement_vs_tick", fix <= observed ? "by_tick" : fix < start ? "after_tick" : "during_probe");
+        result.put("measurement_minus_tick_ms", fix - observed);
+        return result;
+    }
+
     private static Long integralMillis(Object value) {
         return value instanceof Long || value instanceof Integer || value instanceof Short || value instanceof Byte
                 ? ((Number) value).longValue() : null;

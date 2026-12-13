@@ -46,10 +46,11 @@
           "CollectorProjectImportHelper.appendImportTasks(",
           "LayerFillService.startFillBatch(activity, batch, importLease)",
           "workspace.save()",
-          "importLease.close()"
+          "importLease.close()",
+          "if (!live(activity)) return"
         ],
         "forbids": [],
-        "sha256": "e9e8c8564880603ed9da49283f23a759076846bee72b2f4cc6b8fb3cf7be6a5f"
+        "sha256": "77b2155bdd2deab6a3b3cc089a6f4f9bf9c4d7e9a63514b6e34c42e31936c2ed"
       }
     }
   },

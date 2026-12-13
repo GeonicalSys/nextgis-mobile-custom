@@ -86,7 +86,8 @@
           "Owned-resource equality is a display allowlist, never inference of HTTP status from arbitrary exception text.",
           "Only bounded numeric placeholders in the owned count-mismatch template are accepted; unsupported text falls back to fixed resource copy.",
           "Initial HTTP origins and retry stages remain explicitly bounded by Core source review; no arbitrary body parsing or whole-service availability inference.",
-          "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved."
+          "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved.",
+          "При отказе Android в запуске загрузки снимается индикатор. Журнал незавершённого импорта сохраняется. Серверные ошибки распознаются по типу исключения и коду ответа."
         ],
         "saved_state": "No new persistent error journal, automatic resend, saved-state migration or server mutation is introduced. Existing local edits/recovery and cancellation ownership remain separate contracts.",
         "source_ids": [

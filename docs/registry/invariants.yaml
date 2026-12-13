@@ -575,7 +575,10 @@ invariants:
       on that USB device with operator-set airplane mode and Wi-Fi disabled. Lisa/Belka release assembly requires a valid
       local.properties client.id. Before any stable upload the Publisher validates the trusted NextGIS ID client digest against
       both the constant and the password grant in the exact signed APK. The checked APK hash must equal the upload hash. This
-      artifact gate is independent of verification APK results.
+      artifact gate is independent of verification APK results. A test-only repair can repeat failed or missing methods and
+      exact window profiles on either device. Keep the prior Full attempts and original per-method logs. Verify each accepted
+      result against its own source, identical runtime and release APKs, unchanged native routing, the same physical device
+      and required restart/receiver sequences. No unrelated run or manual success can substitute for evidence.
     build_identity: A successful known verification assemble must bind the unchanged source fingerprint to the exact app/test
       APK hashes and fixed recipe. Related SkipBuild only reuses that basis and fails before device access for missing, stale
       or mixed binaries. Recheck the pair around installs and completion; Full/publication receipts require the basis. This

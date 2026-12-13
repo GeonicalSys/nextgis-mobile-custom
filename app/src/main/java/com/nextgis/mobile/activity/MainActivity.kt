@@ -683,7 +683,8 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             )
 
             R.id.menu_share_log -> {
-                shareLog()
+                startActivityForResult(Intent(this, com.nextgis.mobile.diagnostics.DiagnosticActivity::class.java),
+                    com.nextgis.mobile.diagnostics.DiagnosticActivity.LEGACY)
                 return true
             }
 
@@ -828,17 +829,23 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     private fun shareLayerBackups() {
-        try {
-            val file = LayerBackupManager.zipBackupsForShare(this)
-            if (file == null) {
-                Toast.makeText(this, com.nextgis.maplib.R.string.error_empty_dataset, Toast.LENGTH_LONG)
-                    .show()
-                return
+        val weakOwner = java.lang.ref.WeakReference(this)
+        if (LayerBackupManager.prepareShare(applicationContext) { file, failure ->
+            val owner = weakOwner.get() ?: return@prepareShare
+            if (owner.isDestroyed || owner.isFinishing ||
+                !owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            ) return@prepareShare
+            when {
+                failure != null -> {
+                    HyperLog.w(Constants.TAG, "Cannot prepare layer backup archive", failure)
+                    Toast.makeText(owner, R.string.layer_backups_share_error, Toast.LENGTH_LONG).show()
+                }
+                file == null -> Toast.makeText(owner, com.nextgis.maplib.R.string.error_empty_dataset,
+                    Toast.LENGTH_LONG).show()
+                else -> UiUtil.share(file, "application/zip", owner, true)
             }
-            UiUtil.share(file, "application/zip", this, true)
-        } catch (ignored: IOException) {
-            HyperLog.w(Constants.TAG, "MainActivity.shareLayerBackups: " + ignored.message, ignored)
-            Toast.makeText(this, R.string.layer_backups_share_error, Toast.LENGTH_LONG).show()
+        }) {
+            Toast.makeText(this, R.string.layer_backups_preparing, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1239,6 +1246,11 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         //http://stackoverflow.com/questions/10114324/show-dialogfragment-from-onactivityresult
         //http://stackoverflow.com/questions/16265733/failure-delivering-result-onactivityforresult/18345899
         super.onActivityResult(requestCode, resultCode, data)
+        com.nextgis.maplib.util.FieldTrace.event("ui.activity_result", "request", requestCode, "result", resultCode)
+        if (requestCode == com.nextgis.mobile.diagnostics.DiagnosticActivity.LEGACY) {
+            if (resultCode == RESULT_OK) shareLog()
+            return
+        }
         if (AppUpdateManager.onInstallationResult(this, requestCode, resultCode)) return
         if (DebugCompanionInstaller.onActivityResult(this, requestCode, null)) return
 
@@ -1996,7 +2008,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         else if (mapFragment!!.isEditMode) showEditToolbar()
 
         val log = menu.findItem(R.id.menu_share_log)
-        log?.setVisible(Logger.isExportEnabled(mPreferences))
+        log?.isVisible = true
         updateMapRotationMenuItem(menu.findItem(R.id.menu_map_rotation))
 
         return super.onPrepareOptionsMenu(menu)

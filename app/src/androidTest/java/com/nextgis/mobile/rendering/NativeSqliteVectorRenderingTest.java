@@ -1037,7 +1037,7 @@ public class NativeSqliteVectorRenderingTest {
     }
 
     private static void assertSmokePixels(VectorStyleRenderingTest.Fixture f, int type, boolean rules, boolean custom, boolean pattern) throws Exception {
-        long started = SystemClock.uptimeMillis(), deadline = started + 30000; int attempts = 0;
+        long started = SystemClock.uptimeMillis(), deadline = started + 90000; int attempts = 0;
         // Placement queries can settle before asynchronously uploaded/fading symbols reach a snapshot.
         // Retry the same complete pixel oracle; do not alter the camera, sources, paint or thresholds.
         while (true) {

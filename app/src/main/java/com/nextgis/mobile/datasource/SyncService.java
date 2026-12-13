@@ -59,6 +59,8 @@ public class SyncService extends NGWSyncService {
 
     @Override
     public void onCreate(){
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.SYNC_CREATE);
         super.onCreate();
         mMessageReceiver = new MessageReceiver();
         IntentFilter intentFilter = new IntentFilter();
@@ -112,6 +114,8 @@ public class SyncService extends NGWSyncService {
         } else {
             registerReceiver(mForegroundReceiver, foregroundFilter);
         }
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.SYNC_READY);
     }
 
     private void startSyncForeground() {
@@ -180,6 +184,8 @@ public class SyncService extends NGWSyncService {
 
     @Override
     public void onDestroy(){
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.SYNC_DONE);
         mForegroundBlocked = true;
         unregisterReceiver(mMessageReceiver);
         if (mForegroundReceiver != null) {

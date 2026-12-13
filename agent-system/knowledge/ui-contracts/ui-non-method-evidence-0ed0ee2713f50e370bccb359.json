@@ -39,7 +39,7 @@
       "value": {
         "repository": "root",
         "path": "app/src/main/res/values-ru/strings.xml",
-        "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. RU «Путь к картам» label remains plural while actual producer moves one map. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained.",
+        "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. RU «Путь к картам» label remains plural while actual producer moves one map. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained. Reviewed the SYNC-02 default-on preference and localized explanation. Existing settings and reset behavior preserved. 230 review. The new archive-preparation message is informational. Project identity, navigation and the confirmation requirements for maintenance actions are unchanged.",
         "contract_ids": [
           "UI-NAVIGATION-STAKEOUT-TARGET",
           "UI-SETTINGS-MAP-STORAGE-MOVE",
@@ -47,7 +47,7 @@
           "UI-MOBILE-PROJECT-LOAD",
           "UI-PROJECT-SWITCH"
         ],
-        "sha256": "a7b8142ee66f75512593991c2beb8bf2947e60c0287da8f49d2b8c45f4e148cb"
+        "sha256": "3738be668a1b2961e1fe0b347c75d517eb96567268465d2bbfe579816333f25c"
       }
     }
   },

@@ -39,11 +39,11 @@
       "value": {
         "repository": "maplib",
         "path": "src/main/java/com/nextgis/maplib/util/LisaCatalog.java",
-        "purpose": "Reviewed lisa catalog key and Ref remoteId/displayName/class projection; no proof of global discovery completeness or server ownership.",
+        "purpose": "Reviewed name, path and ID ordering. Duplicate names display the folder and server ID. The selected resource ID stays separate from all presentation strings and identifies the project together with its connection. The keyname helper remains available to callers requesting a particular folder.",
         "contract_ids": [
           "UI-MOBILE-PROJECT-LOAD"
         ],
-        "sha256": "590ab49ea71ffeb6fb9cb6197afd7dd83f1cd161a901c4cb74f8f22ab61256b1"
+        "sha256": "0a6c6594a3749dd8c0f6caad295543bd6109bad8a925145bcb64e3a2a75a6697"
       }
     }
   },

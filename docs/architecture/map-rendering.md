@@ -808,6 +808,8 @@ DOWN не создают точку. В режиме placement host повыша
 исходный threshold. Правило общее для drawing, ruler и azimuth. Перетаскивание
 вершин/азимутных endpoints использует прежние обработчики.
 
+При активной полной диагностике сопоставляйте map.tap_wgs84, map.selected_wgs84, geometry.seed, geometry.overlay_applied и передачу в форму. Проверяйте источник создания и CRS. В tools/field_diagnostics.py величины в метрах рассчитываются для известных 4326 и 3857, пропуски остаются видимыми. Переход более 10 см помечается для просмотра. Это может быть намеренное редактирование.
+
 Линейка и азимут используют один `action_measurements` в общем map content.
 Кнопка со значком линейки и подписью/tooltip «Измерения» открывает native PopupMenu
 с тремя прямыми действиями: линейка, азимут от текущего местоположения и A→B.
@@ -884,7 +886,7 @@ layer apply и pending reload, готового Style и layout MapView. Post-lo
 штатно перечитывает GPS и может очистить преждевременно подставленную позицию.
 При таймауте fixture сообщает camera, lifecycle/focus, loading flags, cached
 fix и native source/rendered marker. Оба метода запускаются отдельно,
-предел 30 секунд и pixel/heading/sector assertions сохранены. Настройки
+срок ожидания составляет 90 секунд. Проверки пикселей, направления и сектора сохранены. Настройки
 и runtime GPS не изменены; одиночный Full timeout пока не доказывает
 производственный дефект. Related cursor-rendering: оба метода PASS.
 

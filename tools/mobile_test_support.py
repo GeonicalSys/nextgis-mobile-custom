@@ -101,7 +101,7 @@ def parse_instrumentation(text: str, expected: set[str], *, fatal: str | None = 
     return {'passed': sorted(passed), 'skipped': sorted(skipped), 'expected_crash': False}
 
 
-def source_fingerprint(root: Path) -> str:
+def source_fingerprint(root: Path, *, files: dict | None = None) -> str:
     digest = hashlib.sha256()
     for prefix in ('', 'maplib/', 'maplibui/', 'easypicker/'):
         directory = root / prefix
@@ -112,20 +112,29 @@ def source_fingerprint(root: Path) -> str:
             if not relative or not path.is_file(): continue
             # Local secrets/build products are ignored by Git. Docs-only edits do not stale code tests.
             if relative.startswith(('docs/', 'update-reports/')) or '/docs/' in relative or path.suffix.lower() == '.md': continue
+            body = path.read_bytes()
             digest.update((prefix + relative).encode('utf-8') + b'\0')
-            digest.update(path.read_bytes())
+            digest.update(body)
+            if files is not None:
+                files[prefix + relative] = hashlib.sha256(body).hexdigest()
     return digest.hexdigest()
 
 
 def check_publication_receipt(receipt: dict, fingerprint: str, required: set[str], *,
                               required_phone: frozenset[str] = frozenset(),
-                              required_emulator: frozenset[str] = frozenset()) -> None:
+                              required_emulator: frozenset[str] = frozenset(),
+                              root: Path | None = None) -> None:
     if receipt.get('scope') != 'full' or receipt.get('status') != 'passed':
         raise ValueError('Publication requires a successful full run, not a related/CI run')
     if receipt.get('source_fingerprint') != fingerprint:
         raise ValueError('The application or test sources changed after the full run')
     from mobile_build_identity import validate_basis
     validate_basis(receipt.get('build_basis'),fingerprint)
+    if receipt.get('schema_version') == 3 or 'lineage' in receipt or receipt.get('mode') == 'test-repair':
+        from mobile_full_retry import check_repaired
+        check_repaired(receipt, root or Path(__file__).resolve().parents[1], fingerprint,
+                       required, required_phone, required_emulator)
+        return
     if any(result.get('failed') for result in receipt.get('runs', [])):
         raise ValueError('The full run contains a failed native attempt, even if a repeat passed')
     if not required <= set(receipt.get('passed_cases', [])):

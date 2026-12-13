@@ -159,6 +159,14 @@ preferences:
     source: app/src/main/res/xml/preferences_general.xml
     purpose: Scope manual and per-account scheduled sync to all downloaded projects; false limits new runs to the open project,
       while exact pending recovery and layer-specific commands retain their owner
+  sync_auto_conflicts:
+    owner: app
+    type: boolean
+    default: true
+    user_configurable: true
+    source: app/src/main/res/xml/preferences_general.xml
+    purpose: Resolve concurrent edits automatically for version-verified field layers. Keep the server original and copy incompatible
+      edits. A confirmed edit wins over deletion. Off retains disputed drafts for a later enabled pass.
   sync_recovery_journal:
     owner: app
     type: app_private_shared_preferences

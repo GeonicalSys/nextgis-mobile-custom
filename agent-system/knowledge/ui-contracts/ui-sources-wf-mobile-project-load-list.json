@@ -40,13 +40,16 @@
         "marker": "private static void loadFromConnection(NGActivity activity, Connection connection)",
         "requires": [
           "connection.connect(false)",
-          "LisaCatalogLookup.findCatalog(connection)",
-          "LisaCatalogLookup.listCollectorProjects(connection, catalog.remoteId)",
-          "if (activity.isFinishing())",
+          "LisaCatalogLookup.listAccessibleProjects(connection)",
+          "if (!finishProgress(activity, progress))",
+          "if (projects == null)",
           "showProjectList(activity, connection, projects)"
         ],
-        "forbids": [],
-        "sha256": "bc6daabb594bc1ebb28684c49777e2cd09833487ab45a2977b5e50996d007cac"
+        "forbids": [
+          "LisaCatalogLookup.findCatalog(connection)",
+          "progress.dismiss()"
+        ],
+        "sha256": "92edf500847396fa58938d84f28515ff54b724cbd569d0d901769ccae9fd5c92"
       }
     }
   },

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_auto_retry">Правка сохранена. Приложение проверит прошлую отправку и при необходимости отправит полевую копию автоматически.</string>
+    <string name="changes_auto_finish">Сервер принял запись. Приложение завершит привязку на устройстве без повторного создания.</string>
+    <string name="changes_schema_unavailable">Не удалось проверить исходный слой. Данные сохранены. Проверка повторится автоматически.</string>
+    <string name="changes_schema_pending">На сервере нет части полей. Их значения сохранены на устройстве и будут отправлены, когда поля станут доступны.</string>
+    <string name="changes_preserved">Удаление не повторялось. Прежнюю версию подтвердить нельзя, поэтому запись на сервере сохранена. Запрос на удаление остался в истории.</string>
+    <string name="changes_target_absent">Сервер не показывает эту запись. Приложение сохранило запрос на удаление в истории и не повторяло его.</string>
+    <string name="changes_file_waiting">Не удалось прочитать исходный файл или его копию. Правка сохранена. Проверка повторится автоматически.</string>
     <string name="changes_centre">Изменения и синхронизация</string>
     <string name="changes_project">Проект</string>
     <string name="changes_summary">Локальных правок: %1$d. Подтверждений сервера в истории: %2$d.</string>
@@ -86,4 +93,7 @@
     <string name="changes_link_keep_local">Связать и сохранить мои данные</string>
     <string name="changes_linked_keep_local">Точка связана. Локальные правки сохранены и ожидают отправки как обновление.</string>
     <string name="changes_server_commit_known">Сервер уже подтвердил создание. Завершите подтверждение по его ID; создание ещё одной точки отключено.</string>
+    <string name="changes_field_point_conflict">На устройстве этот ID уже занят. Точка и фотографии сохранены. При следующей синхронизации проверим ещё раз.</string>
+    <string name="changes_field_photo_conflict">На сервере есть вложение с тем же именем. Однозначного совпадения нет. Файл сохранён для повторной сверки.</string>
+    <string name="changes_field_review_incomplete">Не удалось проверить все данные на сервере. Правка сохранена. При следующей синхронизации проверим ещё раз.</string>
 </resources>

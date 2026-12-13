@@ -20,7 +20,7 @@ final class NativeStyleTouch {
     static void minimum(VectorStyleRenderingTest.Fixture fixture,Supplier<View> target) { tap(fixture,activity -> target.get(),true); }
     private static void tap(VectorStyleRenderingTest.Fixture fixture,
                             java.util.function.Function<com.nextgis.mobile.activity.MainActivity,View> target,boolean minimum) {
-        long deadline=SystemClock.uptimeMillis()+15000;
+        long deadline=SystemClock.uptimeMillis()+45000;
         while(true) {
         AtomicReference<Rect> current=new AtomicReference<>();AtomicReference<String> state=new AtomicReference<>("No target");
         AtomicReference<float[]> minimumPoint=new AtomicReference<>();

@@ -137,6 +137,7 @@ final class DiagnosticsProcessExitReporter {
         long startedAt = owner.optLong("started_at_ms", -1);
         if (owner.optInt("build", -1) > 0 && startedAt > 0 && info.getTimestamp() >= startedAt) {
             exit.put("observed_process_age_ms", info.getTimestamp() - startedAt);
+            ProcessWitness.attach(exit, info, startedAt, owner.optInt("build"));
         }
         exit.put("trace", trace); event.getContexts().put("process_exit", exit);
         return event;

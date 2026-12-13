@@ -69,7 +69,9 @@ public class MvtCommittedFreshnessTest {
             assertNotNull(a);assertNotNull(b);assertNotEquals(a.getMapPath(),b.getMapPath());
             String[] names=collidingPaths(a.getMapPath(),b.getMapPath());
             layerId=new File(a.getMapPath(),names[0]).hashCode()&0x7fffffff;
+            awaitBasemap(app);
             assertTrue(CollectorProjectRegistry.activateProject(app,a.getProjectUid()));
+            awaitBasemap(app);
             f=new VectorStyleRenderingTest.Fixture();
             VectorLayerUI layer=create(f,names[0]);
             Uri base=uri(f,layer);
@@ -125,10 +127,14 @@ public class MvtCommittedFreshnessTest {
                 if(project==null)continue;
                 assertTrue(project.getName().startsWith(PREFIX+token));
                 assertNotEquals(original.getProjectUid(),project.getProjectUid());
+                awaitBasemap(app);
                 assertTrue(CollectorProjectRegistry.activateProject(app,project.getProjectUid()));
+                awaitBasemap(app);
                 assertTrue("Delete only an owned synthetic workspace",CollectorProjectRegistry.deleteActiveProject(app,project.getProjectUid(),"Local",()->true).isSuccess());
             }
+            awaitBasemap(app);
             assertTrue("Restore the original workspace",CollectorProjectRegistry.activateProject(app,original.getProjectUid()));
+            awaitBasemap(app);
         }
     }
     private static String[] collidingPaths(String first,String second) {
@@ -174,8 +180,20 @@ public class MvtCommittedFreshnessTest {
         assertEquals(label,feature.getFieldValueAsString("name"));
         assertEquals("Original full coordinates remain exact",polygon(x,y).toJSON().toString(),feature.getGeometry().toJSON().toString());
     }
+    private static void awaitBasemap(GISApplication app) throws Exception {
+        // Each fresh project owns its own asynchronous bundled tiles. Wait only for the real
+        // owner, off Main. Never bypass the coordinator or retry a failed activation.
+        var initializer=((com.nextgis.mobile.MainApplication)app).getDefaultBasemapInitializer();
+        assertTrue("Project basemap did not finish", initializer.awaitIdle(30_000));
+        assertNull("Project basemap initialization failed", initializer.snapshot().failureType);
+        await("Project operations must finish before a switch",
+                () -> !com.nextgis.maplibui.util.SharedUnderlayProjects.isMigrationPending()
+                        && !com.nextgis.maplibui.util.ProjectOperationCoordinator.isBusy());
+    }
     private static void activate(VectorStyleRenderingTest.Fixture f,String uid) throws Exception {
+        awaitBasemap(f.app);
         assertTrue(CollectorProjectRegistry.activateProject(f.app,uid));f.screen.recreate();
+        awaitBasemap(f.app);
         await("Normal Activity must attach the activated map",()->{
             final boolean[] ready={false};f.screen.onActivity(activity->{MapDrawable map=(MapDrawable)f.app.getMap();ready[0]=map.getMaplibreMap()!=null&&map.getMaplibreMap().getStyle()!=null&&map.getMaplibreMapView()==activity.findViewById(com.nextgis.mobile.R.id.mapViewMaplibre);});return ready[0];
         });

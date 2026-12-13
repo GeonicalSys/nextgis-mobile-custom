@@ -64,8 +64,15 @@ public final class AppDiagnostics {
     public static void reportGpsRecovery(java.util.Map<String, Object> snapshot) {
         try {
             java.util.Map<String,Object> observed = new java.util.LinkedHashMap<>(snapshot);
-            try { observed.put("platform", DiagnosticsGpsPlatform.collect(diagnosticContext,
-                    snapshot.get("raw_fix_elapsed_realtime_ms"))); }
+            try {
+                java.util.Map<String,Object> platform = DiagnosticsGpsPlatform.collect(diagnosticContext,
+                        snapshot.get("raw_fix_elapsed_realtime_ms"));
+                Object cache = platform.get("gps_fix_witness");
+                platform.put("measurement_timing", DiagnosticsGpsFixWitness.timeline(
+                        snapshot.get("observation_elapsed_ms"), cache instanceof java.util.Map
+                                ? (java.util.Map<?,?>) cache : null));
+                observed.put("platform", platform);
+            }
             catch (RuntimeException unavailable) { observed.put("platform", java.util.Map.of("status", "unavailable")); }
             Sentry.captureEvent(gpsRecoveryEvent(observed));
         } catch (RuntimeException ignored) { }
@@ -110,6 +117,7 @@ public final class AppDiagnostics {
         startup.phase("diagnostics_init");
         DiagnosticsProcessExitReporter.arm(context);
         if (dsn == null || dsn.trim().isEmpty()) return; // Explicit CI build without diagnostics.
+        ProcessWitness.install(context);
         try {
             SentryAndroid.init(context, options -> {
                 configure(context, options);
@@ -132,11 +140,14 @@ public final class AppDiagnostics {
     }
 
     public static void startupPhase(String phase) {
+        com.nextgis.maplib.util.FieldTrace.event("startup.phase", "phase", phase);
         com.nextgis.maplib.util.MapRuntimeDiagnostics.Trace trace = startup;
         if (trace != null) trace.phase(phase);
     }
 
     public static void startupFinished() {
+        ProcessWitness.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.READY);
+        com.nextgis.maplib.util.FieldTrace.event("startup.ready");
         com.nextgis.maplib.util.MapRuntimeDiagnostics.Trace trace = startup;
         startup = null;
         if (trace != null) trace.finish(0, null);
@@ -210,7 +221,11 @@ public final class AppDiagnostics {
         }
     }
 
+    public static void trimMemory(int level) { ProcessWitness.trim(level); }
+
     public static void operation(Operation operation, Phase phase) {
+        ProcessWitness.operation(operation, phase);
+        com.nextgis.maplib.util.FieldTrace.event("app.operation", "operation", String.valueOf(operation), "phase", String.valueOf(phase));
         LAST_OPERATION.set(operation);
         try {
             Sentry.configureScope(scope -> applyOperation(scope, operation, phase));
@@ -231,6 +246,23 @@ public final class AppDiagnostics {
 
     /** Selected recoverable failures; ordinary offline/cancellation outcomes are not bugs. */
     public static void report(Operation operation, Throwable error) {
+        report(operation, error, null);
+    }
+
+    static void reportLocationRefusal(RuntimeException error, java.util.Map<String, Object> witness) {
+        report(Operation.LOCATION, error, witness);
+    }
+
+    private static void report(Operation operation, Throwable error, java.util.Map<String, Object> locationStart) {
+        if (com.nextgis.maplib.util.FieldTrace.active() && error != null) {
+            com.nextgis.maplib.util.FieldTrace.event("error.handled", "operation", String.valueOf(operation), "type", error.getClass().getName());
+            int depth = 0;
+            for (StackTraceElement frame : error.getStackTrace()) {
+                if (depth == 20) break;
+                com.nextgis.maplib.util.FieldTrace.event("error.frame", "depth", depth++, "class", frame.getClassName(),
+                        "method", frame.getMethodName(), "line", frame.getLineNumber());
+            }
+        }
         operation(operation, Phase.FAILED);
         if (!POLICY.shouldReport(operation.name(), error, SystemClock.elapsedRealtime())) return;
         try {
@@ -238,6 +270,10 @@ public final class AppDiagnostics {
             event.setLevel(SentryLevel.ERROR);
             event.setTag("operation", operation.name());
             event.setTag("failure_kind", "handled");
+            if (operation == Operation.LOCATION && locationStart != null) {
+                event.getContexts().put(DiagnosticsBackgroundLocationStart.CONTEXT, locationStart);
+                event.setTag("location_start_stage", String.valueOf(locationStart.get("stage")));
+            }
             if (error instanceof SyncRecoveryJournal.PersistenceFailure) {
                 event.getContexts().put("sync_journal", ((SyncRecoveryJournal.PersistenceFailure) error).diagnostics);
             }
@@ -274,6 +310,13 @@ public final class AppDiagnostics {
         origin.put("reporter_version", BuildConfig.VERSION_NAME);
         origin.put("reporter_build", BuildConfig.VERSION_CODE);
         origin.put("reporter_revision", BuildConfig.SOURCE_REVISION);
+        if ("process_exit_fallback".equals(event.getTag("failure_kind"))) {
+            // The SDK may inject the new process's scope. Never attribute its STARTUP or
+            // breadcrumbs to yesterday's PID. The previous sample lives in process_exit.
+            event.removeTag("operation");
+            event.removeTag("operation_phase");
+            event.setBreadcrumbs(new java.util.ArrayList<>());
+        }
         event.getContexts().put("report_origin", origin);
         attachRecordedRuntime(event);
         return sanitize(event);

@@ -53,7 +53,7 @@
           "catch (IOException error) { return false; }"
         ],
         "forbids": [],
-        "sha256": "32ee6083853cf02e1bbdfeabdc9a653697b76e9ff37b4b631056f7e548fe1bb7"
+        "sha256": "bb2de53c78db5ce819fffad66868bf457be85ccc584af543b0adf959fb859fb0"
       }
     }
   },

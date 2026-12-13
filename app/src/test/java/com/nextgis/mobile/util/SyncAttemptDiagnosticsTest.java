@@ -50,6 +50,8 @@ public class SyncAttemptDiagnosticsTest {
                 .put("attempt_id", id).put("process_instance", "private")
                 .put("package", "com.nextgis.mobile").put("build", 231).put("version", "3.1.2.99")
                 .put("revision", "original_revision").put("ended_ms", 12000)
+                .put("fill_failure", new JSONObject().put("phase", "fill_failed")
+                        .put("http_status", 503).put("attempt", 3))
                 .put("accounts", new JSONArray()
                         .put(new JSONObject().put("ngw_login", "same").put("ngw_server", "https://one.example"))
                         .put(new JSONObject().put("ngw_login", "same").put("ngw_server", "https://two.example")))
@@ -65,6 +67,7 @@ public class SyncAttemptDiagnosticsTest {
         Map<?, ?> context = (Map<?, ?>) replay.getContexts().get("sync_attempt");
         assertEquals(id, context.get("attempt_id"));
         assertEquals("partial", context.get("outcome"));
+        assertEquals(Map.of("phase", "fill_failed", "http_status", 503, "attempt", 3), context.get("fill_failure"));
         assertEquals(java.util.List.of(Map.of("ngw_login", "same", "ngw_server", "https://one.example"),
                 Map.of("ngw_login", "same", "ngw_server", "https://two.example")), context.get("accounts"));
         assertEquals(41, ((Map<?, ?>) context.get("last_failure")).get("resource_id"));

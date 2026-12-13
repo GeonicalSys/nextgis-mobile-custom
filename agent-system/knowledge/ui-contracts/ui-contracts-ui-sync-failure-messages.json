@@ -83,7 +83,8 @@
           "Owner output is ephemeral in-process pass state. It is never forwarded into the UI Intent, preferences, remote request or persistent journal. Parcel copy with original local result falls back generic.",
           "Late unclassified IO/Parse, auth/conflict/skipped/db/busy errors and child/import/cleanup/cancel state add OTHER; final cancellation does not become server failure.",
           "A late noncancel child failure of an otherwise clean project gets one explicit IO/name outcome after cleanup, using per-target failure state rather than display-name/global-result identity.",
-          "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved."
+          "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved.",
+          "При перезапуске системного процесса Android может не состояться показ прогресса или уведомления. Само уведомление не меняет итог операции и не подтверждает отправку."
         ],
         "saved_state": "No new persistent error journal, automatic resend, saved-state migration or server mutation is introduced. Existing local edits/recovery and cancellation ownership remain separate contracts.",
         "source_ids": [

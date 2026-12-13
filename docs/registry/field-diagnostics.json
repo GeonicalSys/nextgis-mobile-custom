@@ -1,0 +1,197 @@
+{
+  "schema": 2,
+  "owner": "DIAG-01",
+  "default_enabled": false,
+  "deadline_elapsed_ms": 1800000,
+  "process": "application default",
+  "status": "Test device and signed delivery verified. Original field incident and release acceptance pending.",
+  "scope": [
+    {
+      "area": "startup",
+      "events": [
+        "startup.phase",
+        "startup.ready",
+        "screen.create",
+        "screen.restore",
+        "screen.resume"
+      ],
+      "observes": "cold launch or resumed activity",
+      "limits": "before installation, remote processes"
+    },
+    {
+      "area": "interface",
+      "events": [
+        "ui.gesture",
+        "ui.dispatch",
+        "ui.back",
+        "settings.change",
+        "user.bookmark"
+      ],
+      "observes": "gesture candidate, actual dispatch, back, approved options",
+      "limits": "not every dialog or semantic action"
+    },
+    {
+      "area": "device",
+      "events": [
+        "sample.resources",
+        "sample.network",
+        "warning.ui_stall",
+        "ui.stack"
+      ],
+      "observes": "performance, connectivity, battery, screen, heap, permissions",
+      "limits": "sampling can miss short spikes"
+    },
+    {
+      "area": "map",
+      "events": [
+        "map.ready",
+        "map.camera",
+        "map.tap_wgs84",
+        "map.selected_wgs84",
+        "map.marker_wgs84",
+        "map.published",
+        "map.remap",
+        "map.mode_requested",
+        "map.measure_start",
+        "map.measure_stop",
+        "sample.tile_rejected"
+      ],
+      "observes": "map input, camera and layer visibility",
+      "limits": "no independent trace of tile service process"
+    },
+    {
+      "area": "projects",
+      "events": [
+        "project.state",
+        "project.layer",
+        "project.verify",
+        "project.archive",
+        "project.import",
+        "layers.fill",
+        "import.prepared",
+        "import.parsed"
+      ],
+      "observes": "load, backup, import and layer profile",
+      "limits": "first 64 top-level layers"
+    },
+    {
+      "area": "geometry",
+      "events": [
+        "geometry.create",
+        "geometry.layer",
+        "geometry.device",
+        "geometry.fix_received",
+        "geometry.seed",
+        "geometry.overlay_applied",
+        "geometry.renderer",
+        "geometry.valid",
+        "form.outgoing",
+        "form.incoming",
+        "form.device",
+        "form.to_database",
+        "form.readback"
+      ],
+      "observes": "source, CRS, form handoff and local readback",
+      "limits": "point coordinates only, no server readback guarantee"
+    },
+    {
+      "area": "forms",
+      "events": [
+        "form.validate",
+        "form.rejected",
+        "form.draft_applied",
+        "form.geometry_choice",
+        "form.committed",
+        "form.complete",
+        "error.form_attachment",
+        "script.schedule",
+        "script.before_save",
+        "script.result"
+      ],
+      "observes": "gates, draft, commit and script caller",
+      "limits": "no script process internals or field values"
+    },
+    {
+      "area": "storage",
+      "events": [
+        "db.begin",
+        "db.commit",
+        "db.rollback",
+        "sample.db_insert",
+        "db.update"
+      ],
+      "observes": "transaction outcomes and writes",
+      "limits": "not all SQL paths"
+    },
+    {
+      "area": "network",
+      "events": [
+        "login.stage",
+        "http.start",
+        "http.response",
+        "sync.plan",
+        "sync.stage",
+        "sync.layer",
+        "sync.outbox",
+        "sync.recovery_start",
+        "sync.recovery_result",
+        "sync.result",
+        "layers.fill_deferred",
+        "sync.display_unavailable"
+      ],
+      "observes": "login, HTTP, sync and response times",
+      "limits": "only instrumented clients and stages"
+    },
+    {
+      "area": "location",
+      "events": [
+        "sample.location",
+        "background.location",
+        "location.background_start",
+        "location.background_stop",
+        "navigation.target",
+        "navigation.foreground"
+      ],
+      "observes": "provider, background, navigation",
+      "limits": "separate verbose GNSS switch, no raw GPS log"
+    },
+    {
+      "area": "tracks",
+      "events": [
+        "track.created",
+        "track.confirmed",
+        "track.upload",
+        "track.share",
+        "walk.resume",
+        "walk.finish",
+        "walk.clear"
+      ],
+      "observes": "track, walk and export transitions",
+      "limits": "no track payloads"
+    },
+    {
+      "area": "operations",
+      "events": [
+        "app.operation",
+        "error.handled",
+        "warning.local_log",
+        "update.work",
+        "update.stopped"
+      ],
+      "observes": "handled errors, update scheduling and local warnings",
+      "limits": "no raw system log or automatic crash matching"
+    }
+  ],
+  "checks": [
+    "FieldDiagnosticsTest",
+    "RecorderPolicyTest",
+    "PointSummaryTest",
+    "FieldDeliveryTest",
+    "tools/test_field_diagnostics.py"
+  ],
+  "pending": [
+    "blind field reproduction on affected and control devices",
+    "performance on low-memory hardware",
+    "full scenario and subprocess coverage"
+  ]
+}

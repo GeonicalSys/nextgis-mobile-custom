@@ -43,10 +43,14 @@
           "selected[0] = index",
           "load.setEnabled(false)",
           "importProject(activity, connection, projects.get(selected[0]))",
-          ".setNegativeButton(R.string.cancel, null)"
+          ".setNegativeButton(R.string.cancel, null)",
+          "LisaCatalog.displayNames(projects)",
+          "getItem(index).remoteId",
+          ".setSingleChoiceItems(rows, -1,",
+          "if (!live(activity)) return"
         ],
         "forbids": [],
-        "sha256": "7e6d76966553ef20daab250bdf4f16e4cdd32ca6e3121da0a714abf06fb0d5a1"
+        "sha256": "67f78bf06035dc0a37ea8e89d1dbd737e1f67ad9f5629c8324618d42f4ec516b"
       }
     }
   },

@@ -41,6 +41,7 @@ final class DiagnosticsTransport implements ITransport {
     DiagnosticsTransport(SentryOptions options, RequestDetails request) {
         this.options = options;
         this.request = request;
+        com.nextgis.mobile.diagnostics.FieldDelivery.configure(request);
         this.cache = options.getEnvelopeDiskCache();
         this.rateLimiter = new RateLimiter(options);
         this.executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,

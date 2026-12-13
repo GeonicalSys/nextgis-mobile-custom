@@ -34,7 +34,7 @@
       "value": [
         "```text",
         "NGW Collector resource",
-        "  → Add layer «Загрузить проект» (keyname lisa) или SelectNGWResourceActivity/Dialog",
+        "  → Add layer «Загрузить проект» (доступные проекты выбранного входа) или SelectNGWResourceActivity/Dialog",
         "  → CollectorProjectMetadata (maplib)",
         "  → CollectorProjectRegistry (maplibui)",
         "  → isolated workspace + map",

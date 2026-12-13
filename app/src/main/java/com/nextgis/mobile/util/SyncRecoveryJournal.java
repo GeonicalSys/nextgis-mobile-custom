@@ -177,9 +177,16 @@ public final class SyncRecoveryJournal {
                                                   List<Account> accounts, boolean manual) throws IOException {
         String phase = "read_queue";
         int beforeCount = -1, afterCount = -1, bytes = -1;
+        long started = System.nanoTime();
+        boolean rejected = false;
+        String previousView = "unavailable";
         boolean interruptedAtEntry = Thread.currentThread().isInterrupted();
         try {
             SharedPreferences preferences = preferences(context);
+            OwnerState prior = owner(preferences);
+            synchronized (STATE_LOCK) {
+                previousView = prior.unconfirmedHistory ? "preserved_after_unconfirmed_write" : "framework";
+            }
             Cohort before = read(preferences);
             JSONArray queue = before.queue();
             beforeCount = queue.length();
@@ -198,13 +205,20 @@ public final class SyncRecoveryJournal {
             afterCount = queue.length();
             bytes = payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
             phase = "commit";
-            if (!write(preferences, before, before.after(queue, migrated, migrated)))
+            if (!write(preferences, before, before.after(queue, migrated, migrated))) {
+                rejected = true;
                 throw new IOException("SharedPreferences.commit returned false");
+            }
         } catch (Exception error) {
             long available = -1;
             try { available = context.getFilesDir().getUsableSpace(); } catch (RuntimeException ignored) { }
             java.util.Map<String, Object> diagnostics = new java.util.LinkedHashMap<>();
             diagnostics.put("phase", phase);
+            diagnostics.put("queue_source", previousView);
+            diagnostics.put("write_outcome", rejected ? "commit_false"
+                    : "commit".equals(phase) ? "write_exception" : "before_write");
+            diagnostics.put("cause_type", error.getClass().getName());
+            diagnostics.put("elapsed_ms", Math.max(0L, (System.nanoTime() - started) / 1_000_000L));
             diagnostics.put("projects", targets == null ? -1 : targets.size());
             diagnostics.put("accounts", accounts == null ? -1 : accounts.size());
             diagnostics.put("before", beforeCount); diagnostics.put("after", afterCount);

@@ -147,8 +147,10 @@ public final class ProjectSyncRunner {
                             : all ? "all_projects" : "active_project");
             ProjectOperationCoordinator.requireScopedSyncDependents();
             com.nextgis.maplib.service.NGWSyncService.markSyncStarted();
-            context.sendBroadcast(new Intent(SyncAdapter.SYNC_START).setPackage(context.getPackageName()));
-            notifications.sendNotification(context, SyncAdapter.SYNC_START, null);
+            NgwSyncProgress.publishUi(() -> {
+                context.sendBroadcast(new Intent(SyncAdapter.SYNC_START).setPackage(context.getPackageName()));
+                notifications.sendNotification(context, SyncAdapter.SYNC_START, null);
+            });
             List<Target> targets = plan(inventory(context), all, layerPath, recoveryTarget);
             if (diagnostics != null) diagnostics.plan(targets, accounts.size());
             SyncRecoveryJournal.enqueueOrThrow(context, targets, accounts, manual);
@@ -337,21 +339,22 @@ public final class ProjectSyncRunner {
             AppDiagnostics.operation(AppDiagnostics.Operation.SYNC,
                     cancelled ? AppDiagnostics.Phase.CANCELLED
                             : failed ? AppDiagnostics.Phase.FAILED : AppDiagnostics.Phase.FINISHED);
-            if (ownsProgress) {
-                if (interrupted || generation != NgwSyncIo.captureGeneration()) NgwSyncProgress.cancel();
-                else NgwSyncProgress.finishSession();
-            }
             try {
+                if (ownsProgress) {
+                    if (interrupted || generation != NgwSyncIo.captureGeneration()) NgwSyncProgress.cancel();
+                    else NgwSyncProgress.finishSession();
+                }
                 com.nextgis.maplib.service.NGWSyncService.markSyncFinished();
                 String finish = interrupted || generation != NgwSyncIo.captureGeneration()
                         ? SyncAdapter.SYNC_CANCELED : SyncAdapter.SYNC_FINISH;
-                context.sendBroadcast(new Intent(finish).setPackage(context.getPackageName()));
+                NgwSyncProgress.publishUi(() -> context.sendBroadcast(new Intent(finish).setPackage(context.getPackageName())));
                 if ((result.hasError() || !failedProjects.isEmpty())
                         && !SyncAdapter.SYNC_CANCELED.equals(finish)) {
                     failurePresentation = SyncAdapter.failurePresentation(context, failureReasons);
-                    notifications.sendFailureNotification(context, failurePresentation);
+                    SyncAdapter.FailurePresentation presentation = failurePresentation;
+                    NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation));
                 } else {
-                    notifications.sendNotification(context, finish, null);
+                    NgwSyncProgress.publishUi(() -> notifications.sendNotification(context, finish, null));
                 }
             } finally {
                 if (lease != null) lease.close();
@@ -361,8 +364,9 @@ public final class ProjectSyncRunner {
         if (!failedProjects.isEmpty()) {
             result.stats.numIoExceptions = Math.max(1, result.stats.numIoExceptions);
             if (requested.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false)) {
-                context.sendBroadcast(SyncAdapter.buildFailureAlert(
-                        context, failurePresentation, failedProjects));
+                SyncAdapter.FailurePresentation presentation = failurePresentation;
+                NgwSyncProgress.publishUi(() -> context.sendBroadcast(SyncAdapter.buildFailureAlert(
+                        context, presentation, failedProjects)));
             }
         }
     }

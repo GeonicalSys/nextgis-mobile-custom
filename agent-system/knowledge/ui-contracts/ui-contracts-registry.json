@@ -32,11 +32,11 @@
       "value": {
         "sources": {
           "shape": "list",
-          "entries": 275
+          "entries": 278
         },
         "contracts": {
           "shape": "list",
-          "entries": 55
+          "entries": 56
         },
         "widget_evidence": {
           "shape": "list",
@@ -1431,6 +1431,21 @@
     },
     {
       "type": "contains",
+      "target": "lisa:mobile:evidence:ui-sources-field-controls",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:evidence:ui-sources-field-deadline",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:evidence:ui-sources-field-sink",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
       "target": "lisa:mobile:contract:ui-contracts-ui-map-status-coordinates",
       "status": "source_backed"
     },
@@ -1702,6 +1717,11 @@
     {
       "type": "contains",
       "target": "lisa:mobile:contract:ui-contracts-ui-project-recovery",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:contract:ui-contracts-ui-field-diagnostics",
       "status": "source_backed"
     },
     {

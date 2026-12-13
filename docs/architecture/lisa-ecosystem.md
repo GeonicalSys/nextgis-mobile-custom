@@ -1,8 +1,9 @@
 ---
 title: Экосистема ЛИСА — desktop, плагины и Android
 type: architecture
-last_verified: 2026-11-02
+last_verified: 2026-12-13
 related_code:
+  - maplib/src/main/java/com/nextgis/maplib/util/CollectorCatalog.java
   - app/src/main/java/com/nextgis/mobile/activity/MainActivity.kt
   - app/src/main/java/com/nextgis/mobile/util/AppUpdateManager.java
   - maplib/src/main/java/com/nextgis/maplib/datasource/ngw/ResourceGroup.java
@@ -211,8 +212,9 @@ QGIS-инструменты могут создавать, оформлять и
   Android ищет как вхождение (`fld_district__like`), а не как равенство строки;
   несинхронизируемые слои (`SYNC_NONE`) сверяют отфильтрованный count и при
   расхождении (сервер > 0) пересобирают слой;
-- корневая группа каталога полевых проектов имеет `keyname=lisa` (Lisa и Belka);
-  Android показывает Collector-проекты внутри этой группы пунктом «Загрузить проект».
+- для версий по 229 включительно полевая группа имеет `keyname=lisa`.
+  В 230 Android перечисляет все доступные мобильные проекты выбранного входа.
+  Имя и положение папки не участвуют в сохранённой идентичности проекта.
 
 В publisher-режиме `vector_only` управляемые `sync_ngw` слои могут содержать
 служебное `idqgs BIGINT`. Оно связывает web-объект с первичным `id` PostgreSQL для

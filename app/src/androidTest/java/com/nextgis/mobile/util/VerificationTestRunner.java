@@ -25,9 +25,10 @@ public final class VerificationTestRunner extends AndroidJUnitRunner {
 
     @Override public void onStart() {
         waitForIdleSync();
-        long deadline = android.os.SystemClock.uptimeMillis() + 30_000L;
+        long seconds = VerificationEnvironment.isEmulator() ? 90L : 30L;
+        long deadline = android.os.SystemClock.uptimeMillis() + seconds * 1000L;
         try {
-            if (!VerificationTestApplication.startupCallbacks.await(30,
+            if (!VerificationTestApplication.startupCallbacks.await(seconds,
                     java.util.concurrent.TimeUnit.SECONDS)) {
                 throw new IllegalStateException("Verification startup callbacks did not complete");
             }

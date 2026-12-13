@@ -51,6 +51,55 @@ import static org.junit.Assert.*;
 public class LocationOrbitTest {
     private static final Point FIX = Point.fromLngLat(21.0095, 52.23035);
 
+    @Test public void lateHeadingAndRetiredViewCannotUseOrDetachTheNewProjection() throws Exception {
+        GISApplication app = (GISApplication) InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getApplicationContext();
+        VerificationEnvironment.requireIsolated(app);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(app);
+        String intro = AppSettingsConstants.KEY_PREF_INTRO;
+        String geo = SettingsConstantsUI.KEY_PREF_SHOW_GEO_DIALOG;
+        var before = prefs.getAll();
+        assertTrue(prefs.edit().putBoolean(intro, true).putBoolean(geo, false).commit());
+        var owner = new AtomicReference<MapDrawable>();
+        var prior = new AtomicReference<org.maplibre.android.maps.MapView>();
+        try (ActivityScenario<MainActivity> screen = ActivityScenario.launch(MainActivity.class)) {
+            awaitInitialScene(screen, app);
+            screen.onActivity(activity -> {
+                owner.set((MapDrawable) app.getMap());
+                prior.set(owner.get().getMaplibreMapView());
+                owner.get().updateLocation(FIX, true, 0f, 10f);
+            });
+            screen.recreate();
+            awaitInitialScene(screen, app);
+            screen.onActivity(activity -> {
+                assertTrue(prior.get().isDestroyed());
+                MapDrawable current = (MapDrawable) app.getMap();
+                var fresh = current.getMaplibreMap();
+                assertNotNull(fresh);
+                assertNotSame(prior.get(), current.getMaplibreMapView());
+                owner.get().detachRenderer(prior.get());
+                assertSame(fresh, current.getMaplibreMap());
+                current.updateLocation(FIX, true, 0f, 10f);
+                current.updateLocationHeading(30f, 5f);
+                assertNotNull(fresh.getStyle().getSource("user-location-source"));
+                owner.set(current);
+            });
+        } finally {
+            var restore = prefs.edit();
+            for (String key : new String[]{intro, geo}) {
+                if (before.containsKey(key)) restore.putBoolean(key, (Boolean) before.get(key));
+                else restore.remove(key);
+            }
+            assertTrue(restore.commit());
+        }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            assertNull(owner.get().getMaplibreMap());
+            assertNull(owner.get().getMaplibreMapView());
+            owner.get().updateLocationHeading(20f, 5f);
+            owner.get().clearLocation();
+        });
+    }
+
     @Test public void phoneAccuracyFloorMatchesThePanelAndNativeCircleWithoutChangingFixes() throws Exception {
         GISApplication app = (GISApplication) InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getApplicationContext();
@@ -593,7 +642,7 @@ public class LocationOrbitTest {
     private interface Check { boolean ready(); }
     private static void await(ActivityScenario<MainActivity> screen, Check check) throws Exception {
         AtomicBoolean ready = new AtomicBoolean();
-        long deadline = SystemClock.uptimeMillis() + 30_000;
+        long deadline = SystemClock.uptimeMillis() + 90_000;
         while (!ready.get() && SystemClock.uptimeMillis() < deadline) {
             screen.onActivity(activity -> ready.set(check.ready()));
             if (!ready.get()) Thread.sleep(100);

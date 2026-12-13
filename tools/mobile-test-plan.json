@@ -74,6 +74,8 @@
     "com.nextgis.mobile.rendering.DirectVectorTilesOfflineTest"
   ],
   "emulator": [
+    "com.nextgis.mobile.reliability.CollectorDiscoveryTest",
+    "com.nextgis.mobile.diagnostics.FieldDiagnosticsTest",
     "com.nextgis.mobile.reliability.DefaultBasemapStartupTest",
     "com.nextgis.mobile.util.DiagnosticArtifactsNativeTest",
     "com.nextgis.mobile.reliability.ChangesCentreNativeTest",
@@ -86,6 +88,9 @@
     "com.nextgis.mobile.reliability.BackgroundGpsNativeTest",
     "com.nextgis.mobile.reliability.BackgroundLocationWarningTest",
     "com.nextgis.mobile.reliability.LocalChangesUploadTest",
+    "com.nextgis.mobile.reliability.UpgradeRecoveryTest",
+    "com.nextgis.mobile.reliability.Sync02PairTest",
+    "com.nextgis.mobile.reliability.Sync02EditableTest",
     "com.nextgis.mobile.reliability.MapEditingToolsTest",
     "com.nextgis.mobile.reliability.StakeoutForegroundServiceTest",
     "com.nextgis.mobile.reliability.SyncOfflineAndWalkGpsTest",
@@ -144,6 +149,13 @@
     "underlay-migration": ["com.nextgis.mobile.util.LegacyUnderlayProgressNativeTest"]
   },
   "areas": {
+    "project-catalog": ["com.nextgis.mobile.reliability.CollectorDiscoveryTest"],
+    "multiline-label": ["com.nextgis.mobile.rendering.VectorStyleRenderingTest#multilineForestryLabelSurvivesPersistedTemplateAndOldGeometryCache"],
+    "glitchtip-lifecycle": ["com.nextgis.mobile.rendering.LocationOrbitTest#lateHeadingAndRetiredViewCannotUseOrDetachTheNewProjection", "com.nextgis.mobile.util.ProjectSyncRunnerTest#coldUiRetainsExhaustedImportUntilTheMissingTableIsPresent", "com.nextgis.mobile.util.ProjectSyncRunnerTest#actualFillServiceCreatesLayerInBackgroundWorkspaceOnly"],
+    "sync02-pair": ["com.nextgis.mobile.reliability.Sync02PairTest"],
+    "sync02-editable": ["com.nextgis.mobile.reliability.Sync02EditableTest"],
+    "field-diagnostics": ["com.nextgis.mobile.diagnostics.FieldDiagnosticsTest"],
+    "upgrade-recovery": ["com.nextgis.mobile.reliability.UpgradeRecoveryTest"],
     "startup-basemap": ["com.nextgis.mobile.reliability.DefaultBasemapStartupTest"],
     "night-auth": ["com.nextgis.mobile.reliability.NGIDLoginDiagnosticsNativeTest", "com.nextgis.mobile.reliability.NGIDLoginTest"],
     "night-script": ["com.nextgis.mobile.rendering.ScriptNoticeDialogTest", "com.nextgis.mobile.reliability.ProjectScriptsTest#formSelectionDraftPinAndSaveDecisionUseActualControls"],

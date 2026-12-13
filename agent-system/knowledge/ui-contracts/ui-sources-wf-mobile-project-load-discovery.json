@@ -36,16 +36,18 @@
       "value": {
         "id": "WF-MOBILE-PROJECT-LOAD-DISCOVERY",
         "repository": "maplib",
-        "path": "src/main/java/com/nextgis/maplib/util/LisaCatalogLookup.java",
-        "marker": "public static List<LisaCatalog.Ref> listCollectorProjects(\n            Connection connection,\n            long catalogId)",
+        "path": "src/main/java/com/nextgis/maplib/util/CollectorCatalog.java",
+        "marker": "private Map<Long,Item> pages(String url, String type, long parent, boolean paged)\n            throws IOException, JSONException",
         "requires": [
-          "seen.size() < MAX_GROUPS",
-          "loadChildren(connection, parent)",
-          "LisaCatalog.collectChildren(children, collectors, nested)",
-          "LisaCatalog.sortByDisplayName(collectors)"
+          "page.getInt(\"total_count\")",
+          "page.getInt(\"offset\") != offset",
+          "code != 200",
+          "rows.putIfAbsent(item.id,item)",
+          "offset += items.length()",
+          "if (page == null || offset == total) return rows"
         ],
         "forbids": [],
-        "sha256": "b5f98dc8e8de3c8de4d98ef8c5876bd28a15e408a0a3f5eac51ef8da7aa05aa9"
+        "sha256": "03bc1e0bc74a69fba2ba512b71578dd524329da44ebd6b3f22943d147ed10425"
       }
     }
   },
