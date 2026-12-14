@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "UNKNOWN",
     "merge": "merged",
-    "runtime_verification": "UNKNOWN",
-    "release": "unknown",
-    "retention": "Keep the source clocks, readiness states and owner decision on advisory actions with their separate evidence."
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Проверены напоминания и обновление с предыдущей версии. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "The advisory reminders landed. The whole phone and tablet acceptance retains the original conditions.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "App 78 has separate full online-project sync, update-check and known-update clocks. Local-project exclusions, same-process deduplication and advisory actions remain distinct.",
         "source_verification": "The scoped tests belong to the App 78 reminder and word-fit receipts. The initial card keeps its own behavior scope.",
         "merge": "App 78 merged at 769629c7. Current reminder ownership still points to the App and existing ProjectSyncState/updater.",
-        "runtime_verification": "The addressed UI checks and Full phone/tablet results keep their own frames. The complete two-device acceptance remains open.",
-        "release": "The 224 package history and later candidate gates are recorded separately under MOB-01 and MOB-REL-01.",
+        "runtime_verification": "Проверены напоминания и обновление с предыдущей версии.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp",
@@ -50,28 +50,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## UX-05 Напоминание об устаревших данных и обновлении",
+        "### UX-05 Напоминание об устаревших данных и обновлении",
         "",
-        "Приоритет P1. Состояние: код уже слит в PR #78, адресные emulator/unit/UI проверки сохранены. Прежнее сообщение «Full ещё выполняется» — историческое; актуальная полная приёмка перед следующим выпуском остаётся открытой. Владелец — Android app.",
-        "Причина: полевые устройства неделями работают без интернета или в авиарежиме.",
-        "Зависимости — существующие ProjectSyncState и проверенный self-hosted updater;",
-        "нового серверного контракта нет. Оставшаяся физическая приёмка на выбранном смартфоне или планшете",
-        "перенесена в финальный прогон перед публикацией и не блокирует следующие доработки.",
-        "",
-        "Приёмка: более семи суток без успешного полного sync активного онлайн-проекта",
-        "и без успешной проверки обновлений различаются. У локального проекта sync не",
-        "проверяется. Известное более недели обновление даёт разные сообщения до загрузки",
-        "и после проверенной загрузки; новое издание не сбрасывает отсчёт уже ожидающего",
-        "обновления. До готовности APK действует предупреждение. Проверенный APK открывает обязательное окно",
-        "с кнопкой «Установить». При отмене в системном установщике предложение возвращается. Неизвестная старая",
-        "история получает неделю наблюдения без выдуманной даты успеха. Unit, native UI",
-        "в обеих темах/ориентациях и крупном интерфейсе; затем Full на эмуляторе и выбранном физическом устройстве.",
-        "",
+        "Проверены напоминания и обновление с предыдущей версии.",
         ""
       ]
     },
@@ -88,7 +74,13 @@
       "value": "The roadmap records a scoped PR #78 checkpoint with addressed tests and pending Full. Whole-task runtime and release require their own evidence."
     }
   },
-  "relations": [],
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
   "provenance": {
     "manifest": "agent-system/provenance/documentation.json",
     "scopes": [

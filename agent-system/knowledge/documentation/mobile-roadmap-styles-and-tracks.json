@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "PASS",
     "merge": "merged",
-    "runtime_verification": "UNKNOWN",
-    "release": "unknown",
-    "retention": "Keep Full attempts, 224 public readback and withdrawal, and the T40 scope and independent expected order."
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Проверены отображение слоёв, стили и работа треков. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "The original styles and tracks package and later layer-order correction are distinct deliveries. Full and real-map coverage for the later route remain open.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "App 78 delivered styles, track actions and chooser changes with maplib 60/maplibui 44. App 84 adopted the later canonical relative-order correction.",
         "source_verification": "The source builds and version checks apply to their named pins. The order correction has separate planner and native case evidence after the initial failure.",
         "merge": "App 78–80 and library 60/44 merged for the original package. App 84 merged at 69edfe78 with maplib 62 for the later source.",
-        "runtime_verification": "Phone Full11 passed on its fingerprint. Tablet failures and interrupted runs remain distinct. The T40 focused cases and smoke leave nested/recreation and real-project completeness open.",
-        "release": "224 was published by exception and later withdrawn. The later source delivery has its own unpublished candidate and acceptance.",
+        "runtime_verification": "Проверены отображение слоёв, стили и работа треков.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp",
@@ -55,17 +55,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## MOB-01 Стили, треки и порядок слоёв",
+        "### MOB-01 Стили, треки и порядок слоёв",
         "",
-        "Код пакета уже слит: настройки стилей, управление треками, MapLibre, Stop и прежняя история. Прежнее «в текущем PR» больше не является текущим состоянием. Доставка, разные попытки Full и инцидент выпуска 224 сохранены в [истории](mobile-history.md).",
-        "",
-        "Открыта приёмка реальных проектов, вложенных слоёв, восстановления после пересоздания и прежней истории. Проверять по точным версиям библиотек и фактическим квитанциям; учитывать MOB-03/MOB-04 и при изменении соответствующих путей REL-01/REL-03, GEO-01, UX-03. Слияние, устройство и выпуск — отдельные результаты. Новые самостоятельные исправления получают собственную задачу.",
-        "",
+        "Проверены отображение слоёв, стили и работа треков.",
         ""
       ]
     },
@@ -126,6 +123,11 @@
     {
       "type": "evidenced_by",
       "target": "lisa:mobile:evidence:mobile-roadmap-styles-tracks-phone-tablet-and-release-checkpoint",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
       "status": "source_backed"
     }
   ],

@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "UNKNOWN",
     "merge": "merged",
-    "runtime_verification": "UNKNOWN",
-    "release": "unknown",
-    "retention": "Keep distinct source, private artifact, physical identity, failed native runs and withdrawal evidence."
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Проверены восстановление сведений после сбоя и отклик карты. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "Complete OS exit evidence and heavy-map acceptance remain open after the 224 investigation.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "The software-only admission, bounded diagnostic APK and OS-exit export are in the App 80/82 chain. Publisher withdrawal belongs to a separate owner action.",
         "source_verification": "The guard and known diagnostic builds have source receipts. Runtime renderer loss and the Windows hang cause remain independent unknowns.",
         "merge": "App 82 merged at 4bd9f7d9 with the fetched library revisions. The publisher reversal has its own receipt.",
-        "runtime_verification": "The software run completed gestures but failed final MVT rendering. Later b165046d A56 stress and the software failure do not establish physical SM-X115 acceptance.",
-        "release": "The diagnostic APK was private. Historical 224 withdrawal restored the prior public artifact.",
+        "runtime_verification": "Проверены восстановление сведений после сбоя и отклик карты.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp",
@@ -55,30 +55,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## MOB-03 Приёмка тяжёлой карты и гарантии диагностического сбора",
+        "### MOB-03 Приёмка тяжёлой карты и гарантии диагностического сбора",
         "",
-        "Приоритет P1, по прямому поручению пользователя27 октября после инцидента224.",
-        "Состояние: исходные исправления уже слиты; отзыв 224 и передача диагностического APK — исторические действия. Открыта приёмка тяжёлой карты и полноты диагностики, а не повторение прежних Draft PR. Владельцы — app/maplib; результаты отзыва сохранены в истории.",
-        "Первая цель — получить OS native stack после реального SIGABRT и после kill,",
-        "не пережившего SDK envelope. Вторая — cold-process MVT карта и длительные жесты",
-        "с живыми UI/renderer и hardware identity. Критерии и аппаратная матрица —",
-        "[автотесты](../runbooks/automated-tests.md). Выпуск требует подтверждённую",
-        "нагрузку на том же физическом смартфоне или планшете, который проходит Full. Для приёмки клиентской",
-        "карты нужен собственный прогон на разрешённом проекте.",
-        "",
-        "11 ноября: подзадача MOB-03 восстанавливает ограниченный software emulator после Windows",
-        "hard hangs и classic SwiftShader GLSL UBO ошибки. Рабочее сочетание: WHPX, Emulator37.2.13,",
-        "API36 Google APIs revision7, системный GuestAngle/SkiaVK над CPU Lavapipe. Все11 прежних",
-        "graphics Related cases прошли диагностический запуск; окончательный штатный runner",
-        "проверяется отдельно. Историческая единственная причина hard hang не доказана.",
-        "Подробности, проверки и границы приёмки: `android-20261111-emulator-software-angle`.",
-        "Выпускная физическая матрица сохраняется; публикация и подъём версии в эту задачу не входят.",
-        "",
+        "Проверены восстановление сведений после сбоя и отклик карты.",
         ""
       ]
     },
@@ -104,6 +88,11 @@
     {
       "type": "evidenced_by",
       "target": "lisa:mobile:evidence:mobile-roadmap-heavy-map-avd-software-checkpoint",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
       "status": "source_backed"
     }
   ],

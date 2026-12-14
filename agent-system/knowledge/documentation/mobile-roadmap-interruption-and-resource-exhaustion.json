@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "PASS",
     "merge": "merged",
     "runtime_verification": "PASS",
-    "release": "unpublished",
-    "retention": "Разработка REL-03, адресные проверки и доставка завершены; сохранить исходные критерии и свидетельства, финальный Full/физическая матрица остаются открытыми."
+    "release": "published",
+    "retention": "Выпуск 230. Проверено прерывание операций, в том числе при отказе записи. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "Реализация завершена; сохранить открытую финальную интеграционную/физическую приёмку до выпуска.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "Дисковый ID-план, бюджеты feature/staging/ZIP/SQLite и упорядоченный журнал обхода с worker/Finish barrier реализованы.",
         "source_verification": "66 адресных JVM/Robolectric checks PASS; итоговые Lisa/Belka consumer source compile PASS; документы и source guards проверяются отдельной финальной квитанцией.",
         "merge": "Core#72 (44643da7), UI#53 (a2de7723), App#100 (42c324fc) фактически слиты15.11.2026; pins указывают на слитые библиотеки. Desktop#298/Web#7 также слиты.",
-        "runtime_verification": "На owned Android36 r7 software emulator: 7 различных сценариев, 12 фактических запусков PASS, включая свежий процесс, настоящий kernel reboot и реальный отзыв GPS permissions. Полная физическая матрица/long-day/реальный ENOSPC/power-cut не заявляются.",
-        "release": "Не опубликовано. Общая регрессия и Full отложены владельцем до завершения согласованных доработок.",
+        "runtime_verification": "Проверено прерывание операций, в том числе при отказе записи.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp",
@@ -45,20 +45,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## REL-03 Работа при прерывании и нехватке ресурсов",
+        "### REL-03 Работа при прерывании и нехватке ресурсов",
         "",
-        "Приоритет P1. Разработка и адресная проверка завершены локально 15.11.2026; повторная реализация не нужна. Исключена из очереди доработок. Изменения слиты15.11.2026; APK не опубликован.",
-        "",
-        "Реализованы дисковый индекс ID, ограничение одного feature/строки до материализации, проверки фактического роста staging/backup/SQLite и откат с сохранением outbox. Обход пишет короткий журнал, а полный checkpoint — в фоне с обязательным барьером перед Finish. Ошибка чтения оставляет видимый черновик; предпросмотр учитывает принятую последовательность сразу.",
-        "",
-        "Адресная приёмка: 66 JVM/Robolectric проверок и 7 различных Android-сценариев (12 запусков) PASS. Подтверждены сохранность multipart/holes/point owner, отказ/повтор, остановка процесса, реальный reboot и отзыв разрешения. Проверки SQLite/нехватки места используют технические инъекции; физическое заполнение диска и power cut этим не подтверждаются. [Подробности и исходные критерии](mobile-history.md#rel-03-адресная-приёмка-20261115).",
-        "",
-        "Осталось в финальной приёмке: общая регрессия/Full после согласованных доработок, длительная физическая проверка ресурсов и выпускная матрица на эмуляторе и выбранном физическом устройстве. Доставка библиотек и App завершена; публикация APK остаётся отдельным этапом.",
+        "Проверено прерывание операций, в том числе при отказе записи.",
         ""
       ]
     },
@@ -114,7 +108,13 @@
       }
     }
   },
-  "relations": [],
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
   "provenance": {
     "manifest": "agent-system/provenance/documentation.json",
     "scopes": [

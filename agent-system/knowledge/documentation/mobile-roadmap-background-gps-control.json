@@ -4,41 +4,37 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "PASS",
     "merge": "merged",
     "runtime_verification": "PASS",
-    "release": "unpublished",
-    "retention": "Разработка и слияние завершены. Сохранить исходные планы и адресные квитанции; оставшиеся Full, физическая/живая приёмка и выпуск учитываются отдельно."
+    "release": "published",
+    "retention": "Выпуск 230. Проверено раздельное управление фоновым GPS и полевыми операциями. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## GEO-02 Управление обычным фоновым GPS",
+        "### GEO-02 Управление обычным фоновым GPS",
         "",
-        "Приоритет P1. Управление обычным фоновым GPS реализовано, проверено на эмуляторе и слито в App #98.",
-        "",
-        "Осталось: физическая проверка смахивания задачи и действия уведомления, нового пользовательского сеанса и сохранения самостоятельных владельцев GPS у трека, обхода и выноса; затем полный выпускной прогон. Проверять реальные запросы и владельцев, а не только системный значок или исчезновение уведомления. Настройка, разрешения и внешний GNSS сохраняют свои независимые правила. Выпуск не выполнен.",
-        "",
-        "Исходный запрос, реализованное поведение и прежние результаты сохранены в [снимке реализации](mobile-history.md#снимок-реализации-20261114).",
+        "Проверено раздельное управление фоновым GPS и полевыми операциями.",
         ""
       ]
     },
@@ -71,7 +67,13 @@
       }
     }
   },
-  "relations": [],
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
   "provenance": {
     "manifest": "agent-system/provenance/documentation.json",
     "scopes": [

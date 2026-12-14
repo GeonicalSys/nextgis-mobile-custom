@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:evidence:mobile-roadmap-release-230",
+  "kind": "evidence",
+  "owner": "android_projects/android_gisapp",
+  "topic": "documentation",
+  "status": "historical",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [],
+    "scope_refs": [
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
+    ],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "not_applicable",
+    "implementation": "not_applicable",
+    "source_verification": "NOT_APPLICABLE",
+    "merge": "not_applicable",
+    "runtime_verification": "NOT_APPLICABLE",
+    "release": "not_applicable",
+    "retention": "Отделять подтверждённый объём 230 от дополнительных полевых проверок и штатного допуска будущих версий."
+  },
+  "facets": {
+    "view-path": {
+      "role": "published_markdown_path",
+      "value": "docs/roadmap/mobile-history.md"
+    },
+    "body": {
+      "role": "markdown_body_lines",
+      "value": [
+        "## Выпуск 230",
+        "",
+        "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13 декабря 2026 года. 14 декабря подтверждено обновление обеих программ с версии 229. Ниже перечислены закрытые карточки в объёме этого выпуска. Ограничения проверки и разовое решение по совокупности результатов описаны в [отчёте о публикации](../runbooks/release-apk.md#публикация-31236--230). Штатной успешной квитанции Full у 230 нет.",
+        "",
+        "Сравнение режимов обмена, оптимизация отрисовки, расширение объяснений ошибок и отдельные проверки на реальных данных остаются в [текущей карте](mobile.md).",
+        ""
+      ]
+    }
+  },
+  "relations": [],
+  "provenance": {
+    "manifest": "agent-system/provenance/documentation.json",
+    "scopes": [
+      "lisa:mobile:evidence:mobile-roadmap-release-230"
+    ]
+  }
+}
