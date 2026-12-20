@@ -43,10 +43,14 @@
         "R.id.tv_latitude",
         "R.id.tv_longitude",
         "R.id.tv_zoom",
-        "AppSettingsConstants.KEY_PREF_SHOW_ZOOM"
+        "AppSettingsConstants.KEY_PREF_SHOW_ZOOM",
+        "mStatusLatitude?.setOnClickListener(coordinates)",
+        "mStatusLongitude?.setOnClickListener(coordinates)",
+        "CoordinateActions.show",
+        "mGpsEventSource?.lastKnownLocation"
       ],
       "forbids": [],
-      "sha256": "09993c46c463241b83b9d6150f10ae2863485da9009dd9253ccdd7c7b40a2469"
+      "sha256": "590877388e788af4242e54b46f6de5d624692ec5b62b1959aba3d9597081c8d7"
     },
     {
       "id": "map-status-empty",
@@ -3970,7 +3974,8 @@
         "GPS/display callback and updateLastLocation; resume reloads format preferences."
       ],
       "actions": [
-        "Pan/zoom separately; coordinate settings change representation."
+        "Pan/zoom separately; coordinate settings change representation.",
+        "Tap either latitude or longitude to copy or explicitly share a fresh device fix via CoordinateActions. Recheck on selection. Never export display-only retained positions or project data."
       ],
       "conditions": [
         "show_status_panel/mode visibility; available display Location; upstream permissions/provider eligibility."
@@ -7961,7 +7966,7 @@
         "UI-MAP-CAMERA-ROTATION-STATE",
         "UI-RENDER-MEMORY-WARNING"
       ],
-      "sha256": "615cd3f99d7a8a6be4535a8ae9d3f09a1c9720d72bc1d24ecf39145761c0c549"
+      "sha256": "e25d3d5c2377302a982a53d4403f347d6ff1029d13c026991db942537296ad49"
     },
     {
       "repository": "maplib",

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coordinates_copy">Копировать координаты</string>
+    <string name="coordinates_share">Поделиться координатами</string>
+    <string name="coordinates_copied">Координаты скопированы</string>
+    <string name="coordinates_unavailable">Нет актуальных координат. Дождитесь определения местоположения.</string>
+    <string name="coordinates_no_handler">Нет приложения для отправки координат</string>
+    <string name="coordinates_message">Моё местоположение\nШирота %1$s°\nДолгота %2$s°</string>
+    <string name="coordinates_accuracy">Точность ± %1$s м</string>
+</resources>

@@ -44,10 +44,14 @@
           "R.id.tv_latitude",
           "R.id.tv_longitude",
           "R.id.tv_zoom",
-          "AppSettingsConstants.KEY_PREF_SHOW_ZOOM"
+          "AppSettingsConstants.KEY_PREF_SHOW_ZOOM",
+          "mStatusLatitude?.setOnClickListener(coordinates)",
+          "mStatusLongitude?.setOnClickListener(coordinates)",
+          "CoordinateActions.show",
+          "mGpsEventSource?.lastKnownLocation"
         ],
         "forbids": [],
-        "sha256": "09993c46c463241b83b9d6150f10ae2863485da9009dd9253ccdd7c7b40a2469"
+        "sha256": "590877388e788af4242e54b46f6de5d624692ec5b62b1959aba3d9597081c8d7"
       }
     }
   },

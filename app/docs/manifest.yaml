@@ -550,15 +550,16 @@ key_components:
     run as a dataSync foreground service, delegate all downloaded projects and accounts to the shared scoped queue under one
     lease, start the session-scoped progress ring, and interrupt pending or active manual work on an explicit user request.
 - path: app/src/main/java/com/nextgis/mobile/fragment/MapFragment.kt
-  responsibility: Map screen, complete MapLibre MapView lifecycle, cancellation of pending SDK gestures before native destruction
-    and renderer-reference cleanup across pause/resume/view recreation, bounded post-style continuous-render/presentation
-    recovery and stale loading-foreground removal without full reload, EGL-recoverable SurfaceView on every API with bounded
-    recovery bursts and no permanent old-API FPS limit, MaplibreMapInteraction implementation, opt-in persistent and immediate
-    concurrent pinch/rotate gestures with north-up/location/layer-extent recovery, foreground compass-first Orbit ring pointer
-    with a transparent opening, 5 dp blue dot with a 2 dp white border and moving-course fallback, retained compass uncertainty
-    calculations and camera-scale refresh with all three sector layers hidden by default and controlled by the saved show_compass_accuracy_sector
-    choice on resume, native NMEA HUD for RTK quality/sats/HDOP, hidden local-vector-tile attribute identification, track-mode
-    popup and Start/Starting/Recording/Error button under the ruler with orange recording person and enlarged red dot, immediate
+  responsibility: Map screen, status row entry to CoordinateActions for explicit fresh fix copy and share, complete MapLibre
+    MapView lifecycle, cancellation of pending SDK gestures before native destruction and renderer-reference cleanup across
+    pause/resume/view recreation, bounded post-style continuous-render/presentation recovery and stale loading-foreground
+    removal without full reload, EGL-recoverable SurfaceView on every API with bounded recovery bursts and no permanent old-API
+    FPS limit, MaplibreMapInteraction implementation, opt-in persistent and immediate concurrent pinch/rotate gestures with
+    north-up/location/layer-extent recovery, foreground compass-first Orbit ring pointer with a transparent opening, 5 dp
+    blue dot with a 2 dp white border and moving-course fallback, retained compass uncertainty calculations and camera-scale
+    refresh with all three sector layers hidden by default and controlled by the saved show_compass_accuracy_sector choice
+    on resume, native NMEA HUD for RTK quality/sats/HDOP, hidden local-vector-tile attribute identification, track-mode popup
+    and Start/Starting/Recording/Error button under the ruler with orange recording person and enlarged red dot, immediate
     current-camera-centre tap sketch creation with automatic target visibility, confirmed new-sketch cancellation without
     a duplicate add toolbar action, visible selected-to-successor insertion direction, hectare ruler labels with sketch-equivalent
     Undo/Redo routed to the active MapLibre measurement geometry and saved-instance restoration, selected-node independent

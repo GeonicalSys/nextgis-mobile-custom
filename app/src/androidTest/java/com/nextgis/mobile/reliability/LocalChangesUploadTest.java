@@ -818,6 +818,48 @@ public class LocalChangesUploadTest {
         }
     }
 
+    @Test public void missingRemoteGeometryPreservesRowsPendingPhotoAndLaterRecovery() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            try (Fixture f = new Fixture(endpoint, true, false);
+                 SyncWorkspaceSession session = new SyncWorkspaceSession(f.map);
+                 SyncWorkspaceSession.Scope scope = session.enter()) {
+                seedPoints(f, 1, false);
+                byte[] original = new GeoPoint(31, 41).toBlob();
+                SQLiteDatabase db = DatabaseContext.getDatabaseForLayer(f.layer, false);
+                ContentValues saved = new ContentValues();
+                saved.put("_id", 42);
+                saved.put("name", "saved");
+                saved.put(Constants.FIELD_GEOM, original);
+                db.insertOrThrow(f.layerBasename, null, saved);
+                JSONObject row = new JSONObject().put("id", 42).put("geom", JSONObject.NULL)
+                        .put("fields", new JSONObject().put("name", "remote"));
+                endpoint.remoteFeatures.put(42, row.toString());
+                endpoint.remoteFeatures.put(43, row.put("id", 43).toString());
+                endpoint.remoteFeatures.put(44, row.put("id", 44).put("geom", "POINT (12 34)").toString());
+                assertTrue(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
+                try (Cursor cursor = db.query(f.layerBasename, null, "_id < 10000000", null, null, null, "_id")) {
+                    assertEquals(2, cursor.getCount());
+                    assertTrue(cursor.moveToFirst());
+                    assertEquals(42, cursor.getLong(cursor.getColumnIndexOrThrow("_id")));
+                    assertEquals("saved", cursor.getString(cursor.getColumnIndexOrThrow("name")));
+                    assertArrayEquals(original, cursor.getBlob(cursor.getColumnIndexOrThrow(Constants.FIELD_GEOM)));
+                    assertTrue(cursor.moveToNext());
+                    assertEquals(44, cursor.getLong(cursor.getColumnIndexOrThrow("_id")));
+                }
+                endpoint.remoteFeatures.put(43, row.put("id", 43).put("geom", "POINT (15 16)").toString());
+                assertTrue(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
+                try (Cursor cursor = db.query(f.layerBasename, null, "_id = 43", null, null, null, null)) {
+                    assertTrue(cursor.moveToFirst());
+                    assertEquals("remote", cursor.getString(cursor.getColumnIndexOrThrow("name")));
+                }
+                assertEquals(2, f.pending(f.layer));
+                assertArrayEquals(testJpeg(0), Files.readAllBytes(new File(f.layer.getPath(), "10000001/10000050").toPath()));
+                assertEquals(0, endpoint.featureWrites.get());
+            }
+        }
+    }
+
     @Test public void fieldPointsLegacyPreUuidQueueAndInterruptedPhotoThenLostAssociation() throws Exception {
         try (Endpoint endpoint = new Endpoint()) {
             endpoint.pointServer();

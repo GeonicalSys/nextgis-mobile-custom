@@ -20,6 +20,26 @@ import static org.junit.Assert.*;
 /** Native source/registration integration with synthetic diagnostic timestamps; emulator only. */
 @RunWith(AndroidJUnit4.class)
 public class GpsRecoveryNativeTest {
+    @Test public void displayOnlyNetworkPositionIsNeverAFreshCoordinateActionSource() throws Exception {
+        withSource(source -> {
+            Location network = new Location("network");
+            network.setAccuracy(40);
+            network.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos() - 20_000_000_000L);
+            set(source, "gps", null);
+            set(source, "network", network);
+            android.location.LocationManager manager = (android.location.LocationManager)
+                    field(source, "mLocationManager");
+            if (manager.isProviderEnabled("network")) assertNotNull(source.getLastDisplayLocation());
+            assertNull(source.getLastKnownLocation());
+            Location gps = new Location("gps");
+            gps.setAccuracy(4);
+            gps.setLatitude(55.123456);
+            gps.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            set(source, "gps", gps);
+            assertEquals(gps.getLatitude(), source.getLastKnownLocation().getLatitude(), 0.0);
+        });
+    }
+
     @Test public void noSatelliteSolutionKeepsRegistrationAndStaysLocalThroughRecovery() throws Exception {
         withSource(source -> {
             long now = SystemClock.elapsedRealtime();

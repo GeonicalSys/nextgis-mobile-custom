@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coordinates_copy">Copy coordinates</string>
+    <string name="coordinates_share">Share coordinates</string>
+    <string name="coordinates_copied">Coordinates copied</string>
+    <string name="coordinates_unavailable">Current coordinates unavailable. Wait for a location fix.</string>
+    <string name="coordinates_no_handler">No app available to share coordinates</string>
+    <string name="coordinates_message">My location\nLatitude %1$s°\nLongitude %2$s°</string>
+    <string name="coordinates_accuracy">Accuracy ± %1$s m</string>
+</resources>

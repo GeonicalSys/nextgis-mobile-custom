@@ -158,6 +158,7 @@ import com.nextgis.mobile.stakeout.MagneticAzimuthCalculator
 import com.nextgis.mobile.stakeout.WorldMagneticModel2025
 import com.nextgis.mobile.location.DeviceHeadingProvider
 import com.nextgis.mobile.location.LocationDisplayAccuracy
+import com.nextgis.mobile.location.CoordinateActions
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import org.maplibre.android.camera.CameraPosition
@@ -5430,10 +5431,17 @@ public class MapFragment
 
 
     private fun defineTextViews(panel: View) {
+        val coordinates = View.OnClickListener {
+            val host = activity ?: return@OnClickListener
+            CoordinateActions.show(host, { mGpsEventSource?.lastKnownLocation },
+                { mGpsEventSource?.isExternalInput == true })
+        }
         mStatusSource = panel.findViewById(R.id.tv_source)
         mStatusAccuracy = panel.findViewById(R.id.tv_accuracy)
         mStatusLatitude = panel.findViewById(R.id.tv_latitude)
         mStatusLongitude = panel.findViewById(R.id.tv_longitude)
+        mStatusLatitude?.setOnClickListener(coordinates)
+        mStatusLongitude?.setOnClickListener(coordinates)
         mZoom = panel.findViewById(R.id.tv_zoom)
         if (mZoom != null) mZoom!!.visibility = if (mPreferences!!.getBoolean(
                 AppSettingsConstants.KEY_PREF_SHOW_ZOOM,
