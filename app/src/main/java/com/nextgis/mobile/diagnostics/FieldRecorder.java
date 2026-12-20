@@ -149,7 +149,10 @@ public final class FieldRecorder {
                     Object v = fields[i+1];
                     if (v instanceof String) v = ((String)v).substring(0, Math.min(160, ((String)v).length()));
                     else if (!(v instanceof Number || v instanceof Boolean)) continue;
-                    item.put((String)fields[i],v);
+                    String key = (String) fields[i];
+                    // Library sync metrics use ms for the duration, never for the session clock.
+                    if ("sync.stage".equals(label) && "ms".equals(key)) key = "duration";
+                    item.put(key, v);
                 }
                 synchronized (this) {
                     if (current != this || !clock.accepts(SystemClock.elapsedRealtime())) return;

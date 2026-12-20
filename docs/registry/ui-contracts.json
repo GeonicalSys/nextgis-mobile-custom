@@ -3934,10 +3934,12 @@
         "!clock.accepts(now)",
         "stop(this, \"timeout\")",
         "current != this",
-        "put(\"session\",dir.getName())"
+        "put(\"session\",dir.getName())",
+        "\"sync.stage\".equals(label)",
+        "key = \"duration\""
       ],
       "forbids": [],
-      "sha256": "46ea203c878e5dbd180605dd4ae758b563bbeed50edf3e5aac5bf7722c4e8998"
+      "sha256": "5723364a3694bbd39710342888d17e38142f839244f12e6ccc8bd5988044301d"
     }
   ],
   "contracts": [

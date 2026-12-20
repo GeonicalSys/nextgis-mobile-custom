@@ -208,8 +208,35 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         }
     })
 
+    private var waitingForMap = false
+    private var pendingMapState: Bundle? = null
+    private var mapRestartPosted = false
+    private val showLoadedMap = Runnable {
+        if (waitingForMap && !mapRestartPosted && !isFinishing && !isDestroyed &&
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            mapRestartPosted = true
+            recreate()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         HyperLog.v(Constants.TAG, "MainActivity.onCreate")
+        val startup = (application as MainApplication).startupMap
+        if (startup.isLoading) {
+            // Fragment restoration also opens layers. Keep the saved state for
+            // the real map window rather than waiting for SQLite on the UI thread.
+            waitingForMap = true
+            pendingMapState = savedInstanceState
+            super.onCreate(null)
+            val progress = android.widget.ProgressBar(this)
+            val size = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            val root = android.widget.FrameLayout(this)
+            root.addView(progress, android.widget.FrameLayout.LayoutParams(
+                size, size, android.view.Gravity.CENTER))
+            setContentView(root)
+            startup.observe(showLoadedMap)
+            return
+        }
         super.onCreate(savedInstanceState)
         if (savedInstanceState?.getInt("background_location_warning_process") == android.os.Process.myPid()) {
             backgroundLocationWarning.shownState = savedInstanceState.getInt("background_location_warning_state")
@@ -1758,6 +1785,12 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
     override fun onResume() {
         super.onResume()
+        if (waitingForMap) {
+            if (!(application as MainApplication).startupMap.isLoading) {
+                window.decorView.post(showLoadedMap)
+            }
+            return
+        }
         if (recheckPermissionsOnResume) {
             recheckPermissionsOnResume = false
             Handler(Looper.getMainLooper()).postDelayed({
@@ -1991,6 +2024,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (waitingForMap) return
         if (hasFocus && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
             backgroundLocationWarning.refresh()
         }
@@ -1999,6 +2033,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        if (waitingForMap) return false
         menu.findItem(R.id.menu_render_memory)?.isVisible = mapFragment?.hasRenderMemoryRestrictions() == true
         if (null != mLayersFragment && !mLayersFragment!!.isDrawerOpen) {
             mapFragment?.refreshTrackStatusButton()
@@ -2021,6 +2056,14 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (waitingForMap) {
+            super.onSaveInstanceState(outState)
+            pendingMapState?.let { original ->
+                outState.clear()
+                outState.putAll(original)
+            }
+            return
+        }
         outState.putString("startup_update_session", StartupUpdateCheckScheduler.PROCESS_SESSION)
         outState.putBoolean("startup_update_completed", startupUpdateCheck.isComplete)
         outState.putInt("background_location_warning_state", backgroundLocationWarning.shownState)
@@ -2149,6 +2192,10 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     override fun onDestroy() {
+        if (waitingForMap) {
+            (application as MainApplication).startupMap.remove(showLoadedMap)
+            window.decorView.removeCallbacks(showLoadedMap)
+        }
         backgroundLocationWarning.close()
         trackPowerWarning.close()
         HyperLog.v(Constants.TAG, "MainActivity.onDestroy")

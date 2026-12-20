@@ -474,7 +474,8 @@ key_components:
     streaming and does not schedule shared-catalog migration; create editable local vector layers and keep default OSM at
     internal index zero plus tracks at the top of the reversed layer list for every workspace. Storage move retires only the
     exact captured mMap without factory getMap, and checks cached actual path plus exact owner with rebind under the same
-    application monitor; retirement does not prove renderer read drain.
+    application monitor; retirement does not prove renderer read drain. In the main process, load saved maps off the UI thread
+    before scheduling project jobs and recovery. The first run still creates its initial layers synchronously.
 - path: app/src/main/java/com/nextgis/mobile/fragment/SettingsFragment.java
   responsibility: Admit storage move and confirmed Reset only under an exclusive project lease before default-directory/prefs/task
     effects; defer proposed-path and Reset publication through actual-path worker commit and owned UI completion; distinguish
@@ -644,8 +645,8 @@ key_components:
     heavy MapLibre reload until completion, and surface the base NGW result or a plain failure without duplicating layer retry
     state; error notifications bypass default-off optional start/finish notices.
 - path: app/src/main/java/com/nextgis/mobile/datasource/SyncService.java
-  responsibility: Keep system account sync in a low-priority dataSync foreground service through finish/cancel and reject
-    late callbacks after destruction.
+  responsibility: Promote bound account sync to dataSync when allowed. Keep the current adapter running on a background launch
+    denial, cancel on timeout or quota exhaustion and ignore late callbacks after destruction.
 - path: app/src/main/java/com/nextgis/mobile/util/SyncRecoveryJournal.java
   responsibility: Persist pending_v2 before dispatch; keep a weak exact-preferences-owner process view of the seven known
     typed queue/legacy keys, publish only successful writes and stage the accepted cohort on later ordinary writes. Resolve

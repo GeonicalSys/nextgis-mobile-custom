@@ -7,6 +7,44 @@ from field_diagnostics import inspect_report, compare, PointTrace, coordinates
 
 
 class FieldReportTest(unittest.TestCase):
+    def report(self, events):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "field.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("manifest.json", json.dumps(dict(schema=2, kind="mobile-field-session", event_id="a"*32)))
+                z.writestr("final-state.json", '{"reason":"user"}')
+                z.writestr("events.jsonl", "\n".join(json.dumps(dict(event=name, seq=i, ms=at, **fields))
+                          for i, (name, at, fields) in enumerate(events, 1)))
+            return inspect_report(path)
+
+    def test_stream_get_cannot_consume_an_ordinary_request(self):
+        result = self.report([
+            ("http.start", 10, {"request": 0}),
+            ("http.start", 20, {"stream": True, "method": "GET"}),
+            ("http.start", 30, {"stream": True, "method": "GET"}),
+            ("http.response", 40, {"status": 503}),
+            ("http.response", 55, {"request": 0, "status": 403}),
+            ("http.start", 70, {"request": 5}),
+            ("http.start", 80, {}),
+        ])
+        self.assertEqual(result["stream_starts_without_request_id"], 2)
+        self.assertEqual(result["http_events_without_request_id"], 2)
+        self.assertEqual(result["requests_without_observed_response"], 1)
+        self.assertIn((55, "http.response", 403, 45), result["highlights"])
+        self.assertIn((40, "http.response", 503, None), result["highlights"])
+
+    def test_legacy_stage_duration_is_not_report_time(self):
+        result = self.report([
+            ("user.bookmark", 100, {}),
+            ("sync.stage", 9000, {"stage": "config"}),
+            ("sync.stage", 130, {"stage": "scan", "duration": 700}),
+            ("sync.stage", 145, {"phase": "download"}),
+        ])
+        self.assertEqual(result["duration"], 145)
+        self.assertEqual(result["legacy_stage_durations"], 1)
+        self.assertEqual(result["slowest"], [(9000, None, "sync.stage"), (700, 130, "sync.stage")])
+        self.assertEqual(result["bookmarks"][0]["after"][0], [None, "sync.stage"])
+
     def test_real_order_and_unrelated_device_seed(self):
         p=PointTrace()
         for name, data in [("map.tap_wgs84",dict(lon=1,lat=0)),("map.camera",dict(lon=2,lat=0)),

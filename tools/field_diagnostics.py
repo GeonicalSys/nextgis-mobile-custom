@@ -152,6 +152,7 @@ def inspect_report(path, expected=None):
         peak = {}
         slow = []
         gaps, previous, last = 0, 0, 0
+        stream_starts = unidentified_http = legacy_durations = 0
         with archive.open("events.jsonl") as events:
             while line := events.readline(65537):
                 if len(line) > 65536:
@@ -168,8 +169,14 @@ def inspect_report(path, expected=None):
                     for key in ("heap", "native", "slowFrames", "thermal"):
                         if key in item:
                             peak[key] = max(peak.get(key, item[key]), item[key])
-                if item.get("duration", 0) >= 500:
-                    slow.append((item["duration"], at, name))
+                duration = item.get("duration", 0)
+                # 230 writers of stage (not phase) replaced session time with elapsed I/O.
+                # Never make up a time from nearby events on other threads.
+                if name == "sync.stage" and "stage" in item and "duration" not in item:
+                    legacy_durations += 1
+                    duration, at = at, None
+                if duration >= 500:
+                    slow.append((duration, at, name))
                 if not name.startswith(("sample.", "ui.")):
                     for marker in bookmarks[-12:]:
                         if len(marker["after"]) < 12:
@@ -178,19 +185,29 @@ def inspect_report(path, expected=None):
                         bookmarks.append(dict(ms=at, before=list(recent), after=[]))
                     recent.append([at, name])
                 gaps += seq-previous-1
-                previous, last = seq, max(last,at)
+                previous = seq
+                if at is not None:
+                    last = max(last, at)
                 if name.startswith(("warning.", "error.", "form.rejected", "user.bookmark")):
                     signals.append((at, name, item.get("gate"), item.get("op")))
                 if name == "db.begin":
                     active[item["op"]] = at
                 elif name in ("db.commit", "db.rollback"):
                     active.pop(item["op"], None)
-                if name == "http.start":
-                    network[item["request"]] = at
-                elif name == "http.response" and item["request"] in network:
-                    elapsed = at-network.pop(item["request"])
-                    if elapsed >= 5000 or item["status"] >= 400:
-                        signals.append((at, "http.response", item["status"], elapsed))
+                if name in ("http.start", "http.response"):
+                    request = item.get("request")
+                    if request is None:
+                        if name == "http.start" and item.get("stream") is True:
+                            stream_starts += 1
+                        else:
+                            unidentified_http += 1
+                    if name == "http.start" and request is not None:
+                        network[request] = at
+                    elif name == "http.response":
+                        start = network.pop(request, None)
+                        elapsed = at-start if start is not None else None
+                        if (elapsed is not None and elapsed >= 5000) or item.get("status", 0) >= 400:
+                            signals.append((at, name, item.get("status"), elapsed))
                 if not name.startswith(("sample.", "ui.", "user.", "legacy.")):
                     actions.append([name]+[item.get(k) for k in ("screen","source","phase","result","gate","changed","status")])
         return dict(id=info["event_id"], sha256=digest,
@@ -198,7 +215,10 @@ def inspect_report(path, expected=None):
                     device=device, stop=state["reason"], duration=state.get("duration",last),
                     loss=[state.get("lost","unknown"),state.get("samplesLost","unknown"),gaps],
                     counts=dict(counts), highlights=signals[:250], bookmarks=bookmarks,
-                    resource_peaks=peak, slowest=sorted(slow, reverse=True)[:20],
+                    resource_peaks=peak, slowest=sorted(slow, key=lambda row: row[0], reverse=True)[:20],
+                    stream_starts_without_request_id=stream_starts,
+                    http_events_without_request_id=unidentified_http,
+                    legacy_stage_durations=legacy_durations,
                     point_readbacks=points.points[:100],
                     transactions_without_end=len(active), requests_without_observed_response=len(network),
                     actions=actions)

@@ -103,24 +103,24 @@
     },
     "app/docs/manifest.yaml": {
       "layout_id": "lisa:mobile:metadata:app-module-manifest",
-      "sha256_utf8_lf": "a304f632fc8a9dc8f01e970668634e584eec38936b9ded5fc759847dbae54aa1",
+      "sha256_utf8_lf": "534f9522aa6324732c63551586335f365abddac1e12f5e9a76d9364bf699ff7c",
       "source_fingerprints": {
         "agent-system/provenance/app-module-manifest.json": "b272578296400a9bb749e4242f9c1b4502b9234a54e40089554a97279bc1cbdc",
         "docs/scripts/module_manifest_knowledge.py": "6010dfb9a7cfc2cfe4f1afbfde9d865f9d225f07878bac5cf1e99d3ade68405c",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "41e2941db402973c1860007d08f7919f2c0453a411201192a9df4bc2b006ffd8",
+      "ordered_records_sha256": "5d6cf289228c2c78f6deb66220f693c14fdbd967779b0e99a8a68a9210a3de30",
       "ordered_count": 214
     },
     "docs/registry/ui-contracts.json": {
       "layout_id": "lisa:mobile:metadata:ui-contracts-registry",
-      "sha256_utf8_lf": "a5b3e312f34fe13a09954b8ab2ef67ec4480095fc6685ae530ef18ba847cc3c5",
+      "sha256_utf8_lf": "9e946704541ccea0177c7731753d45c9ff5362a0b8361ac4d009cfed231b077b",
       "source_fingerprints": {
         "agent-system/provenance/ui-contracts.json": "466c091fc7477ee2e0949e1cb84defa7eaf2f4473aae773aab024d21e512dc7c",
         "docs/scripts/ui_catalogue_knowledge.py": "123673e3984832ec94154f4ad354b47b396782de67fdd544be9edab098ba33f9",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "362c41b2dcd70e9fd00314ebe4b13e15fd899c484493358835dbd758abdaa533",
+      "ordered_records_sha256": "1862f8d49ef0fa02f55ce6d1dcab633cc750a671cf5eb85f6826b6222df75cf0",
       "ordered_count": 515
     }
   }

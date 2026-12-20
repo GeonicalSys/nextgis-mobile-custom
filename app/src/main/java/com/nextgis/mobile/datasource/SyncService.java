@@ -56,6 +56,9 @@ public class SyncService extends NGWSyncService {
     protected MessageReceiver mMessageReceiver;
     private BroadcastReceiver mForegroundReceiver;
     private boolean mForegroundBlocked;
+    // This service is bound by the Android sync framework. The adapter owns its
+    // worker even when Android declines the optional foreground promotion.
+    private boolean mBoundOnly;
 
     @Override
     public void onCreate(){
@@ -96,7 +99,10 @@ public class SyncService extends NGWSyncService {
                         || SyncAdapter.SYNC_CANCELED.equals(action)
                         || SyncAdapter.SYNC_CHANGES.equals(action)) {
                     // A rejected parallel attempt or delayed broadcast cannot stop an active worker.
-                    if (!NGWSyncService.isSyncStarted()) stopForeground(true);
+                    if (!NGWSyncService.isSyncStarted()) {
+                        mBoundOnly = false;
+                        stopForeground(true);
+                    }
                 }
             }
         };
@@ -123,7 +129,7 @@ public class SyncService extends NGWSyncService {
     }
 
     private void startSyncForeground(NgwSyncProgress.Snapshot snapshot) {
-        if (mForegroundBlocked) return;
+        if (mForegroundBlocked || mBoundOnly) return;
         Intent open = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
@@ -148,17 +154,26 @@ public class SyncService extends NGWSyncService {
             builder.setProgress(0, 0, true);
         }
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                        FOREGROUND_NOTIFICATION_ID,
-                        builder.build(),
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-            } else {
-                startForeground(FOREGROUND_NOTIFICATION_ID, builder.build());
-            }
+            promoteAccountSync(builder.build());
         } catch (RuntimeException exception) {
+            if ("foreground_not_allowed".equals(
+                    com.nextgis.maplibui.service.ForegroundFillPolicy.denial(exception))) {
+                // No service restart or competing retry. System cancellation, quota
+                // expiry and the durable recovery journal still govern this pass.
+                mBoundOnly = true;
+                HyperLog.w(Constants.TAG, "SyncService: foreground denied, continuing bound account sync");
+                return;
+            }
             HyperLog.w(Constants.TAG, "SyncService: could not enter foreground", exception);
             cancelTimedOutWork();
+        }
+    }
+
+    void promoteAccountSync(android.app.Notification notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(FOREGROUND_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        } else {
+            startForeground(FOREGROUND_NOTIFICATION_ID, notification);
         }
     }
 
