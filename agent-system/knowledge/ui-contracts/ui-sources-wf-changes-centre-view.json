@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 6c22510f4590054419868de569e5aabadad28ed709087483696e347f2e908f38. Display separately the frozen plan, acknowledgements, failure category and live queue. Existing review actions and the full synchronization time remain independent."
+    },
     "review-20261220-231": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin 17c33dcefba198de1b1cf4ef5261046993b438ba65398b6d7746b3437af8d637. The project and queue identity are checked again before opening a position or local photo. No send action was added to rendering."
@@ -57,7 +61,7 @@
           "attempt.repaired"
         ],
         "forbids": [],
-        "sha256": "6c22510f4590054419868de569e5aabadad28ed709087483696e347f2e908f38"
+        "sha256": "73a7e3009216c2f9cb51b90bc9af39bde584d6ddaf136de75ddfdf1a43b8ee05"
       }
     },
     "review-20261126-release229": {

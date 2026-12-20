@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin f60f79eca4be45d21c497bcf0994b0085597270a33b27d80ad041778323eeca6. Count distinct ready objects and new file associations per layer. Unknown plans on older receipts remain unknown. Clock publication code unchanged."
+    },
     "review-20261220-counts": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin 853c60080db0d2e60bd178e48325de3125b07661032bd31bac57a3d05e450e89. Distinct object and photo keys live only for the attempt. Aggregate storage and the completion clock remain separate."
@@ -47,7 +51,7 @@
         "contract_ids": [
           "UI-SYNC-COMPLETION-CLOCK"
         ],
-        "sha256": "f60f79eca4be45d21c497bcf0994b0085597270a33b27d80ad041778323eeca6"
+        "sha256": "7ccbe879eb8d028c4081e7563b291ee764278b1456537cc55ce1733dcea0adae"
       }
     },
     "review-sync04-ux04-20261220": {

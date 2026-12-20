@@ -151,6 +151,15 @@
     "underlay-migration": ["com.nextgis.mobile.util.LegacyUnderlayProgressNativeTest"]
   },
   "areas": {
+    "attempt-results": [
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#threeOfFivePhotosThenReopenAndSendOnlyTheRemainder",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#firstCreationUsesTransactionAndRecoversLostReplyAfterReopen",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#offlineAndRejectedRequestKeepLineUntilRetryThenUpdateAndDeleteAreDelivered",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#temporaryDraftDoesNotUploadUntilSaved",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#commitDuringRunningDeliveryQueuesAnotherPassAndBothLinesReachServer",
+      "com.nextgis.mobile.util.ProjectSyncRunnerTest#fullCompletionIsOwnedByProjectAndFailuresDoNotAdvanceItsClock",
+      "com.nextgis.mobile.util.ProjectSyncRunnerTest#unrelatedAccountAndSingleLayerPassCannotAdvanceFullProjectTime"
+    ],
     "project-import": ["com.nextgis.mobile.reliability.LayerPendingChangesTest#importingWhileMapIsOpenRebindsDrawerWithoutManualRestart"],
     "project-catalog": ["com.nextgis.mobile.reliability.CollectorDiscoveryTest"],
     "multiline-label": ["com.nextgis.mobile.rendering.VectorStyleRenderingTest#multilineForestryLabelSurvivesPersistedTemplateAndOldGeometryCache"],

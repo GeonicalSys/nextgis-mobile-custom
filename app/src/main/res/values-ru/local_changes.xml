@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_attempt_plan">По плану отправки\nОбъекты %1$d из %2$d · Файлы %3$d из %4$d</string>
+    <string name="changes_denied">Сервер отказал в доступе. Проверьте учётную запись и права на запись в слой.</string>
+    <string name="changes_connection_failed">Нет связи с ВебГИС. Когда связь появится, повторите обмен. Для спорных отправок сначала проверьте результат.</string>
+    <string name="changes_server_failed">Ошибка ВебГИС. Повторите обмен позже. Если результат неизвестен, сначала выполните сверку.</string>
     <string name="changes_show_map">Показать на карте</string>
     <string name="changes_show_photo">Открыть фото</string>
     <string name="changes_remaining">В очереди объектов %1$d, вложений %2$d.</string>

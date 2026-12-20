@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_attempt_plan">Upload plan\nObjects %1$d of %2$d · Files %3$d of %4$d</string>
+    <string name="changes_denied">Access denied. Check your account and layer write permissions.</string>
+    <string name="changes_connection_failed">Could not reach Web GIS. Retry when connected. Check uncertain results first.</string>
+    <string name="changes_server_failed">Web GIS reported an error. Retry later. Reconcile uncertain results first.</string>
     <string name="changes_show_map">Show on map</string>
     <string name="changes_show_photo">View photo</string>
     <string name="changes_remaining">Queued features %1$d, attachments %2$d.</string>

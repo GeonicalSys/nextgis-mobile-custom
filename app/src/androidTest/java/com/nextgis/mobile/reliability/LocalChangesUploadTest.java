@@ -75,6 +75,7 @@ public class LocalChangesUploadTest {
         final java.util.concurrent.atomic.AtomicInteger remoteId = new java.util.concurrent.atomic.AtomicInteger(42);
         // Synthetic field_points resource. Keep the server alive across saved-layer reloads.
         volatile boolean points, partial, cutFile, losePhotoAck, missingPhotoList;
+        volatile int stopAfterAssociations = Integer.MAX_VALUE;
         final Map<Integer, byte[]> photos = new ConcurrentHashMap<>();
         final Map<Integer, JSONObject> photoInfo = new ConcurrentHashMap<>();
         int associations;
@@ -89,7 +90,7 @@ public class LocalChangesUploadTest {
                 return true;
             }
             if (path.equals("/api/component/file_upload/upload")) {
-                if (cutFile) return true;
+                if (cutFile || associations >= stopAfterAssociations) return true;
                 String envelope = new String(body, StandardCharsets.ISO_8859_1);
                 int begin = envelope.indexOf("\r\n\r\n"), end = envelope.lastIndexOf("\r\n--**nextgis**--");
                 assertTrue(begin > 0 && end > begin + 4);
@@ -620,6 +621,41 @@ public class LocalChangesUploadTest {
         assertTrue(f.send());
         assertEquals(count, endpoint.featureWrites.get());
         assertEquals(count, endpoint.associations);
+    }
+
+    @Test public void threeOfFivePhotosThenReopenAndSendOnlyTheRemainder() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            try (Fixture f = new Fixture(endpoint,true,true)) {
+                seedPoints(f,5,false);
+                String uid = CollectorProjectRegistry.getActiveProject(f.app).getProjectUid();
+                long full = ProjectSyncState.lastComplete(f.app,f.path);
+                endpoint.stopAfterAssociations = 3;
+                assertFalse(f.send());
+                assertEquals(5, endpoint.featureWrites.get());
+                assertEquals(3, endpoint.associations);
+                assertEquals(2, f.pending(f.layer));
+                f.reopenSavedLayer();
+                var page = com.nextgis.maplibui.util.LocalChangesRepository.load(f.app,uid,1,0);
+                assertEquals(2, page.pendingFiles);
+                assertEquals(0, page.pendingFeatures);
+                assertEquals(ProjectSyncState.Outcome.PARTIAL, page.attempt.outcome);
+                assertEquals(5, page.attempt.plannedObjects);
+                assertEquals(5, page.attempt.created);
+                assertEquals(5, page.attempt.plannedFiles);
+                assertEquals(3, page.attempt.attachments);
+                assertEquals(full, page.lastFullSync);
+                endpoint.stopAfterAssociations = Integer.MAX_VALUE;
+                assertTrue(f.send());
+                var finished = ProjectSyncState.lastAttempt(f.app,f.path,uid);
+                assertEquals(2, finished.plannedFiles);
+                assertEquals(2, finished.attachments);
+                assertEquals(0, finished.created);
+                assertEquals(ProjectSyncState.Outcome.UPLOADED, finished.outcome);
+                assertEquals(full, ProjectSyncState.lastComplete(f.app,f.path));
+                assertPairs(endpoint,f,5);
+            }
+        }
     }
 
     @Test public void fieldPointsNine503ReopenOldQueueAndConfirmAllEighteen() throws Exception {

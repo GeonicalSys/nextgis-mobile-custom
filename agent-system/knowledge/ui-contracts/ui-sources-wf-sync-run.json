@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17. Persist only the classified failure of the current account in the per-project tally. Completion clock, scope and recovery conditions are unchanged."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "sources"
@@ -55,7 +59,7 @@
           "repairs.save(context, target.path, target.uid, outcome)"
         ],
         "forbids": [],
-        "sha256": "abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17"
+        "sha256": "7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222"
       }
     },
     "review-sync04-ux04-20261220": {

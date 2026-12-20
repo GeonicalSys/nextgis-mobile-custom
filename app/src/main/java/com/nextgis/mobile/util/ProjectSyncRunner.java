@@ -257,6 +257,7 @@ public final class ProjectSyncRunner {
                             int reasons = SyncResultUtil.FAILURE_NONE;
                             if (!complete) {
                                 reasons = SyncResultUtil.readAccountFailureReasons(bundle, part);
+                                repairs.failure(reasons);
                                 if (reasons == SyncResultUtil.FAILURE_NONE || session.hasFailed()
                                         || session.isCancelled() || interrupted
                                         || Thread.currentThread().isInterrupted()

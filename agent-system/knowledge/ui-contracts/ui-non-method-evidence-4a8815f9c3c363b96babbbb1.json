@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 1e9fb6003a6517788e73d69b130aed7058589b441e4171fe21ecd6dfcd99bda1. The only new observer snapshots nonempty ready queues before HTTP. No change to feature identity, permissions, server writes or local acknowledgement."
+    },
     "review-20261220-counts": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin ce37151aebea3b3580d6f5ab7ec63914577c1449698a0ee010b000598c0aa1fb. Successful confirmations pass feature and attachment identifiers to the local counter only. No change to HTTP origin or failure classification."
@@ -48,7 +52,7 @@
           "UI-SYNC-FAILURE-MESSAGES",
           "UI-LAYER-IMPORT-ERROR-MESSAGES"
         ],
-        "sha256": "1e9fb6003a6517788e73d69b130aed7058589b441e4171fe21ecd6dfcd99bda1"
+        "sha256": "0b39a2c9332db2b0b35be5c294241608942db77ec948c0aa6906ac6732c244ad"
       }
     },
     "review-20261220-photo": {

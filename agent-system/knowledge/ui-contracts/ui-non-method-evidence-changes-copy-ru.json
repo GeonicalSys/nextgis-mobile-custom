@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin bf92e815a71c2e4e0cc8cf4724f8dbb2c33ffb56b0f62a1c7c11c93e4563aa17. Add planned amounts and guidance for access denial, connection and server errors. Keep review before retry when the previous outcome is uncertain."
+    },
     "review-20261220-231": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin 4dfcadee9247ba745a157f2beea6dce9c8d69d5063d357b2ffe66a61c6109a18. Two Russian labels were added for map and photo navigation. Existing warning and retry text is preserved."
@@ -51,7 +55,7 @@
         "contract_ids": [
           "UI-CHANGES-CENTRE"
         ],
-        "sha256": "bf92e815a71c2e4e0cc8cf4724f8dbb2c33ffb56b0f62a1c7c11c93e4563aa17"
+        "sha256": "744d95a422a3937dce14e781ac01d169910b605835dd167db845d2f131b1712f"
       }
     },
     "review-20261126-release229": {

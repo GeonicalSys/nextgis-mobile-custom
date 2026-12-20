@@ -131,6 +131,15 @@ class ChangesCentreActivity : AppCompatActivity() {
                     else -> R.string.changes_attempt_partial
                 }
                 appendLine(getString(result, format(attempt.time)))
+                if (attempt.plannedObjects >= 0 && attempt.plannedFiles >= 0)
+                    appendLine(getString(R.string.changes_attempt_plan,
+                        attempt.created.toLong() + attempt.updated + attempt.deleted, attempt.plannedObjects,
+                        attempt.attachments, attempt.plannedFiles))
+                when (attempt.problem) {
+                    "access" -> appendLine(getString(R.string.changes_denied))
+                    "offline", "connection" -> appendLine(getString(R.string.changes_connection_failed))
+                    "server" -> appendLine(getString(R.string.changes_server_failed))
+                }
                 appendLine(getString(R.string.changes_attempt_counts, attempt.created, attempt.updated,
                     attempt.deleted, attempt.attachments))
                 if (attempt.repaired > 0 || attempt.review > 0)
@@ -291,6 +300,7 @@ class ChangesCentreActivity : AppCompatActivity() {
         row.reason == "field_point_conflict" -> getString(R.string.changes_field_point_conflict)
         row.reason == "field_photo_conflict" -> getString(R.string.changes_field_photo_conflict)
         row.reason == "field_review_incomplete" -> getString(R.string.changes_field_review_incomplete)
+        row.reason == "http_401" || row.reason == "http_403" -> getString(R.string.changes_denied)
         row.reason.startsWith("http_") -> getString(R.string.changes_reason_http, row.reason.substringAfter("http_"))
         row.reason == "finish_form" -> getString(R.string.changes_reason_form)
         row.reason == "local_only" -> getString(R.string.changes_reason_local)

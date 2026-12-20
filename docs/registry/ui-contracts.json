@@ -1061,7 +1061,7 @@
         "repairs.save(context, target.path, target.uid, outcome)"
       ],
       "forbids": [],
-      "sha256": "abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17"
+      "sha256": "7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -3808,7 +3808,7 @@
         "attempt.repaired"
       ],
       "forbids": [],
-      "sha256": "6c22510f4590054419868de569e5aabadad28ed709087483696e347f2e908f38"
+      "sha256": "73a7e3009216c2f9cb51b90bc9af39bde584d6ddaf136de75ddfdf1a43b8ee05"
     },
     {
       "id": "WF-CHANGES-CENTRE-ACTIONS",
@@ -8302,7 +8302,7 @@
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "1e9fb6003a6517788e73d69b130aed7058589b441e4171fe21ecd6dfcd99bda1"
+      "sha256": "0b39a2c9332db2b0b35be5c294241608942db77ec948c0aa6906ac6732c244ad"
     },
     {
       "repository": "maplib",
@@ -8401,7 +8401,7 @@
       "contract_ids": [
         "UI-SYNC-COMPLETION-CLOCK"
       ],
-      "sha256": "f60f79eca4be45d21c497bcf0994b0085597270a33b27d80ad041778323eeca6"
+      "sha256": "7ccbe879eb8d028c4081e7563b291ee764278b1456537cc55ce1733dcea0adae"
     },
     {
       "repository": "maplibui",
@@ -8677,7 +8677,7 @@
       "contract_ids": [
         "UI-CHANGES-CENTRE"
       ],
-      "sha256": "bf92e815a71c2e4e0cc8cf4724f8dbb2c33ffb56b0f62a1c7c11c93e4563aa17"
+      "sha256": "744d95a422a3937dce14e781ac01d169910b605835dd167db845d2f131b1712f"
     },
     {
       "repository": "root",
