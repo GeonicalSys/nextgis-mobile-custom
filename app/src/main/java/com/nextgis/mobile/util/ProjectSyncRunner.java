@@ -20,6 +20,7 @@ import com.nextgis.maplib.util.Constants;
 import com.nextgis.maplib.util.NetworkUtil;
 import com.nextgis.maplib.util.NgwSyncIo;
 import com.nextgis.maplib.util.NgwSyncProgress;
+import com.nextgis.maplib.util.ProjectSyncState;
 import com.nextgis.maplib.util.SettingsConstants;
 import com.nextgis.maplib.util.SyncWorkspaceSession;
 import com.nextgis.maplib.util.SyncResultUtil;
@@ -58,6 +59,31 @@ public final class ProjectSyncRunner {
     }
 
     private ProjectSyncRunner() { }
+
+    private static final class RepairSummary extends ProjectSyncState.Tally {
+        final SyncAttemptDiagnostics diagnostics;
+        final java.util.Set<String> repaired = new java.util.HashSet<>();
+        final java.util.Set<String> review = new java.util.HashSet<>();
+        int confirmed;
+        RepairSummary(SyncAttemptDiagnostics diagnostics) { this.diagnostics = diagnostics; }
+
+        @Override public synchronized void observe(com.nextgis.maplib.api.ILayer layer, String phase,
+                int status, String request, int attempt, Throwable error) {
+            super.observe(layer, phase, status, request, attempt, error);
+            if ("policy_repaired".equals(phase)) repaired.add(layer.getPath().getAbsolutePath());
+            else if ("review_required".equals(phase)) review.add(layer.getPath().getAbsolutePath());
+            else if ("feature_confirmed".equals(phase) || "attachment_confirmed".equals(phase)) confirmed++;
+            if (diagnostics != null) diagnostics.observeLayer(layer,phase,status,request,attempt,error);
+        }
+
+        synchronized void store(Context context, Target target) {
+            if (repaired.isEmpty() && review.isEmpty()) return;
+            String summary = context.getString(com.nextgis.maplibui.R.string.sync_webgis_summary,
+                    repaired.size(),confirmed,review.size());
+            context.getSharedPreferences("webgis_sync_repairs",Context.MODE_PRIVATE)
+                    .edit().putString(target.path,summary).apply();
+        }
+    }
 
     public static boolean allProjects(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context)
@@ -159,6 +185,7 @@ public final class ProjectSyncRunner {
             for (Target target : targets) {
                 if (Thread.currentThread().isInterrupted() || generation != NgwSyncIo.captureGeneration()) break;
                 if (diagnostics != null) diagnostics.project(target);
+                RepairSummary repairs = new RepairSummary(diagnostics);
                 MapContentProviderHelper map = null;
                 SyncWorkspaceSession session = null;
                 boolean background = false;
@@ -177,7 +204,7 @@ public final class ProjectSyncRunner {
                                 context, target.mapFile(), app.getLayerFactory(), false);
                     }
                     session = new SyncWorkspaceSession(map, target.uid, generation,
-                            diagnostics == null ? null : diagnostics::observeLayer);
+                            repairs);
                     try (SyncWorkspaceSession.Scope scope = session.enter()) {
                         if (background && !map.load()) throw new IOException("Cannot load project map");
                         onMain(app::prepareProjectSyncState);
@@ -300,8 +327,10 @@ public final class ProjectSyncRunner {
                         lateChildFailed, projectFailureRecorded, lateChildCancelled || interrupted
                                 || Thread.currentThread().isInterrupted()
                                 || generation != NgwSyncIo.captureGeneration());
+                repairs.store(context,target);
                 // Persist only after all child jobs and cleanup have finished successfully.
-                if (fullProjectComplete && !interrupted && !Thread.currentThread().isInterrupted()
+                boolean completed = false;
+                if (fullProjectComplete && !repairs.hasReview() && !interrupted && !Thread.currentThread().isInterrupted()
                         && generation == NgwSyncIo.captureGeneration()) {
                     if (diagnostics != null) diagnostics.completingProject();
                     long now = System.currentTimeMillis();
@@ -312,7 +341,16 @@ public final class ProjectSyncRunner {
                     for (String account : requiredAccounts)
                         clock.putLong(SettingsConstants.KEY_PREF_LAST_SYNC_TIMESTAMP + "_" + account.hashCode(), now);
                     clock.apply();
+                    completed = true;
                 }
+                boolean cancelledHere = interrupted || lateChildCancelled || Thread.currentThread().isInterrupted()
+                        || generation != NgwSyncIo.captureGeneration();
+                ProjectSyncState.Outcome outcome = completed ? ProjectSyncState.Outcome.COMPLETE
+                        : cancelledHere ? ProjectSyncState.Outcome.CANCELLED
+                        : layerPath != null && !projectFailureRecorded ? ProjectSyncState.Outcome.LAYER
+                        : ProjectSyncState.Outcome.PARTIAL;
+                if (!repairs.save(context, target.path, target.uid, outcome))
+                    android.util.Log.w(Constants.TAG, "Project attempt summary unavailable");
                 if (interrupted || generation != NgwSyncIo.captureGeneration()) break;
             }
             handled = true;

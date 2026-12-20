@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-231": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 2f3a7a1948c57af94f20785f5790c38780a46d325c75ff86b785b7624df6c391. Only the maplib production version name changed to 3.1.2.37. Debug, JTS, OpenGL and target selection are unchanged."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "non_method_evidence"
@@ -45,7 +49,7 @@
           "UI-NAVIGATION-AZIMUTH-CURRENT",
           "UI-NAVIGATION-AZIMUTH-TWO-POINTS"
         ],
-        "sha256": "2f3a7a1948c57af94f20785f5790c38780a46d325c75ff86b785b7624df6c391"
+        "sha256": "3c3ee8d99ca0c72eabdf8e5a5610957007b28b528997db7f843bedbadc0d04c7"
       }
     },
     "review-20261126": {

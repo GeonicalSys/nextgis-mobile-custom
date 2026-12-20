@@ -333,6 +333,18 @@ public class LayersFragment
     }
 
 
+    private void showRepairSummary() {
+        MapBase active = MapBase.getActiveInstance();
+        if (active == null || !isResumed() || getContext() == null) return;
+        android.content.SharedPreferences prefs = requireContext()
+                .getSharedPreferences("webgis_sync_repairs",Context.MODE_PRIVATE);
+        String key = active.getPath().getAbsolutePath();
+        String summary = prefs.getString(key,null);
+        if (summary == null) return;
+        Toast.makeText(requireContext(),summary,Toast.LENGTH_LONG).show();
+        prefs.edit().remove(key).apply();
+    }
+
     protected void updateInfo() {
         if (null == mInfoText || getContext() == null) {
             return;
@@ -592,6 +604,7 @@ public class LayersFragment
     {
         super.onResume();
           mListAdapter.onResume();
+        showRepairSummary();
 
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(SyncAdapter.SYNC_START);
@@ -895,6 +908,7 @@ public class LayersFragment
             if (layer instanceof INGWLayer && !account.name.equals(((INGWLayer)layer).getAccountName()))
                 continue;
 
+            if (layer instanceof com.nextgis.maplib.map.NGWVectorLayer) return true;
             if (layer instanceof  INGWLayer && ((INGWLayer) layer).getSyncType() == SYNC_NONE)
                 continue;
 
@@ -1002,6 +1016,7 @@ public class LayersFragment
             } else if (NgwSyncProgress.SYNC_PROGRESS.equals(intent.getAction())) {
                 refreshSyncProgressRing(isSyncActive());
             } else if (intent.getAction().equals(SyncAdapter.SYNC_FINISH) || intent.getAction().equals(SyncAdapter.SYNC_CANCELED)) {
+                showRepairSummary();
                 if (intent.hasExtra(SyncAdapter.EXCEPTION)) {
                     String error = intent.getStringExtra(SyncAdapter.EXCEPTION);
                     if (isResumed()) {

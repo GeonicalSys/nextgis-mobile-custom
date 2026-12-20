@@ -33,6 +33,7 @@ class ChangesCentreActivity : AppCompatActivity() {
     private var generation = 0
     private var page: LocalChangesRepository.Page? = null
     private var pollUntil = 0L
+    private val operationId = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val actions = ArrayList<Pair<Button, Boolean>>()
     private lateinit var status: TextView
     private val poll = object : Runnable {
@@ -120,7 +121,25 @@ class ChangesCentreActivity : AppCompatActivity() {
     }
     private fun render(data: LocalChangesRepository.Page) {
         findViewById<TextView>(R.id.changes_project_name).text = data.project.name
-        findViewById<TextView>(R.id.changes_summary).text = getString(R.string.changes_summary, data.queueCount, data.confirmedCount)
+        findViewById<TextView>(R.id.changes_summary).text = buildString {
+            data.attempt?.let { attempt ->
+                val result = when (attempt.outcome) {
+                    com.nextgis.maplib.util.ProjectSyncState.Outcome.COMPLETE -> R.string.changes_attempt_complete
+                    com.nextgis.maplib.util.ProjectSyncState.Outcome.UPLOADED -> R.string.changes_attempt_uploaded
+                    com.nextgis.maplib.util.ProjectSyncState.Outcome.LAYER -> R.string.changes_attempt_layer
+                    com.nextgis.maplib.util.ProjectSyncState.Outcome.CANCELLED -> R.string.changes_attempt_cancelled
+                    else -> R.string.changes_attempt_partial
+                }
+                appendLine(getString(result, format(attempt.time)))
+                appendLine(getString(R.string.changes_attempt_counts, attempt.created, attempt.updated,
+                    attempt.deleted, attempt.attachments))
+                if (attempt.repaired > 0 || attempt.review > 0)
+                    appendLine(getString(R.string.changes_attempt_layers, attempt.repaired, attempt.review))
+            }
+            appendLine(getString(R.string.changes_remaining, data.pendingFeatures, data.pendingFiles))
+            if (data.unqueuedFeatures > 0) appendLine(getString(R.string.changes_outside, data.unqueuedFeatures))
+            append(getString(R.string.changes_summary, data.queueCount, data.confirmedCount))
+        }
         val date = if (data.lastFullSync > 0) format(data.lastFullSync) else getString(R.string.changes_never)
         findViewById<TextView>(R.id.changes_full_sync).text = getString(R.string.changes_full_sync, date)
         findViewById<TextView>(R.id.changes_hold).apply {
@@ -130,19 +149,26 @@ class ChangesCentreActivity : AppCompatActivity() {
         findViewById<View>(R.id.changes_release).visibility = if (data.recoveryHeld && !data.deliveryBlocked) View.VISIBLE else View.GONE
         val rows = findViewById<LinearLayout>(R.id.changes_rows); rows.removeAllViews(); actions.clear()
         if (data.rows.isEmpty()) text(rows, getString(R.string.changes_empty))
+        val activeUid = CollectorProjectRegistry.getActiveProject(this)?.projectUid
         data.rows.forEach { row ->
             val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(20), 0, dp(12)) }
             rows.addView(block, LinearLayout.LayoutParams(-1, -2))
+            val attention = row.state == LocalChangesRepository.State.REVIEW ||
+                row.state == LocalChangesRepository.State.MISSING || row.state == LocalChangesRepository.State.READ_ERROR ||
+                row.action == LocalChangesRepository.Action.FORM || row.reason.startsWith("http_")
+            if (attention) text(block, getString(R.string.changes_attention))
             text(block, row.layerName)
             val objectName = if (row.attachmentId >= 0) getString(R.string.changes_attachment, row.attachmentId, row.featureId)
                 else getString(R.string.changes_object, row.featureId)
             text(block, objectName + if (row.label.isNotEmpty()) " · ${row.label}" else "")
             if (row.attachmentName.isNotEmpty()) text(block, row.attachmentName)
-            text(block, getString(when {
+            val operation = getString(when {
+                row.operation == "unknown" -> R.string.changes_unclassified
                 row.operation.endsWith("create") -> R.string.changes_create
                 row.operation.endsWith("delete") -> R.string.changes_delete
                 else -> R.string.changes_update
-            }) + " · " + getString(stateText(row.state)))
+            })
+            text(block, operation + " · " + getString(stateText(row.state)))
             reason(row)?.let { text(block, it) }
             if (row.remoteId >= 0) text(block, getString(R.string.changes_server_id, row.remoteId))
             if (row.state == LocalChangesRepository.State.CONFIRMED && row.updated > 0)
@@ -157,10 +183,89 @@ class ChangesCentreActivity : AppCompatActivity() {
             }
             if (row.operation == "create" && row.reason == "transaction_rejected" && row.action == LocalChangesRepository.Action.SEND)
                 button(block, R.string.changes_action_review, true) { prepareReview(row) }
+            if (attention || row.queued && row.state != LocalChangesRepository.State.SENDING)
+                button(block, R.string.changes_operation_report, false) { showOperationReport(row, operation) }
+            if (row.queued && row.layerPath != null && row.featureId >= 0 && row.state != LocalChangesRepository.State.MISSING &&
+                row.state != LocalChangesRepository.State.SENDING && !row.operation.endsWith("delete")) {
+                if (activeUid == row.projectUid)
+                    button(block, R.string.changes_show_map, true) { showLocation(row) }
+                if (row.attachmentId >= 0 && row.attachmentName.isNotEmpty())
+                    button(block, R.string.changes_show_photo, true) { showPhoto(row) }
+            }
         }
         findViewById<TextView>(R.id.changes_page).text = getString(R.string.changes_page,
             if (data.rows.isEmpty()) 0L else data.offset + 1, data.offset + data.rows.size, data.total)
-        if (status.text.isEmpty()) status.setText(if (data.queueCount > 0 || data.reviewCount > 0) R.string.changes_pending else R.string.changes_no_pending)
+        if (status.text.isEmpty() || status.text == getString(R.string.changes_pending) ||
+            status.text == getString(R.string.changes_no_pending) || status.text == getString(R.string.changes_requested))
+            status.setText(if (data.queueCount > 0 || data.reviewCount > 0) R.string.changes_pending else R.string.changes_no_pending)
+    }
+    // Recheck the exact identity under the project lease. A completed upload may have
+    // reassigned either ID since the screen was rendered.
+    private fun <T> inspectChange(row: LocalChangesRepository.Row, read: (NGWVectorLayer) -> T, show: (T) -> Unit) {
+        val start = offset
+        reviewWork({
+            LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
+                val current = LocalChangesRepository.load(applicationContext, row.projectUid, 50, start)
+                check(current.rows.any { it.queued && it.layerPath == row.layerPath && it.changeId == row.changeId &&
+                    it.identity == row.identity && it.featureId == row.featureId && it.attachmentId == row.attachmentId &&
+                    it.operation == row.operation })
+                read(layer)
+            }
+        }, false) { result ->
+            status.text = ""
+            if (selected == row.projectUid) show(result)
+        }
+    }
+    private fun showLocation(row: LocalChangesRepository.Row) {
+        inspectChange(row, { layer -> requireNotNull(layer.getFeature(row.featureId)?.geometry?.envelope) }) { bounds ->
+            val map = (application as MainApplication).map as? com.nextgis.maplib.map.MapDrawable
+            if (CollectorProjectRegistry.getActiveProject(this)?.projectUid != row.projectUid ||
+                map?.maplibreMap == null || ProjectOperationCoordinator.isBusy() || activeWork()) {
+                status.setText(R.string.changes_review_changed)
+                return@inspectChange
+            }
+            map.zoomToLatLng(bounds)
+            val centre = map.maplibreCenter ?: return@inspectChange
+            android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putLong(SettingsConstantsUI.KEY_PREF_SCROLL_X, centre.x.toRawBits())
+                .putLong(SettingsConstantsUI.KEY_PREF_SCROLL_Y, centre.y.toRawBits()).apply()
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+        }
+    }
+    private fun showPhoto(row: LocalChangesRepository.Row) {
+        inspectChange(row, { layer ->
+            val file = java.io.File(layer.path, "${row.featureId}/${row.attachmentId}")
+            com.nextgis.maplib.util.UnderlayFiles.requireChild(layer.path, file)
+            require(file.isFile && file.canonicalFile == file.absoluteFile)
+            val options = file.inputStream().use { ControlHelper.getOptions(it, 1024, 1024) }
+            require(options.outWidth > 0 && options.outHeight > 0 && options.outMimeType?.startsWith("image/") == true)
+            while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 1536) options.inSampleSize *= 2
+            requireNotNull(file.inputStream().use { ControlHelper.getBitmap(it, options) })
+        }) { bitmap ->
+            val image = ImageView(this).apply { adjustViewBounds = true; setImageBitmap(bitmap); contentDescription = row.attachmentName }
+            FittedDialogs.compatBuilder(this).setTitle(row.attachmentName).setView(image)
+                .setPositiveButton(android.R.string.ok, null).show()
+        }
+    }
+    private fun showOperationReport(row: LocalChangesRepository.Row, operation: String) {
+        // A local preview only. Never echo free text from the layer, paths, payload or HTTP response.
+        val details = TextView(this).apply {
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            setTextIsSelectable(true)
+            text = buildString {
+                appendLine(operation + " · " + getString(stateText(row.state)))
+                appendLine(if (row.attachmentId >= 0) getString(R.string.changes_attachment, row.attachmentId, row.featureId)
+                    else getString(R.string.changes_object, row.featureId))
+                if (row.updated > 0) appendLine(format(row.updated))
+                if (!row.reason.startsWith("http_") || row.reason.matches(Regex("http_[1-5][0-9]{2}")))
+                    reason(row)?.let { appendLine(it) }
+                append(row.identity?.takeIf { operationId.matches(it) }?.let { getString(R.string.changes_operation_id, it) }
+                    ?: getString(R.string.changes_operation_no_id))
+            }
+        }
+        FittedDialogs.compatBuilder(this).setTitle(R.string.changes_operation_report)
+            .setView(details).setPositiveButton(android.R.string.ok, null).show()
     }
     private fun stateText(state: LocalChangesRepository.State) = when (state) {
         LocalChangesRepository.State.LOCAL -> R.string.changes_local
@@ -179,6 +284,9 @@ class ChangesCentreActivity : AppCompatActivity() {
         row.reason == "upgrade_local_finish" || row.reason == "upgrade_committed_waiting_fid" ->
             getString(R.string.changes_auto_finish)
         row.reason == "upgrade_file_unavailable" -> getString(R.string.changes_file_waiting)
+        row.reason == "upgrade_version_conflict" -> getString(R.string.changes_review_changed)
+        row.reason == "upgrade_photo_review" || row.reason == "upgrade_creation_review" ->
+            getString(R.string.changes_reason_uncertain)
         row.reason.startsWith("upgrade_") -> getString(R.string.changes_auto_retry)
         row.reason == "field_point_conflict" -> getString(R.string.changes_field_point_conflict)
         row.reason == "field_photo_conflict" -> getString(R.string.changes_field_photo_conflict)

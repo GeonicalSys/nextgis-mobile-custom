@@ -39,6 +39,7 @@
         "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
         "marker": "public void onReceive(\n                Context context,\n                Intent intent)",
         "requires": [
+          "showRepairSummary()",
           "NgwSyncProgress.SYNC_PROGRESS.equals(intent.getAction())",
           "refreshSyncProgressRing(isSyncActive())",
           "intent.hasExtra(SyncAdapter.EXCEPTION)",
@@ -46,7 +47,7 @@
           "refreshPendingChangesBadge()"
         ],
         "forbids": [],
-        "sha256": "43d064cb96a939392222e68f0f1e2194eaeb1128d48f66722a4b4d625ed1856f"
+        "sha256": "9e1a1ec61a8a381dc596c3089eb41556abdfccf64fb07305f232a4b704ff6ea3"
       }
     }
   },

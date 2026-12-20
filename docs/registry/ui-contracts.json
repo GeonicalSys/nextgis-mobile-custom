@@ -1045,6 +1045,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
       "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
       "requires": [
+        "repairs.store(context,target)",
         "SyncWorkspaceSession session",
         "fullProjectComplete = projectComplete && fullProject",
         "ProjectSyncState.markComplete(context, target.path, now)",
@@ -1055,10 +1056,12 @@
         "diagnostics.finish(result, diagnosticProjectFailure, cancelled)",
         "failurePresentation = SyncAdapter.failurePresentation(context, failureReasons)",
         "SyncAdapter.FailurePresentation presentation = failurePresentation",
-        "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))"
+        "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
+        "!repairs.hasReview()",
+        "repairs.save(context, target.path, target.uid, outcome)"
       ],
       "forbids": [],
-      "sha256": "43ce2846f00280c7ae4790f0860a853fb961e21529a91106bdffc5f14ca03d3b"
+      "sha256": "abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -1454,6 +1457,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "public void onReceive(\n                Context context,\n                Intent intent)",
       "requires": [
+        "showRepairSummary()",
         "NgwSyncProgress.SYNC_PROGRESS.equals(intent.getAction())",
         "refreshSyncProgressRing(isSyncActive())",
         "intent.hasExtra(SyncAdapter.EXCEPTION)",
@@ -1461,7 +1465,7 @@
         "refreshPendingChangesBadge()"
       ],
       "forbids": [],
-      "sha256": "43d064cb96a939392222e68f0f1e2194eaeb1128d48f66722a4b4d625ed1856f"
+      "sha256": "9e1a1ec61a8a381dc596c3089eb41556abdfccf64fb07305f232a4b704ff6ea3"
     },
     {
       "id": "WF-SYNC-CLOCK-FORMAT",
@@ -2065,7 +2069,7 @@
         "SyncResultUtil.endSync()"
       ],
       "forbids": [],
-      "sha256": "3e9f47bc85e84e83dfbeab147b02da3bbd9e005d712e0ce4558095f2dc12f81b"
+      "sha256": "f4532457272a1bd951d10284992d4d5eceeb3d748a230eadac49092dbbdcef10"
     },
     {
       "id": "WF-SYNC-ERROR-COPY",
@@ -3798,10 +3802,13 @@
         "data.lastFullSync",
         "data.deliveryBlocked",
         "row.attachmentName",
-        "row.action"
+        "row.action",
+        "data.attempt",
+        "attempt.attachments",
+        "attempt.repaired"
       ],
       "forbids": [],
-      "sha256": "71434fa4047741b955fe1eb321e0f0734e73888e8563639133cd71c3a787a7bd"
+      "sha256": "6c22510f4590054419868de569e5aabadad28ed709087483696e347f2e908f38"
     },
     {
       "id": "WF-CHANGES-CENTRE-ACTIONS",
@@ -3849,13 +3856,15 @@
       "path": "src/main/java/com/nextgis/maplibui/util/LocalChangesRepository.java",
       "marker": "public static Page load(Context context,String uid,int limit,long offset) throws Exception",
       "requires": [
+        "FeatureSaveJournal.unqueuedCandidates(db,layer.table,changes)",
         "project(context,uid)",
         "SQLiteDatabase.OPEN_READONLY",
         "UnderlayFiles.requireChild(workspace,link.directory)",
-        "ProjectRecoveryGuard.isDeliveryBlocked(workspace)"
+        "ProjectRecoveryGuard.isDeliveryBlocked(workspace)",
+        "ProjectSyncState.lastAttempt(context,workspace.getPath(),uid)"
       ],
       "forbids": [],
-      "sha256": "84e43ff7b1686c7d7e917f0671e719ff439d52fa81d44ded56e5e38dcfe720c3"
+      "sha256": "b771f9664d83ffac5461c76cc25ce1826bfdc20fd53f254f195f2a622d03699f"
     },
     {
       "id": "WF-RECOVERED-FORM-COMPLETION",
@@ -8032,7 +8041,7 @@
       "contract_ids": [
         "UI-SETTINGS-MAP-STORAGE-MOVE"
       ],
-      "sha256": "d6f2cc813c1833487495e47d3f8a8b9c1d211fa658ef50c035c5cf1265cf6252"
+      "sha256": "b27c141b5e674089a5f932744cdb827a24b4a28f661bb22279c4a5ae51f3cacd"
     },
     {
       "repository": "root",
@@ -8126,7 +8135,7 @@
         "UI-NAVIGATION-AZIMUTH-CURRENT",
         "UI-NAVIGATION-AZIMUTH-TWO-POINTS"
       ],
-      "sha256": "2f3a7a1948c57af94f20785f5790c38780a46d325c75ff86b785b7624df6c391"
+      "sha256": "3c3ee8d99ca0c72eabdf8e5a5610957007b28b528997db7f843bedbadc0d04c7"
     },
     {
       "repository": "maplib",
@@ -8207,11 +8216,11 @@
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/service/LayerFillService.java",
-      "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved. 230 review. An Android quota denial completes the progress UI, retains the import journal and releases the reserved workspace. Network failures still use LayerFillErrorMessage. The diagnostic status and retry stage do not supply display text.",
+      "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved. 230 review. An Android quota denial completes the progress UI, retains the import journal and releases the reserved workspace. Network failures still use LayerFillErrorMessage. The diagnostic status and retry stage do not supply display text. Review 319. Import checks the saved sync policy after applying layer origin and write permissions. The error path retains the import error handler. Unqueued field work blocks automatic replacement.",
       "contract_ids": [
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "eba8010bfb58859bc18fab9b8050dd7c731ceeb25fcf0c0aab781dcc75ac4c27"
+      "sha256": "e126df98ec3ac680c9f5a5d9d1d4796ceedc135ff665c290e1bd8ad3dc95c635"
     },
     {
       "repository": "maplibui",
@@ -8288,12 +8297,12 @@
     {
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/map/NGWVectorLayer.java",
-      "purpose": "Manually reviewed typed HTTP provenance fields and positively classified PULL/PUSH/lookup/initial-import origin sites. Whole-file drift catches producer changes outside the bounded UI-method guards; it does not claim all layer behavior/native correctness reviewed. Review 2026-11-14: typed HTTP provenance retained. Immutable operation ACK/remap and recovery delivery-owner gates preserve pending data. Push-only is not full sync. Targeted receipts have separate scope, without universal NGW runtime acceptance. REL-03 review 2026-11-15: only full streamed snapshot staging/ID planning/backup/apply budgets and bounded64KiB error body changed. Existing HttpErrorDetails origin/status assignment, explicit206 early refusal, SyncResult classification and edit-policy method remain unchanged. LimitException is non-transient; IO failures preserve queue and original SQLite transaction. The bounded body may omit diagnostics beyond64KiB; no payload is logged. Prior whole-file pin d9216da0a2dc7685f1b7e98aa606eaccfcecab8decd089e0fccbdea993fc0e5b retained here; new pin scopes reviewed drift only, not universal runtime correctness. Review 2026-11-26: fresh authoritative metadata GET proves the target-bound LISA PostGIS source before omitting only server-owned history fields; compatible legacy four-field and seven-field local schemas are eligible. The proof is transient, invalidated by account/resource changes and JSON reload, preserved only with authoritative config identity, and cleared after each send pass. Generic numeric SQL NULL-to-zero conversion is unchanged. Typed HTTP origin/status/operation classification, queue/error guards and unknown503 holds remain; unknown outcomes are not automatically resubmitted. Reconciliation ignores only verified history on copies while retaining frozen receipt bytes, business attributes and geometry. Prior reviewed source pin ef02b25d528b97396a47a25c3f8178e8b5aeeada084756474bdef3f454fcd576 is retained here. This review is bounded source preservation; targeted evidence is separate and does not claim Full runtime or publication PASS. Release229 review2026-11-26: fresh metadata proves exact account/server/resource/dynamic PostGIS table and every present typed history field before omission; legacy compatible local fields only permit that GET. Existing generic numeric NULL-to-zero rules and frozen receipts remain unchanged. New reviewed creations may reserve a target/payload-bound NGW>=5 transaction; SQLite snapshot geometry is explicitly Mercator, transformed to resource CRS only in preparation with structure/type checks. Durable commit_started permits automatic GET result recovery only, never automatic repeated commit/feature POST after the external PostGIS uncertainty window. A known transaction FID is offered first and forbids rebinding to another FID; positive committed proof disables never-sent even if result lookup is unavailable. Candidate equality/absence never proves identity. Explicit GET-reviewed link rechecks current target/receipt/geometry/queue, refuses destination row/queue/files/attachment collisions and durably adds a fresh CHANGED identity before recoverable ACK/remap, preserving local fields/geometry/photos/late edits. Existing HTTP origin/status/operation reporting, Save/TEMP/NOT_SYNC and recovery/workspace guards remain; this source review is not universal runtime or publication PASS. Prior reviewed pin e31a9a3f7c044a872fcbf027945bd9749a22d38fa231200f3c0e42b2ff2f451c is retained here. Review 2026-11-26: an unbound layer remains visible and retains local editing policy and queued edits. Only remote admission changes: account traversal omits the layer, a direct sync or upload stops before account lookup, and the read-only remote destination predicate excludes it from background upload. The earlier typed HTTP and transaction proof applies to layers with assigned accounts. Prior pin 0a2eb807127774a1f9b8e24539e6e749cccd9a7fafd4db9c06f9b4a6d1f73a94 retained. Review 2026-12-12. Prior pin bc99c6e357aeea4a5e941e4b82ac3905f5fbda50822864446c8d5d3d244d9b99. FieldTrace and shadow observations do not acknowledge edits or override HTTP causes. A missing district value in a filtered feature uses the existing download error on import and parse failure on snapshot scan. HTTP 206, denied data, backup refusal, outbox and error ownership remain on the ordinary path. The optional count and ID checks can only invalidate a diagnostic comparison. Review 2026-12-13. Prior pin 51dc58c6a1be647915aec2d2a7368598addf8c6a4e4f9ba319d94d5ff99fd4b1. The optional service and district reads occur before SQLite writes. A missing proof cannot suppress a feature request. Ordinary import and data HTTP errors, including 206 and 404, keep their existing origin and handling. A stale plan or pending read-only edit takes the existing conflict path. A cancelled or failed transaction cannot report a committed comparison. The upload and attachment ACK path is unchanged. SYNC-01 pilot review 2026-12-13. Prior pin 6ee85f32a2b9bdc63e06001cd2672b153885912b805f8fde5018f851747bba6f. Only a verified read-only match can omit the object request after resource refresh. An interrupted decision reports failure. The normal HTTP 206, 403, 404, backup and SQLite errors, initial import and outbound ACK paths retain their handling. A skipped request cannot detect an independent change of data access. SYNC-03 review 2026-12-13. Prior pin 7ca82c6303eb442af5d1a6b067737aea48aac7f6aa0a79bf5708066bc436e122. Only unresolved plain creates on verified field_points are rechecked. A failed or partial read keeps the queue, independent operations advance and full pull still waits for successful upload. HTTP errors of the original write, import failures, transaction recovery and known server IDs retain their handling. No response payload is passed to the user interface. 230 review. Legacy uploads check the original target, operation and form holds before a verified remap or separate POST. Network failures preserve pending rows and existing typed error producers. An occupied assigned FID has a transactionally reserved local link. Full and tracked reads translate it, and the previous occupant retains its own row and files. A preserved delete intention is counted separately.",
+      "purpose": "Manually reviewed typed HTTP provenance fields and positively classified PULL/PUSH/lookup/initial-import origin sites. Whole-file drift catches producer changes outside the bounded UI-method guards; it does not claim all layer behavior/native correctness reviewed. Review 2026-11-14: typed HTTP provenance retained. Immutable operation ACK/remap and recovery delivery-owner gates preserve pending data. Push-only is not full sync. Targeted receipts have separate scope, without universal NGW runtime acceptance. REL-03 review 2026-11-15: only full streamed snapshot staging/ID planning/backup/apply budgets and bounded64KiB error body changed. Existing HttpErrorDetails origin/status assignment, explicit206 early refusal, SyncResult classification and edit-policy method remain unchanged. LimitException is non-transient; IO failures preserve queue and original SQLite transaction. The bounded body may omit diagnostics beyond64KiB; no payload is logged. Prior whole-file pin d9216da0a2dc7685f1b7e98aa606eaccfcecab8decd089e0fccbdea993fc0e5b retained here; new pin scopes reviewed drift only, not universal runtime correctness. Review 2026-11-26: fresh authoritative metadata GET proves the target-bound LISA PostGIS source before omitting only server-owned history fields; compatible legacy four-field and seven-field local schemas are eligible. The proof is transient, invalidated by account/resource changes and JSON reload, preserved only with authoritative config identity, and cleared after each send pass. Generic numeric SQL NULL-to-zero conversion is unchanged. Typed HTTP origin/status/operation classification, queue/error guards and unknown503 holds remain; unknown outcomes are not automatically resubmitted. Reconciliation ignores only verified history on copies while retaining frozen receipt bytes, business attributes and geometry. Prior reviewed source pin ef02b25d528b97396a47a25c3f8178e8b5aeeada084756474bdef3f454fcd576 is retained here. This review is bounded source preservation; targeted evidence is separate and does not claim Full runtime or publication PASS. Release229 review2026-11-26: fresh metadata proves exact account/server/resource/dynamic PostGIS table and every present typed history field before omission; legacy compatible local fields only permit that GET. Existing generic numeric NULL-to-zero rules and frozen receipts remain unchanged. New reviewed creations may reserve a target/payload-bound NGW>=5 transaction; SQLite snapshot geometry is explicitly Mercator, transformed to resource CRS only in preparation with structure/type checks. Durable commit_started permits automatic GET result recovery only, never automatic repeated commit/feature POST after the external PostGIS uncertainty window. A known transaction FID is offered first and forbids rebinding to another FID; positive committed proof disables never-sent even if result lookup is unavailable. Candidate equality/absence never proves identity. Explicit GET-reviewed link rechecks current target/receipt/geometry/queue, refuses destination row/queue/files/attachment collisions and durably adds a fresh CHANGED identity before recoverable ACK/remap, preserving local fields/geometry/photos/late edits. Existing HTTP origin/status/operation reporting, Save/TEMP/NOT_SYNC and recovery/workspace guards remain; this source review is not universal runtime or publication PASS. Prior reviewed pin e31a9a3f7c044a872fcbf027945bd9749a22d38fa231200f3c0e42b2ff2f451c is retained here. Review 2026-11-26: an unbound layer remains visible and retains local editing policy and queued edits. Only remote admission changes: account traversal omits the layer, a direct sync or upload stops before account lookup, and the read-only remote destination predicate excludes it from background upload. The earlier typed HTTP and transaction proof applies to layers with assigned accounts. Prior pin 0a2eb807127774a1f9b8e24539e6e749cccd9a7fafd4db9c06f9b4a6d1f73a94 retained. Review 2026-12-12. Prior pin bc99c6e357aeea4a5e941e4b82ac3905f5fbda50822864446c8d5d3d244d9b99. FieldTrace and shadow observations do not acknowledge edits or override HTTP causes. A missing district value in a filtered feature uses the existing download error on import and parse failure on snapshot scan. HTTP 206, denied data, backup refusal, outbox and error ownership remain on the ordinary path. The optional count and ID checks can only invalidate a diagnostic comparison. Review 2026-12-13. Prior pin 51dc58c6a1be647915aec2d2a7368598addf8c6a4e4f9ba319d94d5ff99fd4b1. The optional service and district reads occur before SQLite writes. A missing proof cannot suppress a feature request. Ordinary import and data HTTP errors, including 206 and 404, keep their existing origin and handling. A stale plan or pending read-only edit takes the existing conflict path. A cancelled or failed transaction cannot report a committed comparison. The upload and attachment ACK path is unchanged. SYNC-01 pilot review 2026-12-13. Prior pin 6ee85f32a2b9bdc63e06001cd2672b153885912b805f8fde5018f851747bba6f. Only a verified read-only match can omit the object request after resource refresh. An interrupted decision reports failure. The normal HTTP 206, 403, 404, backup and SQLite errors, initial import and outbound ACK paths retain their handling. A skipped request cannot detect an independent change of data access. SYNC-03 review 2026-12-13. Prior pin 7ca82c6303eb442af5d1a6b067737aea48aac7f6aa0a79bf5708066bc436e122. Only unresolved plain creates on verified field_points are rechecked. A failed or partial read keeps the queue, independent operations advance and full pull still waits for successful upload. HTTP errors of the original write, import failures, transaction recovery and known server IDs retain their handling. No response payload is passed to the user interface. 230 review. Legacy uploads check the original target, operation and form holds before a verified remap or separate POST. Network failures preserve pending rows and existing typed error producers. An occupied assigned FID has a transactionally reserved local link. Full and tracked reads translate it, and the previous occupant retains its own row and files. A preserved delete intention is counted separately. Review 319. The sync policy check precedes upload and snapshot replacement. A conflict holds unresolved objects for review. HTTP failures still use the existing provenance and per-request counters.",
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "1f53ee4c27d1ad13809a8cead68bf921041b0da7944638a5c312c354826fe760"
+      "sha256": "1e9fb6003a6517788e73d69b130aed7058589b441e4171fe21ecd6dfcd99bda1"
     },
     {
       "repository": "maplib",
@@ -8392,7 +8401,7 @@
       "contract_ids": [
         "UI-SYNC-COMPLETION-CLOCK"
       ],
-      "sha256": "8ae921a26790232aa995fd4b408167355981b05d76dd332636ca6bafba2b4949"
+      "sha256": "f60f79eca4be45d21c497bcf0994b0085597270a33b27d80ad041778323eeca6"
     },
     {
       "repository": "maplibui",
@@ -8501,20 +8510,20 @@
     {
       "repository": "maplibui",
       "path": "src/main/res/values/strings.xml",
-      "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review. 230 review. Regional fallback copy describes a deferred batch after an Android refusal or exhausted download retries. Account and project choices are unchanged. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder.",
+      "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review. 230 review. Regional fallback copy describes a deferred batch after an Android refusal or exhausted download retries. Account and project choices are unchanged. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The WebGIS switch label and repair summary use separate counts for repaired layers, confirmed operations and layers to review. Project selection messages are unchanged.",
       "contract_ids": [
         "UI-MOBILE-PROJECT-LOAD"
       ],
-      "sha256": "ce6b9c2088e785cf350d5a0107e715e9dbbfd734500c521fcf4b21ee8972b497"
+      "sha256": "79264aaf607448d097e3a3f1710524af518ec5f96e57a9b5796f8b9b93d8da53"
     },
     {
       "repository": "maplibui",
       "path": "src/main/res/values-ru/strings.xml",
-      "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review. 230 review. Russian copy distinguishes an Android service refusal from a deferred Collector repair. The project chooser still uses the connection, selected item and admission checks. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder.",
+      "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review. 230 review. Russian copy distinguishes an Android service refusal from a deferred Collector repair. The project chooser still uses the connection, selected item and admission checks. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The Russian WebGIS switch label and repair summary use the same three ordered counts as the English version. Existing project selection and import keys are unchanged.",
       "contract_ids": [
         "UI-MOBILE-PROJECT-LOAD"
       ],
-      "sha256": "ba3d1bed40c8a2bf9595c41c6df29c8a7cede42b7a74969806746e86177c47d7"
+      "sha256": "6231da59f6f3e8dc01edb2b0e3624b495a093d2e79f58212e5eee513befad19f"
     },
     {
       "repository": "root",
@@ -8668,7 +8677,7 @@
       "contract_ids": [
         "UI-CHANGES-CENTRE"
       ],
-      "sha256": "ea6812bb9dcfdb61840bad8b8899451556c783593161414b396d1ffa21d8af5c"
+      "sha256": "bf92e815a71c2e4e0cc8cf4724f8dbb2c33ffb56b0f62a1c7c11c93e4563aa17"
     },
     {
       "repository": "root",

@@ -23,6 +23,7 @@ import com.nextgis.maplibui.mapui.SyncAccountWorker
 import com.nextgis.maplibui.service.TrackerService
 import com.nextgis.maplibui.util.CollectorProjectRegistry
 import com.nextgis.maplibui.util.LayerBackupManager
+import com.nextgis.maplibui.util.LocalChangesRepository
 import com.nextgis.maplibui.util.ProjectOperationCoordinator
 import com.nextgis.maplibui.util.ProjectSyncInterruption
 import com.nextgis.maplibui.util.SchemaRebuildRetryGuard
@@ -231,18 +232,39 @@ class ProjectSettingsActivity : AppCompatActivity() {
         val project = CollectorProjectRegistry.getActiveProject(this) ?: return
         if (ProjectSyncInterruption.confirmAndRun(this) { confirmDeleteProject() }) return
         if (!canMutateProject()) return
-        val pending = collectLayerState().changedLayerCount
-        val message = if (pending > 0) {
-            getString(R.string.project_delete_confirmation_with_changes, project.name, pending)
-        } else {
-            getString(R.string.project_delete_confirmation, project.name)
+        setBusy(true)
+        executor.execute {
+            val snapshot = runCatching { LocalChangesRepository.load(applicationContext, project.projectUid, 1, 0) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                setBusy(false)
+                if (CollectorProjectRegistry.getActiveProject(this)?.projectUid != project.projectUid || !canMutateProject())
+                    return@runOnUiThread
+                val pending = collectLayerState().changedLayerCount
+                val page = snapshot.getOrNull()
+                val warning = buildString {
+                    append(if (pending > 0) getString(R.string.project_delete_confirmation_with_changes, project.name, pending)
+                        else getString(R.string.project_delete_confirmation, project.name))
+                    if (page == null) append("\n\n" + getString(R.string.changes_load_failed))
+                    else {
+                        if (page.queueCount > 0) append("\n\n" + getString(R.string.changes_remaining, page.pendingFeatures, page.pendingFiles))
+                        if (page.unqueuedFeatures > 0) append("\n" + getString(R.string.changes_outside, page.unqueuedFeatures))
+                        if (page.reviewCount > 0 || page.deliveryBlocked || page.recoveryHeld)
+                            append("\n" + getString(R.string.changes_pending))
+                    }
+                }
+                com.nextgis.maplibui.util.FittedDialogs.compatBuilder(this)
+                    .setTitle(R.string.project_delete_local_copy)
+                    .setMessage(warning)
+                    .setNeutralButton(R.string.changes_centre) { _, _ ->
+                        startActivity(Intent(this, ChangesCentreActivity::class.java)
+                            .putExtra(ChangesCentreActivity.EXTRA_PROJECT_UID, project.projectUid))
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.project_delete_confirm) { _, _ -> deleteProject(project) }
+                    .show()
+            }
         }
-        com.nextgis.maplibui.util.FittedDialogs.compatBuilder(this)
-            .setTitle(R.string.project_delete_local_copy)
-            .setMessage(message)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.project_delete_confirm) { _, _ -> deleteProject(project) }
-            .show()
     }
 
     private fun deleteProject(project: CollectorProjectRegistry.ProjectInfo) {
@@ -283,7 +305,7 @@ class ProjectSettingsActivity : AppCompatActivity() {
         val layers = ArrayList<ILayer>()
         LayerGroup.getLayersByType(app.map, Constants.LAYERTYPE_NGW_VECTOR, layers)
         for (layer in layers.filterIsInstance<NGWVectorLayer>()) {
-            if (FeatureChanges.isChanges(layer.changeTableName)
+            if ((layer.hasUnqueuedFieldWork() || FeatureChanges.isChanges(layer.changeTableName))
                 && !app.backupEditableLayerData(layer, LayerBackupManager.REASON_PROJECT_DELETE)
             ) {
                 HyperLog.w(Constants.TAG, "Project deletion blocked by layer backup gate")
@@ -300,7 +322,7 @@ class ProjectSettingsActivity : AppCompatActivity() {
         return LayerState(
             layers.size,
             layers.filterIsInstance<NGWVectorLayer>()
-                .count { FeatureChanges.isChanges(it.changeTableName) }
+                .count { it.hasUnqueuedFieldWork() || FeatureChanges.isChanges(it.changeTableName) }
         )
     }
 

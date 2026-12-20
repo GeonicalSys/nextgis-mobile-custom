@@ -39,11 +39,11 @@
       "value": {
         "repository": "maplibui",
         "path": "src/main/java/com/nextgis/maplibui/service/LayerFillService.java",
-        "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved. 230 review. An Android quota denial completes the progress UI, retains the import journal and releases the reserved workspace. Network failures still use LayerFillErrorMessage. The diagnostic status and retry stage do not supply display text.",
+        "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved. 230 review. An Android quota denial completes the progress UI, retains the import journal and releases the reserved workspace. Network failures still use LayerFillErrorMessage. The diagnostic status and retry stage do not supply display text. Review 319. Import checks the saved sync policy after applying layer origin and write permissions. The error path retains the import error handler. Unqueued field work blocks automatic replacement.",
         "contract_ids": [
           "UI-LAYER-IMPORT-ERROR-MESSAGES"
         ],
-        "sha256": "eba8010bfb58859bc18fab9b8050dd7c731ceeb25fcf0c0aab781dcc75ac4c27"
+        "sha256": "e126df98ec3ac680c9f5a5d9d1d4796ceedc135ff665c290e1bd8ad3dc95c635"
       }
     }
   },

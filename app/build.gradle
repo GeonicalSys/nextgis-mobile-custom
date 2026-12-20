@@ -39,8 +39,8 @@ sentry {
 //apply plugin: 'kotlin-android-extensions'
 //apply plugin: 'kotlin-kapt'
 
-def productionVersionCode = 230
-def productionVersionName = '3.1.2.36'
+def productionVersionCode = 231
+def productionVersionName = '3.1.2.37'
 def debugVersionCode = 218
 def debugVersionName = '3.1.2.23'
 def fieldVerificationChecks = providers.gradleProperty('fieldVerificationChecks')

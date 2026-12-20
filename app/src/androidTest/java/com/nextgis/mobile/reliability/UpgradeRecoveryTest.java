@@ -184,6 +184,26 @@ public class UpgradeRecoveryTest {
             assertEquals(0,ProjectSyncState.lastComplete(app,directory.getPath()));
             return done;
         }
+        /** Simulate a review with independent knowledge of our synthetic server's IDs.
+         * The app itself cannot infer ownership from the submitted values. */
+        void reviewCreates(int count, boolean recorded) throws Exception {
+            java.util.List<UploadOperationJournal.Entry> entries;
+            try (SQLiteDatabase db=open()) {
+                entries = new java.util.ArrayList<>(UploadOperationJournal.entries(db,LAYER));
+            }
+            int checked = 0;
+            for (UploadOperationJournal.Entry entry : entries) {
+                if (!"create".equals(entry.operation) || !entry.needsReconciliation()) continue;
+                int fid = Math.toIntExact(42 + entry.featureId - START);
+                assertEquals(recorded, server.remoteFeatures.containsKey(fid));
+                boolean done = LocalChangesRepository.withLayer(app,info.getProjectUid(),LAYER,vector ->
+                        recorded ? vector.reconcileCreatedFeature(entry.id,fid)
+                                : vector.authorizeCreationRetry(entry.id));
+                assertTrue(done);
+                checked++;
+            }
+            assertEquals(count, checked);
+        }
         void pull() throws Exception {
             MapDrawable map = new MapDrawable(Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888),app,
                     new File(directory,info.getMapName()+Constants.MAP_EXT),app.getLayerFactory(),false);
@@ -256,16 +276,21 @@ public class UpgradeRecoveryTest {
                     db.execSQL("UPDATE "+LAYER+" SET name='saved-later' WHERE _id=?",new Object[]{START});
                 }
                 server.dropCreationResponse=false;
+                assertFalse(p.send());
+                assertEquals(1,server.featureWrites.get());
+                assertEquals(0,server.associations);
+                p.reviewCreates(1,true);
                 for(int round=0;round<4 && !p.send();round++) { /* Each new version has its own ACK boundary. */ }
                 assertTrue(p.send());
-                assertEquals(2,server.featureWrites.get());
-                assertEquals(first,server.remoteFeatures.get(42));
-                JSONObject later = new JSONObject(server.remoteFeatures.get(43));
+                assertEquals(1,server.featureWrites.get());
+                assertEquals(1,server.remoteFeatures.size());
+                JSONObject later = new JSONObject(server.remoteFeatures.get(42));
                 assertEquals("saved-later",later.getJSONObject("fields").getString("name"));
                 assertTrue(NgwFeatureData.sameSubmittedData(expectedShape,later));
-                assertArrayEquals(p.originals.get(0),server.photos.get(43));
+                assertEquals(1,server.associations);
+                assertArrayEquals(p.originals.get(0),server.photos.get(42));
                 try (SQLiteDatabase db=p.open();Cursor row=db.rawQuery(
-                        "SELECT "+Constants.FIELD_GEOM+",name FROM "+LAYER+" WHERE _id=43",null)) {
+                        "SELECT "+Constants.FIELD_GEOM+",name FROM "+LAYER+" WHERE _id=42",null)) {
                     assertTrue(row.moveToFirst()); assertArrayEquals(original,row.getBlob(0));
                     assertEquals("saved-later",row.getString(1));
                     assertEquals(0,FeatureChanges.getChangeCount(db,QUEUE));
@@ -387,12 +412,26 @@ public class UpgradeRecoveryTest {
             }
             LocalChangesRepository.Page page=LocalChangesRepository.load(p.app,p.info.getProjectUid(),50,0);
             assertEquals(18,page.queueCount);
+            assertEquals(9,page.pendingFeatures);
+            assertEquals(9,page.pendingFiles);
+            assertEquals(0,page.unqueuedFeatures);
+            LocalChangesRepository.Page last=LocalChangesRepository.load(p.app,p.info.getProjectUid(),1,17);
+            assertEquals(9,last.pendingFeatures);
+            assertEquals(9,last.pendingFiles);
+            int review = 0;
             for (LocalChangesRepository.Row row:page.rows)
-                assertNotEquals(LocalChangesRepository.Action.REVIEW,row.action);
+                if (row.action == LocalChangesRepository.Action.REVIEW) review++;
+            assertEquals(9,review);
             server.status=200;
             Thread.sleep(10100); // allow the real persisted retry interval to expire
+            assertFalse(p.send());
+            assertEquals(0,server.featureWrites.get());
+            p.reviewCreates(9,false);
             assertTrue(p.send());
             p.checkNine();
+            LocalChangesRepository.Page drained=LocalChangesRepository.load(p.app,p.info.getProjectUid(),1,0);
+            assertEquals(0,drained.pendingFeatures);
+            assertEquals(0,drained.pendingFiles);
         }
     }
 
@@ -405,6 +444,10 @@ public class UpgradeRecoveryTest {
             assertEquals(0,server.associations);
             server.dropCreationResponse=false;
             server.losePhotoAck=true;
+            assertFalse(p.send());
+            assertEquals(0,server.associations);
+            assertEquals(9,server.featureWrites.get());
+            p.reviewCreates(9,true);
             assertFalse(p.send());
             assertEquals(9,server.associations);
             server.losePhotoAck=false;
@@ -471,16 +514,18 @@ public class UpgradeRecoveryTest {
             try (SQLiteDatabase db=p.open()) {
                 db.execSQL("INSERT INTO "+LAYER+"(_id,name) VALUES(89,'unrelated')");
             }
-            assertTrue(p.send());
-            assertEquals(4,server.remoteFeatures.size());
-            assertEquals(1,server.featureWrites.get());
-            assertArrayEquals(p.originals.get(0),server.photos.get(83));
-            assertArrayEquals(p.originals.get(1),server.photos.get(42));
+            assertFalse(p.send());
+            assertEquals(3,server.remoteFeatures.size());
+            assertEquals(0,server.featureWrites.get());
+            assertArrayEquals(p.originals.get(0),Files.readAllBytes(new File(p.layer,START+"/"+PHOTO).toPath()));
+            assertArrayEquals(p.originals.get(1),Files.readAllBytes(new File(p.layer,(START+1)+"/"+(PHOTO+1)).toPath()));
+            assertTrue(server.photos.isEmpty());
             assertFalse(server.photos.containsKey(77));assertFalse(server.photos.containsKey(89));
             try (SQLiteDatabase db=p.open(); Cursor c=db.rawQuery("SELECT name FROM "+LAYER+" WHERE _id=89",null)) {
                 assertTrue(c.moveToFirst()); assertEquals("unrelated",c.getString(0));
             }
-            assertTrue(p.send()); assertEquals(2,server.associations);
+            assertFalse(p.send()); assertEquals(0,server.associations);
+            try (SQLiteDatabase db=p.open()) { assertEquals(4,FeatureChanges.getChangeCount(db,QUEUE)); }
         }
     }
 
@@ -494,15 +539,17 @@ public class UpgradeRecoveryTest {
             String office=version((int)START,0).put("geom","POINT (101 102)").toString();
             String changed=version(21,3).toString();
             server.remoteFeatures.put((int)START,office); server.remoteFeatures.put(21,changed);
-            assertTrue(p.send());
+            assertFalse(p.send());
             assertEquals(office,server.remoteFeatures.get((int)START));assertEquals(changed,server.remoteFeatures.get(21));
-            assertEquals(3,server.remoteFeatures.size());
-            assertArrayEquals(p.originals.get(0),server.photos.get(42));
+            assertEquals(2,server.remoteFeatures.size());
+            assertArrayEquals(p.originals.get(0),Files.readAllBytes(new File(p.layer,START+"/"+PHOTO).toPath()));
             assertFalse(server.photos.containsKey((int)START));
             try (SQLiteDatabase db=p.open()) {
                 assertEquals(1,UploadOperationJournal.count(db,LAYER,UploadOperationJournal.PRESERVED));
+                assertEquals(2,FeatureChanges.getChangeCount(db,QUEUE));
             }
-            assertTrue(p.send());assertEquals(1,server.featureWrites.get());
+            assertFalse(p.send());assertEquals(0,server.featureWrites.get());
+            assertEquals(0,server.associations);
         }
     }
 
@@ -512,33 +559,36 @@ public class UpgradeRecoveryTest {
             JSONObject old=new JSONObject(p.metadata.toString());
             old.getJSONObject("feature_layer").getJSONArray("fields").remove(1);
             server.resourceMetadata=old.toString();
-            assertFalse(p.send());assertEquals(1,server.featureWrites.get());
-            assertArrayEquals(p.originals.get(0),server.photos.get(42));
-            assertFalse(p.send());assertEquals(1,server.featureWrites.get());
-            try (SQLiteDatabase db=p.open()) { assertEquals(1,FeatureChanges.getChangeCount(db,QUEUE)); }
+            assertFalse(p.send());assertEquals(0,server.featureWrites.get());
+            assertEquals(0,server.associations);
+            assertFalse(p.send());assertEquals(0,server.featureWrites.get());
+            try (SQLiteDatabase db=p.open()) { assertEquals(2,FeatureChanges.getChangeCount(db,QUEUE)); }
             server.resourceMetadata=p.metadata.toString();
+            p.reviewCreates(1,false);
             for (int n=0;n<3 && !p.send();n++) { /* a dependent file can require its own pass */ }
             assertTrue(p.send());
-            assertEquals("",new JSONObject(server.remoteFeatures.get(43)).getJSONObject("fields").getString("code"));
-            assertArrayEquals(p.originals.get(0),server.photos.get(43));
-            assertEquals(2,server.featureWrites.get());
+            assertEquals("",new JSONObject(server.remoteFeatures.get(42)).getJSONObject("fields").getString("code"));
+            assertArrayEquals(p.originals.get(0),server.photos.get(42));
+            assertEquals(1,server.featureWrites.get());
         }
     }
 
-    @Test public void partialListAndLargeResourceUseCopiesNeverAnUnverifiedId() throws Exception {
+    @Test public void partialListAndLargeResourceNeverCreateCopiesOrUseAnUnverifiedId() throws Exception {
         try (Endpoint server=new Endpoint(); Project p=new Project(server)) {
             p.seed(2,false,true);
             server.partial=true;
             server.remoteFeatures.put(81,version(81,0).toString());
-            assertTrue(p.send());assertEquals(3,server.remoteFeatures.size());
-            assertEquals(2,server.featureWrites.get());
-            server.partial=false;assertTrue(p.send());assertEquals(2,server.featureWrites.get());
+            assertFalse(p.send());assertEquals(1,server.remoteFeatures.size());
+            assertEquals(0,server.featureWrites.get());
+            server.partial=false;assertFalse(p.send());assertEquals(0,server.featureWrites.get());
+            try (SQLiteDatabase db=p.open()) { assertEquals(2,FeatureChanges.getChangeCount(db,QUEUE)); }
         }
         try (Endpoint server=new Endpoint(); Project p=new Project(server)) {
             p.seed(1,false,false);
             for (int i=0;i<5001;i++) server.remoteFeatures.put(200+i,"{\"id\":"+(200+i)+"}");
-            assertTrue(p.send());assertEquals(5002,server.remoteFeatures.size());
-            assertTrue(p.send());assertEquals(1,server.featureWrites.get());
+            assertFalse(p.send());assertEquals(5001,server.remoteFeatures.size());
+            assertFalse(p.send());assertEquals(0,server.featureWrites.get());
+            try (SQLiteDatabase db=p.open()) { assertEquals(1,FeatureChanges.getChangeCount(db,QUEUE)); }
         }
     }
 

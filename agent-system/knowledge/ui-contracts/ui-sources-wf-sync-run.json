@@ -39,6 +39,7 @@
         "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
         "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
         "requires": [
+          "repairs.store(context,target)",
           "SyncWorkspaceSession session",
           "fullProjectComplete = projectComplete && fullProject",
           "ProjectSyncState.markComplete(context, target.path, now)",
@@ -49,11 +50,17 @@
           "diagnostics.finish(result, diagnosticProjectFailure, cancelled)",
           "failurePresentation = SyncAdapter.failurePresentation(context, failureReasons)",
           "SyncAdapter.FailurePresentation presentation = failurePresentation",
-          "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))"
+          "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
+          "!repairs.hasReview()",
+          "repairs.save(context, target.path, target.uid, outcome)"
         ],
         "forbids": [],
-        "sha256": "43ce2846f00280c7ae4790f0860a853fb961e21529a91106bdffc5f14ca03d3b"
+        "sha256": "abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17"
       }
+    },
+    "review-sync04-ux04-20261220": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "The project clock still follows account coverage, queue checks, cancellation and child drain. An outstanding review now also blocks completion. A separate per-project attempt summary follows the clock decision and preserves the failure presentation."
     }
   },
   "relations": [],

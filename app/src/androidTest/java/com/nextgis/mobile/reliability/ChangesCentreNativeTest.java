@@ -134,6 +134,14 @@ public class ChangesCentreNativeTest {
                     .putExtra(ChangesCentreActivity.EXTRA_PROJECT_UID,uid))) {
                 ready(scenario);scenario.onActivity(activity->{
                     assertTrue(hasText(activity.findViewById(R.id.changes_rows),"field-line"));
+                    assertNotNull(button(activity.findViewById(R.id.changes_rows),activity.getString(R.string.changes_show_map)));
+                    Button report = button(activity.findViewById(R.id.changes_rows),activity.getString(R.string.changes_operation_report));
+                    assertNotNull(report);
+                    assertTrue(report.performClick());
+                });
+                await(()->clickDialog(app.getString(android.R.string.ok)));
+                assertTrue(endpoint.mutations.isEmpty());
+                scenario.onActivity(activity->{
                     assertTrue(activity.findViewById(R.id.changes_send).performClick());
                 });
                 f.awaitSent(f.layer);await(()->LocalChangesRepository.load(app,uid,50,0).confirmedCount>before.confirmedCount);

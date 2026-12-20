@@ -23,6 +23,14 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-231": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 4dfcadee9247ba745a157f2beea6dce9c8d69d5063d357b2ffe66a61c6109a18. Two Russian labels were added for map and photo navigation. Existing warning and retry text is preserved."
+    },
+    "review-20261220-counts": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin ddd019e11d7e84ef4c2198acb678b5b74450f5470248c24be4dacd8800aad6a1. Russian copy identifies pending features, attachments, unqueued work and a local diagnostic preview. Missing operation IDs give no delivery assurance."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "non_method_evidence"
@@ -43,7 +51,7 @@
         "contract_ids": [
           "UI-CHANGES-CENTRE"
         ],
-        "sha256": "ea6812bb9dcfdb61840bad8b8899451556c783593161414b396d1ffa21d8af5c"
+        "sha256": "bf92e815a71c2e4e0cc8cf4724f8dbb2c33ffb56b0f62a1c7c11c93e4563aa17"
       }
     },
     "review-20261126-release229": {
@@ -56,6 +64,10 @@
         "full": "NOT_RUN",
         "publication": "pending"
       }
+    },
+    "review-sync04-ux04-20261220": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "The Russian attempt copy distinguishes upload, cancellation, partial, layer and full results. Attachment confirmations and layer repairs are separate. No claim of complete delivery follows solely from an empty ready queue."
     }
   },
   "relations": [],

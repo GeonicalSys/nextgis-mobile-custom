@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_show_map">Показать на карте</string>
+    <string name="changes_show_photo">Открыть фото</string>
+    <string name="changes_remaining">В очереди объектов %1$d, вложений %2$d.</string>
+    <string name="changes_outside">Объектов вне очереди для сверки %1$d.</string>
+    <string name="changes_attention">Нужно внимание</string>
+    <string name="changes_unclassified">Правка вне очереди</string>
+    <string name="changes_operation_report">Диагностика операции</string>
+    <string name="changes_operation_id">Код операции %1$s</string>
+    <string name="changes_operation_no_id">Код операции отсутствует. По этой записи нельзя подтвердить отправку.</string>
+    <string name="changes_attempt_complete">%1$s · Полная синхронизация завершена</string>
+    <string name="changes_attempt_partial">%1$s · Синхронизация не завершена</string>
+    <string name="changes_attempt_cancelled">%1$s · Синхронизация отменена</string>
+    <string name="changes_attempt_layer">%1$s · Завершён обмен одного слоя</string>
+    <string name="changes_attempt_uploaded">%1$s · Отправка правок завершена</string>
+    <string name="changes_attempt_counts">Подтверждено за эту попытку\nСоздано объектов %1$d, изменено %2$d, удалено %3$d. Передано вложений %4$d.</string>
+    <string name="changes_attempt_layers">Восстановлены настройки слоёв %1$d. Нужна проверка слоёв %2$d.</string>
     <string name="changes_auto_retry">Правка сохранена. Приложение проверит прошлую отправку и при необходимости отправит полевую копию автоматически.</string>
     <string name="changes_auto_finish">Сервер принял запись. Приложение завершит привязку на устройстве без повторного создания.</string>
     <string name="changes_schema_unavailable">Не удалось проверить исходный слой. Данные сохранены. Проверка повторится автоматически.</string>

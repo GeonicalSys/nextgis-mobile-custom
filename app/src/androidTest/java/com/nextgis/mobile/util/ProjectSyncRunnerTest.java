@@ -111,7 +111,11 @@ public class ProjectSyncRunnerTest {
             layer.setName(name);layer.setAccountName(ACCOUNT.name);map.addLayer(layer);layer.beginBulkImport();
             layer.create(GeoConstants.GTPoint,Collections.singletonList(new Field(GeoConstants.FTString,"name","Name")));
             ContentValues row=new ContentValues();row.put(Constants.FIELD_GEOM,new GeoPoint(1,2).toBlob());row.put("name",name);
-            assertTrue(layer.insertAddChanges(row)>=0);layer.endBulkImport();assertTrue(layer.save());assertTrue(map.save());return layer;
+            // A downloaded row has a server ID and no outbox entry. insertAddChanges
+            // would create a genuine unsent field edit even on a disabled layer.
+            row.put("_id", 42);
+            assertEquals(42, map.getDatabase(false).insertOrThrow(LAYER, null, row));
+            layer.endBulkImport();assertTrue(layer.save());assertTrue(map.save());return layer;
         }
         void run(Bundle extras,ProjectSyncRunner.Pass pass,SyncResult result) {
             ProjectSyncRunner.run(app,Collections.singletonList(ACCOUNT),extras,app.getAuthority(),null,result,pass);
@@ -176,6 +180,23 @@ public class ProjectSyncRunnerTest {
             SyncResult result = new SyncResult();
             f.run(new Bundle(), (account,e,u,p,r) -> { }, result);
             assertTrue("Success must include delivery of ready local changes", result.hasError());
+            assertEquals(1234, com.nextgis.maplib.util.ProjectSyncState.lastComplete(f.app, path));
+            assertEquals(1, SyncRecoveryJournal.load(f.app).length());
+        }
+    }
+    @Test public void disabledLayerWithUnqueuedLocalRowPreventsFullSuccess() throws Exception {
+        try (Fixture f = new Fixture()) {
+            f.prefs.edit().putBoolean(AppSettingsConstants.KEY_PREF_SYNC_ALL_PROJECTS, false).commit();
+            f.a.setSyncType(Constants.SYNC_NONE);
+            ContentValues row = new ContentValues();
+            row.put("_id", Constants.MIN_LOCAL_FEATURE_ID);
+            row.put(Constants.FIELD_GEOM, new GeoPoint(3, 4).toBlob());
+            f.active.getDatabase(false).insertOrThrow(LAYER, null, row);
+            String path = f.active.getPath().getCanonicalPath();
+            assertTrue(com.nextgis.maplib.util.ProjectSyncState.markComplete(f.app, path, 1234));
+            SyncResult result = new SyncResult();
+            f.run(new Bundle(), (account, e, u, p, r) -> { }, result);
+            assertTrue(result.hasError());
             assertEquals(1234, com.nextgis.maplib.util.ProjectSyncState.lastComplete(f.app, path));
             assertEquals(1, SyncRecoveryJournal.load(f.app).length());
         }

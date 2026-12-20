@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="changes_show_map">Show on map</string>
+    <string name="changes_show_photo">View photo</string>
+    <string name="changes_remaining">Queued features %1$d, attachments %2$d.</string>
+    <string name="changes_outside">Features outside the queue to review %1$d.</string>
+    <string name="changes_attention">Needs attention</string>
+    <string name="changes_unclassified">Edit outside the queue</string>
+    <string name="changes_operation_report">Operation diagnostics</string>
+    <string name="changes_operation_id">Operation ID %1$s</string>
+    <string name="changes_operation_no_id">No operation ID. This record cannot confirm delivery.</string>
+    <string name="changes_attempt_complete">%1$s · Full sync complete</string>
+    <string name="changes_attempt_partial">%1$s · Sync incomplete</string>
+    <string name="changes_attempt_cancelled">%1$s · Sync cancelled</string>
+    <string name="changes_attempt_layer">%1$s · Single layer synced</string>
+    <string name="changes_attempt_uploaded">%1$s · Upload complete</string>
+    <string name="changes_attempt_counts">Confirmed during this attempt\nFeatures created %1$d, updated %2$d, deleted %3$d. Attachments sent %4$d.</string>
+    <string name="changes_attempt_layers">Layer settings restored %1$d. Layers to review %2$d.</string>
     <string name="changes_auto_retry">Your change is saved. The app will check the previous submission and send a field copy automatically if needed.</string>
     <string name="changes_auto_finish">The server accepted this record. The app will finish linking it locally without creating it again.</string>
     <string name="changes_schema_unavailable">The original layer could not be verified. Your data is saved. The app will check again automatically.</string>

@@ -23,6 +23,14 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-231": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 17c33dcefba198de1b1cf4ef5261046993b438ba65398b6d7746b3437af8d637. The project and queue identity are checked again before opening a position or local photo. No send action was added to rendering."
+    },
+    "review-20261220-counts": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 2b238433504210c6ec1776b73097dfcb37810c2d955472662f5ee3b162603690. The local preview accepts only a canonical operation UUID and a numeric HTTP status. No raw payload, credentials, location or form content is included. Existing review actions still require their lease."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "sources"
@@ -43,10 +51,13 @@
           "data.lastFullSync",
           "data.deliveryBlocked",
           "row.attachmentName",
-          "row.action"
+          "row.action",
+          "data.attempt",
+          "attempt.attachments",
+          "attempt.repaired"
         ],
         "forbids": [],
-        "sha256": "71434fa4047741b955fe1eb321e0f0734e73888e8563639133cd71c3a787a7bd"
+        "sha256": "6c22510f4590054419868de569e5aabadad28ed709087483696e347f2e908f38"
       }
     },
     "review-20261126-release229": {
@@ -59,6 +70,10 @@
         "full": "NOT_RUN",
         "publication": "pending"
       }
+    },
+    "review-sync04-ux04-20261220": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "The latest attempt is localized separately from the full clock and history. Upload-only, single-layer, incomplete and cancelled runs never claim a full exchange. Existing item actions and project holds remain visible."
     }
   },
   "relations": [],

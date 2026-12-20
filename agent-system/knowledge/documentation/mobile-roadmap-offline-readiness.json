@@ -22,14 +22,14 @@
     "merge": "unknown",
     "runtime_verification": "UNKNOWN",
     "release": "unknown",
-    "retention": "Keep the selected project and coverage conditions with the original proposal."
+    "retention": "Preserve the postponed proposal separately from current release acceptance."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
         "goal": "The proposed project-readiness screen still needs the agreed field workflow.",
-        "implementation": "Inspect local forms, data, coverage, free space, permissions, GPS and pending work. Offer a concrete action for each blocking condition.",
+        "implementation": "Postponed by owner on 20 December 2026. Basemaps and coverage are excluded.",
         "source_verification": "The readiness oracle must demonstrate that a missing component blocks a ready result.",
         "merge": "The consolidated readiness screen needs its own delivery evidence.",
         "runtime_verification": "Validate the complete agreed airplane-mode scenario including search, form and photo.",
@@ -45,11 +45,7 @@
       "value": [
         "## UX-01 Проверка готовности к выезду",
         "",
-        "Приоритет P1. Состояние: Предложена.",
-        "",
-        "Один экран отвечает, готов ли выбранный проект к работе без сети: данные и формы на месте, подложка покрывает нужную территорию, есть место на диске, права и GPS доступны, незавершённые операции видны. Показывать конкретную причину и действие «скачать / повторить / открыть настройки».",
-        "",
-        "Приёмка: после подготовки и включения авиарежима выполняется согласованный сценарий просмотра, поиска, формы и фото. Отсутствующая часть не помечается «готово». Проверка не требует от полевого сотрудника знания серверных терминов.",
+        "Отложено решением владельца от 20 декабря 2026 года. Не входит в план следующего выпуска. При возвращении к задаче исключить подложки, их покрытие и доступность источников из проверки.",
         ""
       ]
     },

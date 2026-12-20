@@ -566,6 +566,35 @@ public class LocalChangesUploadTest {
         assertEquals(count*2, f.pending(f.layer));
     }
 
+    private static void reviewPoints(Endpoint endpoint, Fixture f, int count, boolean recorded, int skip) throws Exception {
+        int checked = 0;
+        for (UploadOperationJournal.Entry receipt : UploadOperationJournal.entries(
+                DatabaseContext.getDatabaseForLayer(f.layer,false),f.layerBasename)) {
+            if (!"create".equals(receipt.operation) || !receipt.needsReconciliation()) continue;
+            int index = Math.toIntExact(receipt.featureId - 10000001);
+            if (index == skip) continue;
+            // The fixture observed the actual POST, independently of the Android client.
+            int id = 42 + index;
+            assertEquals(recorded, endpoint.remoteFeatures.containsKey(id));
+            assertTrue(recorded ? f.layer.reconcileCreatedFeature(receipt.id,id)
+                    : f.layer.authorizeCreationRetry(receipt.id));
+            checked++;
+        }
+        assertEquals(count,checked);
+    }
+
+    private static void reviewOldPhotos(Endpoint endpoint, Fixture f, int count) {
+        int checked = 0;
+        for (UploadOperationJournal.Entry receipt : UploadOperationJournal.entries(
+                DatabaseContext.getDatabaseForLayer(f.layer,false),f.layerBasename)) {
+            if (!"attachment_create".equals(receipt.operation) || !receipt.needsReconciliation()) continue;
+            assertFalse(endpoint.photos.containsKey((int)receipt.featureId));
+            assertTrue(f.layer.authorizeUploadRetry(receipt.id));
+            checked++;
+        }
+        assertEquals(count,checked);
+    }
+
     private static void assertPairs(Endpoint endpoint, Fixture f, int count) throws Exception {
         assertEquals(0, f.pending(f.layer));
         assertEquals(count, endpoint.remoteFeatures.size());
@@ -614,10 +643,15 @@ public class LocalChangesUploadTest {
                 f.reopenSavedLayer();
                 endpoint.pointServer();
                 endpoint.status = 200;
-                assertTrue(f.send());
-                assertPairs(endpoint,f,9);
+                assertFalse(f.send());
+                assertEquals(0,endpoint.featureWrites.get());
                 assertEquals(frozen,UploadOperationJournal.find(DatabaseContext.getDatabaseForLayer(f.layer,false),
                         f.layerBasename,identity).payload);
+                reviewPoints(endpoint,f,9,false,-1);
+                assertTrue(f.send());
+                assertPairs(endpoint,f,9);
+                assertEquals(UploadOperationJournal.CONFIRMED, UploadOperationJournal.find(
+                        DatabaseContext.getDatabaseForLayer(f.layer,false), f.layerBasename,identity).state);
             }
         }
     }
@@ -628,6 +662,9 @@ public class LocalChangesUploadTest {
             try (Fixture f = new Fixture(endpoint,true,true)) {
                 seedPoints(f,9,true);
                 f.reopenSavedLayer();
+                assertFalse(f.send());
+                assertEquals(0,endpoint.featureWrites.get());
+                reviewPoints(endpoint,f,9,false,-1);
                 endpoint.dropCreationResponse = true;
                 assertFalse(f.send());
                 assertEquals(9,endpoint.featureWrites.get());
@@ -635,6 +672,11 @@ public class LocalChangesUploadTest {
                 assertEquals(18,f.pending(f.layer));
                 endpoint.dropCreationResponse = false;
                 f.reopenSavedLayer();
+                assertFalse(f.send());
+                assertEquals(0,endpoint.associations);
+                reviewPoints(endpoint,f,9,true,-1);
+                assertFalse(f.send());
+                reviewOldPhotos(endpoint,f,9);
                 assertTrue(f.send());
                 assertPairs(endpoint,f,9);
                 assertEquals(9,endpoint.plainFeaturePosts.get());
@@ -666,6 +708,10 @@ public class LocalChangesUploadTest {
                 existing.put(Constants.FIELD_GEOM,new GeoPoint(80,90).toBlob());
                 db.insertOrThrow(f.layerBasename,null,existing);
                 assertFalse(f.send());
+                assertEquals(0,endpoint.associations);
+                assertEquals(18,f.pending(f.layer));
+                reviewPoints(endpoint,f,8,true,0);
+                assertFalse(f.send());
                 assertEquals(2, f.pending(f.layer));
                 assertEquals(8,endpoint.associations);
                 assertArrayEquals(testJpeg(0),Files.readAllBytes(new File(f.layer.getPath(),"10000001/10000050").toPath()));
@@ -673,7 +719,7 @@ public class LocalChangesUploadTest {
                     assertTrue(queue.moveToFirst());
                     UploadOperationJournal.Entry pending = UploadOperationJournal.queued(db, f.layerBasename,
                             f.layer.getChangeTableName(),queue.getLong(queue.getColumnIndexOrThrow("_id")));
-                    assertEquals("field_point_conflict",pending.reason);
+                    assertEquals("upgrade_creation_review",pending.reason);
                     assertEquals(10000001,pending.featureId);
                 }
                 assertFalse(f.send());
@@ -689,7 +735,7 @@ public class LocalChangesUploadTest {
         }
     }
 
-    // Automatic recovery chooses the larger matching ID for the outstanding photo.
+    // Matching values never authorize choosing either ID for the outstanding photo.
     // Neither server record may be changed, merged or discarded on the full pull.
     @Test public void fieldPointsSameValuesDifferentServerIdsBothHistoriesSurvive() throws Exception {
         try (Endpoint endpoint = new Endpoint()) {
@@ -705,14 +751,19 @@ public class LocalChangesUploadTest {
                 second.getJSONObject("fields").put("created_by","history-B");
                 endpoint.remoteFeatures.put(42, first.toString());
                 endpoint.remoteFeatures.put(99, second.toString());
-                assertTrue(f.send());
+                assertFalse(f.send());
                 assertEquals(2,endpoint.remoteFeatures.size());
+                assertFalse(f.send());
+                assertEquals(2,f.pending(f.layer));
+                assertEquals(0,endpoint.associations);
+                assertArrayEquals(testJpeg(0), Files.readAllBytes(new File(f.layer.getPath(),"10000001/10000050").toPath()));
+                assertTrue(f.layer.reconcileCreatedFeature(f.creationReceipt().id,42));
                 assertTrue(f.send());
                 assertEquals(0,f.pending(f.layer));
                 assertEquals(1,endpoint.featureWrites.get());
                 assertEquals(1,endpoint.associations);
-                assertFalse(endpoint.photos.containsKey(42));
-                assertArrayEquals(testJpeg(0),endpoint.photos.get(99));
+                assertFalse(endpoint.photos.containsKey(99));
+                assertArrayEquals(testJpeg(0),endpoint.photos.get(42));
                 assertEquals(first.toString(),endpoint.remoteFeatures.get(42));
                 assertEquals(second.toString(),endpoint.remoteFeatures.get(99));
                 try (SyncWorkspaceSession session = new SyncWorkspaceSession(f.map);
@@ -737,6 +788,11 @@ public class LocalChangesUploadTest {
             try (Fixture f = new Fixture(endpoint,true,true)) {
                 seedPoints(f,1,true);
                 f.reopenSavedLayer();
+                assertFalse(f.send());
+                assertEquals(0,endpoint.featureWrites.get());
+                reviewPoints(endpoint,f,1,false,-1);
+                assertFalse(f.send());
+                reviewOldPhotos(endpoint,f,1);
                 endpoint.cutFile = true;
                 assertFalse(f.send());
                 assertEquals(1,endpoint.featureWrites.get());
@@ -925,6 +981,69 @@ public class LocalChangesUploadTest {
         double[] xy=transactionLineCoordinates(bytes);
         assertEquals(1d,xy[0],0d);assertEquals(2d,xy[1],0d);assertEquals(3d,xy[2],0d);assertEquals(4d,xy[3],0d);
     }
+    @Test public void firstCreationUsesTransactionAndRecoversLostReplyAfterReopen() throws Exception {
+        for (boolean postgis : new boolean[]{true,false}) {
+            try (Endpoint endpoint = new Endpoint(); Fixture f = new Fixture(endpoint)) {
+                String cls = postgis ? "postgis_layer" : "vector_layer";
+                endpoint.txMode = true;
+                endpoint.resourceMetadata = new JSONObject()
+                        .put("resource",new JSONObject().put("id",1329).put("cls",cls))
+                        .put(cls,new JSONObject().put("srs",new JSONObject().put("id",3857)))
+                        .put("feature_layer",new JSONObject().put("fields",new JSONArray()
+                                .put(new JSONObject().put("keyname","name").put("datatype","STRING")))).toString();
+                f.layer.fromJSON(f.layer.toJSON().put("ngw_version_major",5).put("ngw_version_minor",7)
+                        .put(GeoConstants.GEOJSON_CRS,GeoConstants.CRS_WEB_MERCATOR)
+                        .put("ngw_layer_type",postgis ? Connection.NGWResourceTypePostgisLayer
+                                : Connection.NGWResourceTypeVectorLayer));
+                f.savedLine(f.layer,false);
+                endpoint.dropTransactionCommitResponse = true;
+                endpoint.unavailableTransactionResults.set(1);
+                assertFalse(f.send());
+                assertEquals(1, f.pending(f.layer));
+                assertEquals(1, endpoint.transactionCommits.get());
+                assertEquals(1, endpoint.featureWrites.get());
+                f.reopenSavedLayer();
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertEquals(0, f.pending(f.layer));
+                assertEquals(1, endpoint.transactionAllocations.get());
+                assertEquals(1, endpoint.transactionStages.get());
+                assertEquals(1, endpoint.transactionCommits.get());
+                assertEquals(2, endpoint.transactionResultReads.get());
+                assertEquals(0, endpoint.plainFeaturePosts.get());
+                assertEquals(1, endpoint.remoteFeatures.size());
+                assertEquals("field-line",new JSONObject(endpoint.remoteFeatures.get(42))
+                        .getJSONObject("fields").getString("name"));
+                assertNotNull(f.layer.getFeature(42));
+                // After the line is acknowledged, lose the photo association reply too.
+                endpoint.points = endpoint.serveFeatures = true; // enable the fixture attachment routes
+                endpoint.losePhotoAck = true;
+                File dir = new File(f.layer.getPath(),"42");
+                assertTrue(dir.isDirectory() || dir.mkdirs());
+                byte[] bytes = testJpeg(3);
+                Files.write(new File(dir,"10000050").toPath(),bytes);
+                AttachItem photo = new AttachItem("10000050","line.jpg","image/jpeg","field",bytes.length);
+                Files.write(new File(dir,"meta.json").toPath(),
+                        new JSONArray().put(photo.toJSON()).toString().getBytes(StandardCharsets.UTF_8));
+                f.layer.addChange(42,10000050,Constants.CHANGE_OPERATION_NEW);
+                assertFalse(f.send());
+                assertEquals(1,endpoint.associations);
+                f.reopenSavedLayer();
+                endpoint.losePhotoAck = false;
+                endpoint.photos.put(42,testJpeg(4));
+                assertFalse(f.send());
+                assertEquals(1,f.pending(f.layer));
+                assertArrayEquals(bytes,Files.readAllBytes(new File(dir,"10000050").toPath()));
+                endpoint.photos.put(42,bytes);
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertEquals(1,endpoint.associations);
+                assertEquals(0,f.pending(f.layer));
+                assertArrayEquals(bytes,Files.readAllBytes(new File(dir,"142").toPath()));
+            }
+        }
+    }
+
     @Test public void reviewed226TransactionRecoversLostCommitAndFirstResultAfterLayerReloadWithGetOnly() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.txMode=true;endpoint.resourceMetadata=lisaResourceMetadata().toString();
