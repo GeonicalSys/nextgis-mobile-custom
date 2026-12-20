@@ -1032,6 +1032,9 @@ triggers:
 - id: SYNC-NETWORK-FEEDBACK
   paths:
   - app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java
+  - app/src/main/java/com/nextgis/mobile/datasource/SyncService.java
+  - app/src/main/java/com/nextgis/mobile/util/OfflineSyncIntentService.java
+  - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
   - app/src/main/java/com/nextgis/mobile/datasource/SyncAdapter.java
   - app/src/main/res/values/sync_recovery_strings.xml
   - app/src/main/res/values-ru/sync_recovery_strings.xml

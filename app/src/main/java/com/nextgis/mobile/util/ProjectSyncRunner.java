@@ -19,6 +19,7 @@ import com.nextgis.maplib.map.MapDrawable;
 import com.nextgis.maplib.util.Constants;
 import com.nextgis.maplib.util.NetworkUtil;
 import com.nextgis.maplib.util.NgwSyncIo;
+import com.nextgis.maplib.util.NgwServerPass;
 import com.nextgis.maplib.util.NgwSyncProgress;
 import com.nextgis.maplib.util.ProjectSyncState;
 import com.nextgis.maplib.util.SettingsConstants;
@@ -165,7 +166,7 @@ public final class ProjectSyncRunner {
         SyncAttemptDiagnostics diagnostics = null;
         boolean handled = false;
         AppDiagnostics.operation(AppDiagnostics.Operation.SYNC, AppDiagnostics.Phase.START);
-        try {
+        try (NgwServerPass servers = NgwServerPass.begin()) {
             boolean all = allProjects(context);
             diagnostics = SyncAttemptDiagnostics.start(context, accounts,
                     recoveryTarget != null ? "recovery" : manual ? "manual" : "scheduled",

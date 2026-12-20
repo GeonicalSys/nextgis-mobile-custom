@@ -39,12 +39,13 @@
         "path": "src/main/java/com/nextgis/maplib/datasource/ngw/SyncAdapter.java",
         "marker": "public void onPerformSync(\n            Account account,\n            Bundle bundle,\n            String authority,\n            ContentProviderClient contentProviderClient,\n            SyncResult syncResult)",
         "requires": [
+          "recordUnavailableServer(syncResult)",
           "SyncResultUtil.beginSync(syncResult)",
           "SyncResultUtil.exportAccountFailureSnapshot(bundle, syncResult)",
           "SyncResultUtil.endSync()"
         ],
         "forbids": [],
-        "sha256": "f4532457272a1bd951d10284992d4d5eceeb3d748a230eadac49092dbbdcef10"
+        "sha256": "ee40f29e9958c924d6ffca035434f4f98238e8d1cf8c03a6cd91d5dc809e7233"
       }
     }
   },

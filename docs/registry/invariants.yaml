@@ -2142,10 +2142,14 @@ invariants:
     statement: Keep account sync results isolated, prioritize the active Collector account for manual serial sync, restore
       each enabled account schedule after restart, and durably request each interrupted project/account pair only for its
       registered owning workspace, even when another project is open. Pending local edits are sent before a large pull; a
-      failed push prevents remote apply for that layer.
+      failed push prevents remote apply for that layer. Only two consecutive connection failures to the same scheme, host
+      and port defer that endpoint for the current queue. Independent endpoints proceed and the next run starts fresh.
     related_code:
     - app/src/main/java/com/nextgis/mobile/util/OfflineSyncIntentService.java
     - maplib/src/main/java/com/nextgis/maplib/util/NetworkUtil.java
+    - maplib/src/main/java/com/nextgis/maplib/util/NgwServerPass.java
+    - maplib/src/main/java/com/nextgis/maplib/datasource/ngw/SyncAdapter.java
+    - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
     - maplibui/src/main/java/com/nextgis/maplibui/GISApplication.java
     - maplibui/src/main/java/com/nextgis/maplibui/mapui/SyncAccountWorker.java
     verify_smoke:

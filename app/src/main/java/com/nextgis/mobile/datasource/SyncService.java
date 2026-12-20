@@ -142,7 +142,8 @@ public class SyncService extends NGWSyncService {
                 this, FOREGROUND_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_action_sync)
                 .setContentTitle(getString(com.nextgis.maplib.R.string.synchronization))
-                .setContentText(getString(com.nextgis.maplib.R.string.sync_progress))
+                .setContentText(getString(snapshot != null && snapshot.retryingConnection
+                        ? R.string.sync_retry_connection : com.nextgis.maplib.R.string.sync_progress))
                 .setContentIntent(contentIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

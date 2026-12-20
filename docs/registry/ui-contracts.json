@@ -1014,12 +1014,13 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "protected void updateInfo()",
       "requires": [
+        "mInfoText.setText(R.string.sync_retry_connection)",
         "MapBase.getActiveInstance()",
         "ProjectSyncState.lastComplete(getContext(),",
         "R.string.project_sync_never_completed"
       ],
       "forbids": [],
-      "sha256": "69f2216a3f52a7ae5ad85898e376d8e8b35a0f6aeb8408b4c4e13c66514bd3a7"
+      "sha256": "aedbfe81748b4044896210844c7aa2149226ab39de5e57cb8a94fa38722c6301"
     },
     {
       "id": "WF-SYNC-CLOCK-STORE",
@@ -1045,6 +1046,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
       "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
       "requires": [
+        "NgwServerPass.begin()",
         "repairs.store(context,target)",
         "SyncWorkspaceSession session",
         "fullProjectComplete = projectComplete && fullProject",
@@ -1063,7 +1065,7 @@
         "diagnostics.projectCompleted(target, requiredAccounts)"
       ],
       "forbids": [],
-      "sha256": "4d7f93e84cddba8f83c1745c4fc6920e99cdb9f0af42140f3fa14e447e7d9e88"
+      "sha256": "ec6dd3d7573414335fc7e7c71819a9e9a113d0288676b626e5a15512639033f5"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -1432,6 +1434,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "private void refreshSyncProgressRing(boolean start)",
       "requires": [
+        "showingConnectionRetry != retry",
         "mSyncProgressRing.setVisibility(View.GONE)",
         "mSyncProgressRing.setProgress(0)",
         "NgwSyncProgress.snapshot()",
@@ -1439,7 +1442,7 @@
         "mSyncProgressRing.setProgress(snapshot.determinate ? snapshot.done : 0)"
       ],
       "forbids": [],
-      "sha256": "12bdb0174c91dbb3e54dac949af3f88feca1861d6d76843b95740a65f9358b2e"
+      "sha256": "4bf3a7d1b8ab9c8f74c1090286972ef99ac5496fd19273355bc71f03f11adc04"
     },
     {
       "id": "WF-SYNC-ACTIVE",
@@ -2066,12 +2069,13 @@
       "path": "src/main/java/com/nextgis/maplib/datasource/ngw/SyncAdapter.java",
       "marker": "public void onPerformSync(\n            Account account,\n            Bundle bundle,\n            String authority,\n            ContentProviderClient contentProviderClient,\n            SyncResult syncResult)",
       "requires": [
+        "recordUnavailableServer(syncResult)",
         "SyncResultUtil.beginSync(syncResult)",
         "SyncResultUtil.exportAccountFailureSnapshot(bundle, syncResult)",
         "SyncResultUtil.endSync()"
       ],
       "forbids": [],
-      "sha256": "f4532457272a1bd951d10284992d4d5eceeb3d748a230eadac49092dbbdcef10"
+      "sha256": "ee40f29e9958c924d6ffca035434f4f98238e8d1cf8c03a6cd91d5dc809e7233"
     },
     {
       "id": "WF-SYNC-ERROR-COPY",
@@ -8081,7 +8085,7 @@
       "contract_ids": [
         "UI-MANUAL-SYNC"
       ],
-      "sha256": "619c74901722883a9ad77625c7265d52b2d5d3d90ba25305de317d03441a2b54"
+      "sha256": "c35a1a487bfd89aca9b4ede632d2c61ae2971bf6c03ba7771971ad1935310be2"
     },
     {
       "repository": "root",
@@ -8166,7 +8170,7 @@
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES"
       ],
-      "sha256": "bc84eeffb19e0a701e764fd87b5c3fb8df42bbc21f637dac9dbf9c91e65c52ad"
+      "sha256": "6b9418c0bc930e851b0228ac2e0b6ff70d62af8e4919e0c5b24ee3a59bd35407"
     },
     {
       "repository": "root",
@@ -8175,7 +8179,7 @@
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES"
       ],
-      "sha256": "78916d7da63a7cdde3520e43f441403716fabbdaeb22b78006e2e32dce68926d"
+      "sha256": "c4cd87e1e79bfd3fe000acfd58ec69fba2e27a983099ce1843f8924bdcf5f2bf"
     },
     {
       "repository": "maplib",
@@ -8306,7 +8310,7 @@
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "0b39a2c9332db2b0b35be5c294241608942db77ec948c0aa6906ac6732c244ad"
+      "sha256": "c5963881c262a1dcff09b866973331ed90068fb5da18c378146ae7700dc20d79"
     },
     {
       "repository": "maplib",

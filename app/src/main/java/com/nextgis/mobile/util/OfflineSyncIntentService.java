@@ -236,7 +236,8 @@ public class OfflineSyncIntentService extends IntentService {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, SYNC_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_action_sync)
                 .setContentTitle(getString(com.nextgis.maplib.R.string.synchronization))
-                .setContentText(getString(com.nextgis.maplib.R.string.sync_progress))
+                .setContentText(getString(snapshot != null && snapshot.retryingConnection
+                        ? R.string.sync_retry_connection : com.nextgis.maplib.R.string.sync_progress))
                 .setContentIntent(mSyncContentIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

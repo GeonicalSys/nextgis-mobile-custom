@@ -41,7 +41,7 @@
       "role": "module_manifest_ordered_value",
       "value": {
         "path": "app/src/main/java/com/nextgis/mobile/datasource/SyncService.java",
-        "responsibility": "Promote bound account sync to dataSync when allowed. Keep the current adapter running on a background launch denial, cancel on timeout or quota exhaustion and ignore late callbacks after destruction."
+        "responsibility": "Promote bound account sync to dataSync when allowed. Show a second connection attempt in the existing notification. Keep the current adapter running on a background launch denial, cancel on timeout or quota exhaustion and ignore late callbacks after destruction."
       }
     }
   },

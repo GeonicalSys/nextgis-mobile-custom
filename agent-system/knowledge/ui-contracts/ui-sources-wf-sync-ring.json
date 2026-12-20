@@ -39,6 +39,7 @@
         "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
         "marker": "private void refreshSyncProgressRing(boolean start)",
         "requires": [
+          "showingConnectionRetry != retry",
           "mSyncProgressRing.setVisibility(View.GONE)",
           "mSyncProgressRing.setProgress(0)",
           "NgwSyncProgress.snapshot()",
@@ -46,7 +47,7 @@
           "mSyncProgressRing.setProgress(snapshot.determinate ? snapshot.done : 0)"
         ],
         "forbids": [],
-        "sha256": "12bdb0174c91dbb3e54dac949af3f88feca1861d6d76843b95740a65f9358b2e"
+        "sha256": "4bf3a7d1b8ab9c8f74c1090286972ef99ac5496fd19273355bc71f03f11adc04"
       }
     }
   },

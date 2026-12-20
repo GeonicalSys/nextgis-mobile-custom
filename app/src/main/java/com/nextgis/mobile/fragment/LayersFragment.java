@@ -350,6 +350,10 @@ public class LayersFragment
             return;
         }
 
+        if (NgwSyncProgress.snapshot().retryingConnection) {
+            mInfoText.setText(R.string.sync_retry_connection);
+            return;
+        }
         // A scoped background callback must never change the clock of the map shown in the UI.
         com.nextgis.maplib.map.MapBase map = com.nextgis.maplib.map.MapBase.getActiveInstance();
         long timeStamp = com.nextgis.maplib.util.ProjectSyncState.lastComplete(getContext(),
@@ -577,7 +581,14 @@ public class LayersFragment
         refreshSyncProgressRing(start);
     }
 
+    private boolean showingConnectionRetry;
+
     private void refreshSyncProgressRing(boolean start) {
+        boolean retry = start && NgwSyncProgress.snapshot().retryingConnection;
+        if (showingConnectionRetry != retry) {
+            showingConnectionRetry = retry;
+            updateInfo();
+        }
         if (mSyncProgressRing == null) {
             return;
         }

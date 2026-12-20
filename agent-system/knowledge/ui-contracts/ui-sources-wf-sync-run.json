@@ -47,6 +47,7 @@
         "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
         "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
         "requires": [
+          "NgwServerPass.begin()",
           "repairs.store(context,target)",
           "SyncWorkspaceSession session",
           "fullProjectComplete = projectComplete && fullProject",
@@ -65,7 +66,7 @@
           "diagnostics.projectCompleted(target, requiredAccounts)"
         ],
         "forbids": [],
-        "sha256": "4d7f93e84cddba8f83c1745c4fc6920e99cdb9f0af42140f3fa14e447e7d9e88"
+        "sha256": "ec6dd3d7573414335fc7e7c71819a9e9a113d0288676b626e5a15512639033f5"
       }
     },
     "review-sync04-ux04-20261220": {
