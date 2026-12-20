@@ -83,9 +83,9 @@ key_components:
   responsibility: Verify Android API30/36 cache adapters expose measurement time without coordinates/extras, preserve source
     Location, make denied permission explicit and retain older-platform/background-policy behavior.
 - path: app/src/main/java/com/nextgis/mobile/util/DiagnosticsProcessExitReporter.java
-  responsibility: Persist bounded process ownership before startup; match abnormal OS exits after restart, delegate API/reason
-    trace policy including SIGNALED, keep original/unknown identity and deterministic event IDs, and acknowledge owners only
-    after durable transport storage.
+  responsibility: Match process ownership and preserve identity after restart. Keep trace policy including SIGNALED. Acknowledge
+    only durable SDK reports, matching stored sync interruptions or persisted statistics for quiet cached OTHER and LOW_MEMORY
+    exits. Preserve independent evidence of work at risk.
 - path: app/src/main/java/com/nextgis/mobile/util/DiagnosticsTracePolicy.java
   responsibility: Attempt bounded SIGNALED traces from API30 with automatic native/ANR recognition and may-precede-exit association;
     preserve null, unknown and unavailable evidence without inferring OOM or changing OS reason/status.

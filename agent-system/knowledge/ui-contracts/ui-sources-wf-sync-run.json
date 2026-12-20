@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-exit-recovery": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222. Record later full recovery only for the confirmed project and required accounts after successful attempt persistence. Unchanged completion clock, partial and single-layer rules, queue and notification behavior."
+    },
     "review-20261220-attempt": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17. Persist only the classified failure of the current account in the per-project tally. Completion clock, scope and recovery conditions are unchanged."
@@ -56,10 +60,12 @@
           "SyncAdapter.FailurePresentation presentation = failurePresentation",
           "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
           "!repairs.hasReview()",
-          "repairs.save(context, target.path, target.uid, outcome)"
+          "repairs.save(context, target.path, target.uid, outcome)",
+          "else if (completed && !cancelledHere && diagnostics != null)",
+          "diagnostics.projectCompleted(target, requiredAccounts)"
         ],
         "forbids": [],
-        "sha256": "7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222"
+        "sha256": "4d7f93e84cddba8f83c1745c4fc6920e99cdb9f0af42140f3fa14e447e7d9e88"
       }
     },
     "review-sync04-ux04-20261220": {

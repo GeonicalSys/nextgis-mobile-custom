@@ -1924,7 +1924,9 @@ invariants:
       independently observable. API30+ SIGNALED exits also attempt the bounded OS trace stream. Auto parsing distinguishes
       native frames from a prior recovered-ANR main stack; association may_precede_exit remains explicit, and null/IO/unrecognized
       format are separate unknown states. Reason2/status6 alone never establishes native-crash type, OOM or the cause of the
-      final exit.
+      final exit. Aggregate only quiet cached OTHER/LOW_MEMORY exits after storing counts. Suppress a duplicate sync fallback
+      only with matching durable interruption evidence. Preserve independent track, import and save signals, uncertain owners
+      and original crash/ANR reports. Count recovery only after a committed full pass for the same project and account.
 
       '
     related_code:
@@ -1939,6 +1941,11 @@ invariants:
     - app/src/main/java/com/nextgis/mobile/util/DiagnosticsTracePolicy.java
     - app/src/main/java/com/nextgis/mobile/util/DiagnosticsNativeTrace.java
     - maplib/src/main/java/com/nextgis/maplib/util/MapRuntimeDiagnostics.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitPolicy.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitStats.java
+    - app/src/main/java/com/nextgis/mobile/util/SyncAttemptDiagnostics.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitInfo.java
+    - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
     verify_smoke:
     - SMOKE-DIAGNOSTIC-DELIVERY
     - AUTO-APP-DEBUG

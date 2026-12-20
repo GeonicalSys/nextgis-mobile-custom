@@ -1272,6 +1272,10 @@ triggers:
   - app/src/main/java/com/nextgis/mobile/MainApplication.java
   - app/src/androidTest/java/com/nextgis/mobile/util/Diagnostics*.java
   - tools/verify-diagnostic-delivery.ps1
+  - app/src/main/java/com/nextgis/mobile/util/SyncAttemptDiagnostics.java
+  - app/src/test/java/com/nextgis/mobile/util/DiagnosticsExit*Test.java
+  - tools/replay_exit_diagnostics.py
+  - tools/test_replay_exit_diagnostics.py
   owners:
   - app
   read:

@@ -1058,10 +1058,12 @@
         "SyncAdapter.FailurePresentation presentation = failurePresentation",
         "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
         "!repairs.hasReview()",
-        "repairs.save(context, target.path, target.uid, outcome)"
+        "repairs.save(context, target.path, target.uid, outcome)",
+        "else if (completed && !cancelledHere && diagnostics != null)",
+        "diagnostics.projectCompleted(target, requiredAccounts)"
       ],
       "forbids": [],
-      "sha256": "7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222"
+      "sha256": "4d7f93e84cddba8f83c1745c4fc6920e99cdb9f0af42140f3fa14e447e7d9e88"
     },
     {
       "id": "WF-SYNC-BADGE",

@@ -120,6 +120,7 @@ final class SyncAttemptDiagnostics {
         put(record, "accounts", examples);
         put(record, "account_examples_omitted", selected.size() - examples.length());
         stage("prepare_queue");
+        DiagnosticsExitStats.started(context);
         watchdog = IO.scheduleWithFixedDelay(this::watch, 30, 30, TimeUnit.SECONDS);
     }
 
@@ -182,6 +183,16 @@ final class SyncAttemptDiagnostics {
 
     synchronized void completingProject() {
         stage("persist_project_completion");
+    }
+
+    void projectCompleted(ProjectSyncRunner.Target target, java.util.Set<String> requiredAccounts) {
+        try {
+            java.util.Set<String> pairs = new java.util.HashSet<>();
+            for (String account : requiredAccounts) pairs.add(pairId(target.key(), account).toString());
+            DiagnosticsExitStats.recovered(context, pairs);
+        } catch (RuntimeException unavailable) {
+            Log.w(TAG, "Cannot record recovery statistics");
+        }
     }
 
     synchronized void project(ProjectSyncRunner.Target project) {
@@ -420,8 +431,12 @@ final class SyncAttemptDiagnostics {
                 AtomicFile file = new AtomicFile(path);
                 try {
                     JSONObject previous = read(file);
-                    if (!previous.optString("outcome").isEmpty()
-                            || PROCESS.equals(previous.optString("process_instance"))) continue;
+                    if (PROCESS.equals(previous.optString("process_instance"))) continue;
+                    if (!previous.optString("outcome").isEmpty()) {
+                        // Repair a crash between writing an interruption and linking its OS record.
+                        DiagnosticsExitStats.interrupted(context, previous);
+                        continue;
+                    }
                     put(previous, "outcome", "interrupted");
                     put(previous, "interruption", "process_ended_without_result");
                     put(previous, "end_time_known", false);
@@ -430,6 +445,7 @@ final class SyncAttemptDiagnostics {
                     if (pair != null) put(previous, "current_pair_in_recovery",
                             journalContains(context, pair.optString("pair_id")));
                     write(file, previous);
+                    DiagnosticsExitStats.interrupted(context, previous);
                     rememberPrevious(context, previous);
                 } catch (Exception error) {
                     Log.w(TAG, "Cannot recover interrupted sync diagnostic record", error);
@@ -453,6 +469,12 @@ final class SyncAttemptDiagnostics {
                     put(previous, "exit_status", info.getStatus());
                     put(previous, "ended_ms", info.getTimestamp());
                     put(previous, "end_time_known", true);
+                    if (DiagnosticsExitPolicy.candidate(info.getReason())) {
+                        put(previous, "exit_importance", info.getImportance());
+                        put(previous, "exit_category", DiagnosticsProcessExitReporter.category(info));
+                        put(previous, "exit_pss_kib", info.getPss());
+                        put(previous, "exit_rss_kib", info.getRss());
+                    }
                     break;
                 }
             }
@@ -515,6 +537,8 @@ final class SyncAttemptDiagnostics {
         event.setMessage(message);
         Map<String, Object> context = new LinkedHashMap<>();
         for (String key : new String[]{"attempt_id", "source", "scope", "stage", "interruption",
+                "exit_reason", "exit_status", "ended_ms", "end_time_known", "exit_importance",
+                "exit_category", "exit_pss_kib", "exit_rss_kib",
                 "elapsed_ms", "started_ms", "pairs_planned", "pairs_completed", "pairs_failed", "pairs_without_result",
                 "network_available_at_end", "current_pair_in_recovery", "exception_type", "stats",
                 "sync_journal", "fill_failure", "last_failure", "current_layer", "current_project", "current_pair", "accounts"}) {

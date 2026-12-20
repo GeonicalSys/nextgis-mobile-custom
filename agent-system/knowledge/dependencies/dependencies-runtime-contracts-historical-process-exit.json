@@ -52,7 +52,7 @@
         "callers": [
           "app"
         ],
-        "contract": "AppDiagnostics invokes Reporter then TracePolicy and bounded NativeTrace; process_exit metadata goes through existing sanitize/cache/replay/transport. API30 SIGNALED may contain an earlier recovered ANR trace, explicitly may_precede_exit, and never proves OOM or final-exit cause."
+        "contract": "AppDiagnostics invokes Reporter then TracePolicy and bounded NativeTrace; process_exit metadata goes through existing sanitize/cache/replay/transport. API30 SIGNALED may contain an earlier recovered ANR trace, explicitly may_precede_exit, and never proves OOM or final-exit cause. For reasons 3 and 13, DiagnosticsExitPolicy separates quiet cached exits from work at risk. SyncAttemptDiagnostics persists the interrupted attempt before DiagnosticsExitStats links it to the historical process. ProjectSyncRunner confirms the matching pairs only after full completion and successful summary storage. DiagnosticsExitInfo exports counts without private keys."
       }
     }
   },

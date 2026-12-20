@@ -44,6 +44,7 @@ final class DiagnosticsProcessExitReporter {
                 for (int i = Math.max(0, pending.length() - 4); i < pending.length(); i++) bounded.put(pending.get(i));
                 JSONObject current = new JSONObject().put("pid", Process.myPid()).put("started_at_ms", armedAt)
                         .put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE)
+                        .put("witness_expected", true)
                         .put("revision", BuildConfig.SOURCE_REVISION).put("brand", BuildConfig.FLAVOR);
                 state.put("current", current).put("pending", bounded);
                 write(context, state);
@@ -110,12 +111,68 @@ final class DiagnosticsProcessExitReporter {
             Map<String, Object> trace = DiagnosticsTracePolicy.read(Build.VERSION.SDK_INT,
                     info.getReason(), info::getTraceInputStream);
             SentryEvent event = event(context.getPackageName(), owner, info, trace);
+            if (handledLocally(context, owner, info, event)) {
+                acknowledge(context, owner);
+                continue;
+            }
             Persisted persisted = new Persisted(); Hint hint = io.sentry.util.HintUtils.createWithTypeCheckHint(persisted);
             Sentry.captureEvent(event, hint);
             // Acknowledgement means the existing transport actually persisted the envelope,
             // not merely that capture returned an ID or a network attempt was scheduled.
             if (persisted.flushed) acknowledge(context, owner);
         }
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    static String category(ApplicationExitInfo info) {
+        try { return DiagnosticsExitPolicy.category(info.getDescription()); }
+        catch (RuntimeException ignored) { return "unavailable"; }
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    static boolean handledLocally(Context context, JSONObject owner, ApplicationExitInfo info, SentryEvent event) {
+        int reason = info.getReason();
+        if (!DiagnosticsExitPolicy.candidate(reason)) return false;
+        try {
+            // Replay may already have flushed the sync envelope. Both workers use
+            // the same serialized scan and the link survives deletion of the envelope.
+            SyncAttemptDiagnostics.recoverPriorProcesses(context);
+            int build = owner.optInt("build", -1);
+            boolean linked = DiagnosticsExitStats.linked(context, build, info.getPid(),
+                    info.getTimestamp(), reason, info.getStatus());
+            Map<?, ?> evidence = (Map<?, ?>) event.getContexts().get("process_exit");
+            Object witness = evidence.get("last_sample");
+            Map<?, ?> sample = witness instanceof Map ? (Map<?, ?>) witness : java.util.Collections.emptyMap();
+            boolean recording = com.nextgis.maplibui.service.TrackerService.isTrackRecordingEnabled(context);
+            Context app = context.getApplicationContext();
+            boolean importing = app instanceof com.nextgis.maplibui.GISApplication
+                    && ((com.nextgis.maplibui.GISApplication) app).hasCollectorImportBatchRegistered();
+            DiagnosticsExitPolicy.Route route = DiagnosticsExitPolicy.route(reason, info.getStatus(),
+                    info.getImportance(), build, linked, recording, importing,
+                    field(sample, "operation"), field(sample, "phase"), field(sample, "checkpoint"),
+                    Integer.valueOf(1).equals(sample.get("system_low")) ? 1 : 0);
+            if (route == DiagnosticsExitPolicy.Route.SYNC_REPORT) return true;
+            // Verification and customer flavors may have independent version sequences.
+            if (route == DiagnosticsExitPolicy.Route.COUNT && sample.isEmpty()
+                    && owner.optBoolean("witness_expected")) route = DiagnosticsExitPolicy.Route.UNCERTAIN;
+            if (route == DiagnosticsExitPolicy.Route.COUNT) {
+                DiagnosticsExitStats.counted(context, build, event.getEventId().toString(), reason,
+                        category(info));
+                return true;
+            }
+            String operation = route.name().toLowerCase(java.util.Locale.ROOT);
+            event.setTag("exit_context", operation);
+            event.setFingerprints(java.util.Arrays.asList("os-process-exit", String.valueOf(reason), operation));
+            return false;
+        } catch (Exception unavailable) {
+            // Corrupt/unavailable local evidence must never discard a potentially useful report.
+            return false;
+        }
+    }
+
+    private static String field(Map<?, ?> sample, String name) {
+        Object value = sample.get(name);
+        return value instanceof String ? (String) value : "";
     }
 
     @androidx.annotation.RequiresApi(30)
@@ -139,6 +196,7 @@ final class DiagnosticsProcessExitReporter {
             exit.put("observed_process_age_ms", info.getTimestamp() - startedAt);
             ProcessWitness.attach(exit, info, startedAt, owner.optInt("build"));
         }
+        if (DiagnosticsExitPolicy.candidate(info.getReason())) exit.put("category", category(info));
         exit.put("trace", trace); event.getContexts().put("process_exit", exit);
         return event;
     }

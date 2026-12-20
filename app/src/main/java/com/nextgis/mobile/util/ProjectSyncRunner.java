@@ -352,6 +352,8 @@ public final class ProjectSyncRunner {
                         : ProjectSyncState.Outcome.PARTIAL;
                 if (!repairs.save(context, target.path, target.uid, outcome))
                     android.util.Log.w(Constants.TAG, "Project attempt summary unavailable");
+                else if (completed && !cancelledHere && diagnostics != null)
+                    diagnostics.projectCompleted(target, requiredAccounts);
                 if (interrupted || generation != NgwSyncIo.captureGeneration()) break;
             }
             handled = true;
