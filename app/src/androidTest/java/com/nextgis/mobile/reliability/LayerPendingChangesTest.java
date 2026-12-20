@@ -14,6 +14,8 @@ import com.nextgis.maplib.datasource.Field;
 import com.nextgis.maplib.datasource.GeoPoint;
 import com.nextgis.maplib.datasource.ngw.SyncAdapter;
 import com.nextgis.maplib.map.MapDrawable;
+import com.nextgis.maplib.map.CollectorProjectMetadata;
+import com.nextgis.maplibui.util.CollectorProjectRegistry;
 import com.nextgis.maplib.util.Constants;
 import com.nextgis.maplib.util.DatabaseContext;
 import com.nextgis.maplib.util.FeatureChanges;
@@ -81,6 +83,64 @@ public class LayerPendingChangesTest {
         layer.create(GeoConstants.GTPoint,Collections.singletonList(new Field(GeoConstants.FTString,"name","Name")));
         return layer;
     }
+    @Test public void importingWhileMapIsOpenRebindsDrawerWithoutManualRestart() throws Exception {
+        GISApplication app = (GISApplication) InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getApplicationContext();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(app);
+        boolean hadIntro = prefs.contains(AppSettingsConstants.KEY_PREF_INTRO);
+        boolean oldIntro = prefs.getBoolean(AppSettingsConstants.KEY_PREF_INTRO, false);
+        CollectorProjectMetadata metadata = CollectorProjectMetadata.create(
+                "drawer-" + UUID.randomUUID(), 999804, "Imported workspace", null);
+        assertTrue(prefs.edit().putBoolean(AppSettingsConstants.KEY_PREF_INTRO, true).commit());
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            await(scenario, a -> adapter(a) != null && !SharedUnderlayProjects.isMigrationPending()
+                    && !ProjectOperationCoordinator.isBusy());
+            MapDrawable previous = (MapDrawable) app.getMap();
+            AtomicReference<LayersListAdapter> original = new AtomicReference<>();
+            AtomicReference<NGWVectorLayerUI> added = new AtomicReference<>();
+            scenario.onActivity(activity -> {
+                original.set(adapter(activity));
+                var prepared = CollectorProjectRegistry.prepareCollectorProjectWorkspaceForImport(activity, metadata);
+                assertTrue(prepared.getStatus().name(), prepared.isSuccess());
+                try (var lease = prepared.getOperationLease()) {
+                    assertTrue(lease.owns(ProjectOperationCoordinator.Kind.LAYER_FILL));
+                    MapDrawable current = (MapDrawable) app.getMap();
+                    assertNotSame(previous, current);
+                    assertSame(prepared.getWorkspace(), current);
+                    NGWVectorLayerUI imported = layer(app, current);
+                    imported.setName("Imported layer");
+                    added.set(imported);
+                    assertTrue(current.save());
+                } catch (Exception error) {
+                    throw new AssertionError(error);
+                }
+            });
+            // No scenario.recreate(), manual project switch or synthetic resume.
+            await(scenario, a -> adapter(a) != null && adapter(a) != original.get()
+                    && !SharedUnderlayProjects.isMigrationPending() && !ProjectOperationCoordinator.isBusy());
+            scenario.onActivity(activity -> {
+                MapDrawable current = (MapDrawable) app.getMap();
+                assertSame(current, activity.getMapFragment().getMMapRef().get().getMap());
+                LayersListAdapter rows = adapter(activity);
+                assertSame(added.get(), rows.getItem(position(rows, added.get().getId())));
+                assertEquals(current.getLayerCount(), rows.getCount());
+                for (int i = 0; i < rows.getCount(); i++) {
+                    assertSame(current.getLayerById(rows.getItem(i).getId()), rows.getItem(i));
+                }
+            });
+        } finally {
+            SharedPreferences.Editor edit = prefs.edit();
+            if (hadIntro) edit.putBoolean(AppSettingsConstants.KEY_PREF_INTRO, oldIntro);
+            else edit.remove(AppSettingsConstants.KEY_PREF_INTRO);
+            assertTrue(edit.commit());
+            var active = CollectorProjectRegistry.getActiveProject(app);
+            if (active != null && metadata.getProjectUid().equals(active.getProjectUid())) {
+                assertTrue(CollectorProjectRegistry.deleteActiveProject(app, metadata.getProjectUid(),
+                        "Fallback", () -> true).isSuccess());
+            }
+        }
+    }
+
     @Test public void owningLayerAndSyncButtonTrackOutboxAndClearRecycledRows() throws Exception {
         GISApplication app=(GISApplication)InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
         SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(app);

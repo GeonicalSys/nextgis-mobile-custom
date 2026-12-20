@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-project-layers": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 7691c194cb4ac1c094b73489b205daa186d7f29da1de5a62ec28257c9d3e0449. The existing preference listener now observes project UID changes and uses the same map binding check as onResume. Declination updates, ruler and zoom calculations, rotation persistence and memory warnings are unchanged. Camera restoration across distinct workspaces still needs visual acceptance."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "non_method_evidence"
@@ -46,7 +50,7 @@
           "UI-MAP-CAMERA-ROTATION-STATE",
           "UI-RENDER-MEMORY-WARNING"
         ],
-        "sha256": "7691c194cb4ac1c094b73489b205daa186d7f29da1de5a62ec28257c9d3e0449"
+        "sha256": "615cd3f99d7a8a6be4535a8ae9d3f09a1c9720d72bc1d24ecf39145761c0c549"
       }
     },
     "review-20261115": {

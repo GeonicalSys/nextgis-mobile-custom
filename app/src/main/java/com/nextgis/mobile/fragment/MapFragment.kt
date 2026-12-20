@@ -432,10 +432,23 @@ public class MapFragment
     private var deviceHeadingProvider: DeviceHeadingProvider? = null
     private var azimuthStartPoint: GeoPoint? = null
     private var azimuthTargetPoint: GeoPoint? = null
-    private val declinationCorrectionListener =
+    private val mapPreferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == StakeoutSettings.KEY_DECLINATION_CORRECTION) {
                 onDeclinationCorrectionChanged()
+            } else if (key == com.nextgis.maplib.util.SettingsConstants.KEY_PREF_ACTIVE_COLLECTOR_PROJECT_UID) {
+                // A Collector import can replace the workspace without pausing this screen.
+                // The registry commits the UID *before* replacing the map. Wait until the
+                // activation returns, then compare the actual maps as we do on resume.
+                // The normal project picker already recreates the host.
+                val owner = view ?: return@OnSharedPreferenceChangeListener
+                owner.postOnAnimation {
+                    val host = activity ?: return@postOnAnimation
+                    if (view === owner && isResumed && !isStateSaved && !host.isFinishing &&
+                        !host.isChangingConfigurations && !host.isDestroyed) {
+                        ensureMapViewBoundToApplicationMap()
+                    }
+                }
             }
         }
 
@@ -528,7 +541,7 @@ public class MapFragment
         mTolerancePX = mActivity!!.resources.displayMetrics.density * ConstantsUI.TOLERANCE_DP
 
         mPreferences = PreferenceManager.getDefaultSharedPreferences(mActivity)
-        mPreferences?.registerOnSharedPreferenceChangeListener(declinationCorrectionListener)
+        mPreferences?.registerOnSharedPreferenceChangeListener(mapPreferenceListener)
         mApp = mActivity!!.application as MainApplication
         mVibrator = mActivity!!.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         mGpsEventSource = mApp!!.gpsEventSource
@@ -2597,7 +2610,7 @@ public class MapFragment
         }
         mStakeoutController?.detach()
         mStakeoutController = null
-        mPreferences?.unregisterOnSharedPreferenceChangeListener(declinationCorrectionListener)
+        mPreferences?.unregisterOnSharedPreferenceChangeListener(mapPreferenceListener)
         super.onDestroy()
     }
 

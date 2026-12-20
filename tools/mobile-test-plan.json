@@ -111,6 +111,7 @@
     "com.nextgis.mobile.util.DiagnosticsDeliveryTest"
   ],
   "related_phone_areas": {
+    "project-import": ["com.nextgis.mobile.reliability.LayerPendingChangesTest#importingWhileMapIsOpenRebindsDrawerWithoutManualRestart"],
     "night-auth": ["com.nextgis.mobile.reliability.NGIDLoginDiagnosticsNativeTest", "com.nextgis.mobile.reliability.NGIDLoginTest"],
     "night-script": ["com.nextgis.mobile.rendering.ScriptNoticeDialogTest", "com.nextgis.mobile.reliability.ProjectScriptsTest#formSelectionDraftPinAndSaveDecisionUseActualControls"],
     "night-mvt": ["com.nextgis.mobile.rendering.MvtCommittedFreshnessTest"],
@@ -150,6 +151,7 @@
     "underlay-migration": ["com.nextgis.mobile.util.LegacyUnderlayProgressNativeTest"]
   },
   "areas": {
+    "project-import": ["com.nextgis.mobile.reliability.LayerPendingChangesTest#importingWhileMapIsOpenRebindsDrawerWithoutManualRestart"],
     "project-catalog": ["com.nextgis.mobile.reliability.CollectorDiscoveryTest"],
     "multiline-label": ["com.nextgis.mobile.rendering.VectorStyleRenderingTest#multilineForestryLabelSurvivesPersistedTemplateAndOldGeometryCache"],
     "glitchtip-lifecycle": ["com.nextgis.mobile.rendering.LocationOrbitTest#lateHeadingAndRetiredViewCannotUseOrDetachTheNewProjection", "com.nextgis.mobile.util.ProjectSyncRunnerTest#coldUiRetainsExhaustedImportUntilTheMissingTableIsPresent", "com.nextgis.mobile.util.ProjectSyncRunnerTest#actualFillServiceCreatesLayerInBackgroundWorkspaceOnly"],

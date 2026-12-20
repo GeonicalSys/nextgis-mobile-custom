@@ -7953,7 +7953,7 @@
         "UI-MAP-CAMERA-ROTATION-STATE",
         "UI-RENDER-MEMORY-WARNING"
       ],
-      "sha256": "7691c194cb4ac1c094b73489b205daa186d7f29da1de5a62ec28257c9d3e0449"
+      "sha256": "615cd3f99d7a8a6be4535a8ae9d3f09a1c9720d72bc1d24ecf39145761c0c549"
     },
     {
       "repository": "maplib",
