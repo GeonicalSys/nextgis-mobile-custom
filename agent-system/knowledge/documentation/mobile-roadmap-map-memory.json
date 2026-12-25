@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "UNKNOWN",
     "merge": "merged",
-    "runtime_verification": "UNKNOWN",
-    "release": "unknown",
-    "retention": "Keep sampled native ownership, failed and partial measurements, and independent ordinary-vector versus track scopes."
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Пройдена ограниченная нагрузочная проверка. Длительное исследование памяти в выпуск не входило. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "The guard and SQLite rendering changes are delivered in source. The physical 2 GiB, duration, warning and heavy-map gates remain open.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "The App 82/84 chain delivers memory policy, direct reads and queue work. App 89 adopts loopback retirement and the warning layout follow-up.",
         "source_verification": "The named allocation, D101, dense-scene, cache recovery and later compile receipts use different builds. The speed or memory results apply to their own scenes and inputs.",
         "merge": "App 82 and 84 adopted earlier library pins. App 89 adopts maplib 66 and maplibui 48 for the direct route.",
-        "runtime_verification": "T40 and A56 diagnostics and the software run provide bounded measurements. SM-X115, the complete 2 GiB workload and final warning/release matrix still need evidence.",
-        "release": "The private builds and 225 release preparation have separate acceptance and publication states.",
+        "runtime_verification": "Пройдена ограниченная нагрузочная проверка. Длительное исследование памяти в выпуск не входило.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp",
@@ -55,17 +55,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## MOB-04 Память при работе с большой картой",
+        "### MOB-04 Память при работе с большой картой",
         "",
-        "Код ограничений памяти и прямого чтения SQLite уже слит: компактные свойства рендера, геометрия без полной GeoJSON-копии ordinary слоя, ограниченный кэш и безопасный fallback. Подробности реализованных этапов и измерения находятся в [истории](mobile-history.md); заново внедрять их не требуется.",
-        "",
-        "Осталась приёмка: независимые проверки границ 1/2/4/8 GiB и нескольких слоёв, software AVD с 2 GiB, длительные pan/pinch+heading, видимое предупреждение в обеих темах/ориентациях и при крупном интерфейсе; native memory/RSS/PSS evidence. Перед публикацией обязательны Full на эмуляторе и нагрузка в составе Full на одном выбранном смартфоне или планшете. Подтверждение физического устройства с 2 GiB относится к отдельной проверке памяти. Непроверенные сценарии и причины прежних вылетов не считаются закрытыми.",
-        "",
+        "Пройдена ограниченная нагрузочная проверка. Длительное исследование памяти в выпуск не входило.",
         ""
       ]
     },
@@ -147,6 +144,11 @@
       "type": "related_unknown",
       "target": "lisa:mobile:question:roadmap-mob02-distinct-subjects",
       "status": "unknown"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
     }
   ],
   "provenance": {

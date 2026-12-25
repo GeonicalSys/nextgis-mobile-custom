@@ -23,6 +23,14 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-exit-recovery": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 7cc84cfc6bddd3adf311d003c43ca8586dd6a0722ae8171da2cd4f9f77b3c222. Record later full recovery only for the confirmed project and required accounts after successful attempt persistence. Unchanged completion clock, partial and single-layer rules, queue and notification behavior."
+    },
+    "review-20261220-attempt": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin abd9fdfbea58fe1d4dcdbb5ecd3b711c09a3f087a0973a080e783403890f0a17. Persist only the classified failure of the current account in the per-project tally. Completion clock, scope and recovery conditions are unchanged."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "sources"
@@ -39,19 +47,35 @@
         "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
         "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
         "requires": [
+          "NgwServerPass.begin()",
+          "repairs.store(context,target)",
           "SyncWorkspaceSession session",
           "fullProjectComplete = projectComplete && fullProject",
-          "ProjectSyncState.markComplete(context, target.path, now)",
+          "ProjectSyncState.markComplete(context, target.path, now, started)",
           "!com.nextgis.maplibui.mapui.LocalChangesWorker.hasPending(map, null)",
           "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
           "SyncResultUtil.readAccountFailureReasons(bundle, part)",
           "recordLateProjectFailure(result, failedProjects, target.name,",
-          "notifications.sendFailureNotification(context, failurePresentation)",
-          "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
+          "diagnostics.finish(result, diagnosticProjectFailure, cancelled)",
+          "failurePresentation = SyncAdapter.failurePresentation(context, failureReasons)",
+          "SyncAdapter.FailurePresentation presentation = failurePresentation",
+          "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
+          "!repairs.hasReview()",
+          "repairs.save(context, target.path, target.uid, outcome)",
+          "else if (completed && !cancelledHere && diagnostics != null)",
+          "diagnostics.projectCompleted(target, requiredAccounts)"
         ],
         "forbids": [],
-        "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
+        "sha256": "ce75abb5f8b584b448ef948757457ee3929aea1adc1c6c413edb7b68e72ab461"
       }
+    },
+    "review-sync04-ux04-20261220": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "The project clock still follows account coverage, queue checks, cancellation and child drain. An outstanding review now also blocks completion. A separate per-project attempt summary follows the clock decision and preserves the failure presentation."
+    },
+    "review-20261225-auto": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin ec6dd3d7573414335fc7e7c71819a9e9a113d0288676b626e5a15512639033f5. Сохранены барьеры завершения, причины ошибок, уведомления и отчёты. Время начала чтения передаётся отдельно от времени полного завершения."
     }
   },
   "relations": [],

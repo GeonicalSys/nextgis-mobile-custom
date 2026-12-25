@@ -57,6 +57,7 @@
             "shared_underlay_migration",
             "com.nextgis.mobile.PREFS_UNDERLAYS",
             "sync_all_projects",
+            "sync_auto_conflicts",
             "sync_recovery_journal",
             "map_show_loc",
             "map_show_compass",
@@ -330,6 +331,11 @@
     {
       "type": "contains",
       "target": "lisa:mobile:contract:config-keys-preferences-sync-all-projects",
+      "status": "source_backed"
+    },
+    {
+      "type": "contains",
+      "target": "lisa:mobile:contract:config-keys-preferences-sync-auto-conflicts",
       "status": "source_backed"
     },
     {

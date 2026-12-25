@@ -10,6 +10,8 @@ param(
     [string]$SdkPath="$env:LOCALAPPDATA\Android\Sdk",
     [string]$PythonPath,
     [string]$OutputPath,
+    [string]$RetryFailedFrom,
+    [string]$TestFixReason,
     [switch]$SkipBuild,
     [switch]$PhoneOnly,
     [switch]$AllowEmulator,
@@ -39,6 +41,8 @@ try {
     if($Avd) {$runArgs+=@('--avd',$Avd)}
     if($EmulatorRuntime) {$runArgs+=@('--emulator-runtime',$EmulatorRuntime)}
     if($OutputPath) {$runArgs+=@('--output',$OutputPath)}
+    if($RetryFailedFrom) {$runArgs+=@('--retry-failed-from',(Resolve-Path -LiteralPath $RetryFailedFrom).Path)}
+    if($TestFixReason) {$runArgs+=@('--test-fix-reason',$TestFixReason)}
     if($SkipBuild) {$runArgs+='--skip-build'}
     if($PhoneOnly) {$runArgs+='--phone-only'}
     if($AllowEmulator) {$runArgs+='--allow-emulator'}

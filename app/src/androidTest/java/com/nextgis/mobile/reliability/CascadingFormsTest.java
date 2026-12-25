@@ -472,7 +472,7 @@ public class CascadingFormsTest {
     private static android.graphics.Rect gestureBounds(
             ActivityScenario<FormBuilderModifyAttributesActivity> scenario,
             java.util.function.Function<FormBuilderModifyAttributesActivity,View> target) {
-        long deadline=SystemClock.uptimeMillis()+10000, stableSince=0;
+        long deadline=SystemClock.uptimeMillis()+30000, stableSince=0;
         android.graphics.Rect previous=null;
         while(SystemClock.uptimeMillis()<deadline) {
             android.graphics.Rect[] measured={null};

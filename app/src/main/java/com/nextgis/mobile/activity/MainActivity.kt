@@ -170,6 +170,8 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     protected var mBackPressed: Long = 0
     protected var mTrackItem: MenuItem? = null
     private var mapTrackTogglePending = false
+    // null means no settings visit. Only an explicit start may resume recording.
+    private var trackSettingsStart: Boolean? = null
     private var trackModeMenu: PopupMenu? = null
     private val ngwUrlExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "NGWResourceUrl").apply { isDaemon = true }
@@ -208,11 +210,41 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         }
     })
 
+    private var waitingForMap = false
+    private var pendingMapState: Bundle? = null
+    private var mapRestartPosted = false
+    private val showLoadedMap = Runnable {
+        if (waitingForMap && !mapRestartPosted && !isFinishing && !isDestroyed &&
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            mapRestartPosted = true
+            recreate()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         HyperLog.v(Constants.TAG, "MainActivity.onCreate")
+        val startup = (application as MainApplication).startupMap
+        if (startup.isLoading) {
+            // Fragment restoration also opens layers. Keep the saved state for
+            // the real map window rather than waiting for SQLite on the UI thread.
+            waitingForMap = true
+            pendingMapState = savedInstanceState
+            super.onCreate(null)
+            val progress = android.widget.ProgressBar(this)
+            val size = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            val root = android.widget.FrameLayout(this)
+            root.addView(progress, android.widget.FrameLayout.LayoutParams(
+                size, size, android.view.Gravity.CENTER))
+            setContentView(root)
+            startup.observe(showLoadedMap)
+            return
+        }
         super.onCreate(savedInstanceState)
         if (savedInstanceState?.getInt("background_location_warning_process") == android.os.Process.myPid()) {
             backgroundLocationWarning.shownState = savedInstanceState.getInt("background_location_warning_state")
+            if (savedInstanceState.containsKey("track_settings_start")) {
+                trackSettingsStart = savedInstanceState.getBoolean("track_settings_start")
+            }
         }
         // initialize the default settings
         PreferenceManager.setDefaultValues(this, R.xml.preferences_general, false)
@@ -492,12 +524,14 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
                         controlTrack(mTrackItem)
                     else
                         checkBatteryOptimize()
-                } else if (locationReady) {
+                } else if (locationReady && Manifest.permission.ACCESS_BACKGROUND_LOCATION !in permissions) {
+                    // Only the foreground grant advances to the next permission step.
                     askBackgroundPerm(mTrackItem)
                     return
                 }
                 mTrackItem = null
                 mapTrackTogglePending = false
+                mapFragment?.refreshTrackStatusButton()
             }
 
             else -> super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -683,7 +717,8 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             )
 
             R.id.menu_share_log -> {
-                shareLog()
+                startActivityForResult(Intent(this, com.nextgis.mobile.diagnostics.DiagnosticActivity::class.java),
+                    com.nextgis.mobile.diagnostics.DiagnosticActivity.LEGACY)
                 return true
             }
 
@@ -702,6 +737,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     public fun askBackgroundPerm(item: MenuItem?) {
+        if (trackSettingsStart != null) return
         if ((item != null || mapTrackTogglePending) && TrackerService.hasRecordingSession(this)) {
             controlTrack(item)
             mTrackItem = null
@@ -766,8 +802,18 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             @RequiresApi(api = Build.VERSION_CODES.Q)
             override fun afterAndroid10(hasBackgroundPermission: Boolean) {
                 if (!hasBackgroundPermission) {
-                    mTrackItem = item
-                    requestbackgroundLocationPermissions()
+                    // A repeated runtime request may close immediately on some devices.
+                    trackSettingsStart = toggleTrack
+                    mTrackItem = null
+                    mapTrackTogglePending = false
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null)))
+                    } catch (error: android.content.ActivityNotFoundException) {
+                        trackSettingsUnavailable()
+                    } catch (error: SecurityException) {
+                        trackSettingsUnavailable()
+                    }
                 } else {
                     if (toggleTrack) controlTrack(item)
                     else
@@ -783,6 +829,23 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
                 mapFragment?.refreshTrackStatusButton()
             }
         })
+    }
+
+    private fun trackSettingsUnavailable() {
+        trackSettingsStart = null
+        mapFragment?.refreshTrackStatusButton()
+        Toast.makeText(this, com.nextgis.maplibui.R.string.no_activity_found, Toast.LENGTH_LONG).show()
+    }
+
+    private fun resumeTrackSettings() {
+        val start = trackSettingsStart ?: return
+        trackSettingsStart = null
+        mapFragment?.refreshTrackStatusButton()
+        if (TrackerService.hasRecordingSession(this) ||
+            !TrackerService.isSystemLocationEnabled(this) ||
+            !com.nextgis.maplib.util.PermissionUtil.hasLocationPermissions(this) ||
+            !com.nextgis.maplib.util.PermissionUtil.hasBackgroundLocationPermissions(this)) return
+        if (start) controlTrack(null) else checkBatteryOptimize()
     }
 
     public fun checkBatteryOptimize(){
@@ -828,17 +891,23 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     private fun shareLayerBackups() {
-        try {
-            val file = LayerBackupManager.zipBackupsForShare(this)
-            if (file == null) {
-                Toast.makeText(this, com.nextgis.maplib.R.string.error_empty_dataset, Toast.LENGTH_LONG)
-                    .show()
-                return
+        val weakOwner = java.lang.ref.WeakReference(this)
+        if (LayerBackupManager.prepareShare(applicationContext) { file, failure ->
+            val owner = weakOwner.get() ?: return@prepareShare
+            if (owner.isDestroyed || owner.isFinishing ||
+                !owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            ) return@prepareShare
+            when {
+                failure != null -> {
+                    HyperLog.w(Constants.TAG, "Cannot prepare layer backup archive", failure)
+                    Toast.makeText(owner, R.string.layer_backups_share_error, Toast.LENGTH_LONG).show()
+                }
+                file == null -> Toast.makeText(owner, com.nextgis.maplib.R.string.error_empty_dataset,
+                    Toast.LENGTH_LONG).show()
+                else -> UiUtil.share(file, "application/zip", owner, true)
             }
-            UiUtil.share(file, "application/zip", this, true)
-        } catch (ignored: IOException) {
-            HyperLog.w(Constants.TAG, "MainActivity.shareLayerBackups: " + ignored.message, ignored)
-            Toast.makeText(this, R.string.layer_backups_share_error, Toast.LENGTH_LONG).show()
+        }) {
+            Toast.makeText(this, R.string.layer_backups_preparing, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1239,6 +1308,11 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         //http://stackoverflow.com/questions/10114324/show-dialogfragment-from-onactivityresult
         //http://stackoverflow.com/questions/16265733/failure-delivering-result-onactivityforresult/18345899
         super.onActivityResult(requestCode, resultCode, data)
+        com.nextgis.maplib.util.FieldTrace.event("ui.activity_result", "request", requestCode, "result", resultCode)
+        if (requestCode == com.nextgis.mobile.diagnostics.DiagnosticActivity.LEGACY) {
+            if (resultCode == RESULT_OK) shareLog()
+            return
+        }
         if (AppUpdateManager.onInstallationResult(this, requestCode, resultCode)) return
         if (DebugCompanionInstaller.onActivityResult(this, requestCode, null)) return
 
@@ -1746,6 +1820,13 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
     override fun onResume() {
         super.onResume()
+        if (waitingForMap) {
+            if (!(application as MainApplication).startupMap.isLoading) {
+                window.decorView.post(showLoadedMap)
+            }
+            return
+        }
+        resumeTrackSettings()
         if (recheckPermissionsOnResume) {
             recheckPermissionsOnResume = false
             Handler(Looper.getMainLooper()).postDelayed({
@@ -1979,6 +2060,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (waitingForMap) return
         if (hasFocus && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
             backgroundLocationWarning.refresh()
         }
@@ -1987,6 +2069,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
 
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        if (waitingForMap) return false
         menu.findItem(R.id.menu_render_memory)?.isVisible = mapFragment?.hasRenderMemoryRestrictions() == true
         if (null != mLayersFragment && !mLayersFragment!!.isDrawerOpen) {
             mapFragment?.refreshTrackStatusButton()
@@ -1996,7 +2079,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         else if (mapFragment!!.isEditMode) showEditToolbar()
 
         val log = menu.findItem(R.id.menu_share_log)
-        log?.setVisible(Logger.isExportEnabled(mPreferences))
+        log?.isVisible = true
         updateMapRotationMenuItem(menu.findItem(R.id.menu_map_rotation))
 
         return super.onPrepareOptionsMenu(menu)
@@ -2009,10 +2092,19 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (waitingForMap) {
+            super.onSaveInstanceState(outState)
+            pendingMapState?.let { original ->
+                outState.clear()
+                outState.putAll(original)
+            }
+            return
+        }
         outState.putString("startup_update_session", StartupUpdateCheckScheduler.PROCESS_SESSION)
         outState.putBoolean("startup_update_completed", startupUpdateCheck.isComplete)
         outState.putInt("background_location_warning_state", backgroundLocationWarning.shownState)
         outState.putInt("background_location_warning_process", android.os.Process.myPid())
+        trackSettingsStart?.let { outState.putBoolean("track_settings_start", it) }
         super.onSaveInstanceState(outState)
     }
 
@@ -2137,6 +2229,10 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     override fun onDestroy() {
+        if (waitingForMap) {
+            (application as MainApplication).startupMap.remove(showLoadedMap)
+            window.decorView.removeCallbacks(showLoadedMap)
+        }
         backgroundLocationWarning.close()
         trackPowerWarning.close()
         HyperLog.v(Constants.TAG, "MainActivity.onDestroy")

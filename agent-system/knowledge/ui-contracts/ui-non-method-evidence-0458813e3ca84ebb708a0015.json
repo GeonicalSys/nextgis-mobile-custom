@@ -39,11 +39,11 @@
       "value": {
         "repository": "maplibui",
         "path": "src/main/res/values-ru/strings.xml",
-        "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review.",
+        "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review. 230 review. Russian copy distinguishes an Android service refusal from a deferred Collector repair. The project chooser still uses the connection, selected item and admission checks. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The Russian WebGIS switch label and repair summary use the same three ordered counts as the English version. Existing project selection and import keys are unchanged.",
         "contract_ids": [
           "UI-MOBILE-PROJECT-LOAD"
         ],
-        "sha256": "b11810c2cd4fca7f0cb88de43a9efd571c2ff01c53fd42b2952a35715d351963"
+        "sha256": "6231da59f6f3e8dc01edb2b0e3624b495a093d2e79f58212e5eee513befad19f"
       }
     }
   },

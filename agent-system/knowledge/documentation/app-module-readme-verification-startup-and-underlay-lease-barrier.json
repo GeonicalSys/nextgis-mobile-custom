@@ -34,8 +34,13 @@
       "value": [
         "ProjectSyncRunnerTest перед созданием синтетических проектов ждёт завершения",
         "pending стартовой миграции подложек и активных workspace operations, до 30 секунд.",
-        "Общий VerificationTestRunner также ждёт marker за отложенными startup callbacks,",
-        "чтобы штатное восстановление журнала завершилось до создания synthetic очередей.",
+        "При повторном запуске основной процесс открывает карту в очереди MobileStartup.",
+        "Пока карта загружается, MainActivity показывает индикатор и откладывает",
+        "восстановление фрагментов. StartupMapNativeTest проверяет отклик окна,",
+        "его пересоздание и открытие карты после задержки. При первом запуске",
+        "начальные слои по-прежнему создаются до открытия главного окна.",
+        "VerificationTestRunner ждёт завершения постановки фоновых задач и проверки",
+        "журнала восстановления в этой очереди до создания тестовых проектов.",
         "Только выбранный ProjectRecoveryColdSyncTest дополнительно снимает probe",
         "ProjectRecoveryGuard до Application.onCreate и создания первой модели карты.",
         "Область recovery-cold-sync проверяет фоновые SQLite/restore/delivery пути",
@@ -50,7 +55,7 @@
         "ProjectOperationCoordinator LAYER_FILL lease удерживается до cleanup/finally.",
         "Смена владельца отменяет публикацию; существующий OSM и уже загруженные tiles",
         "не заменяются. Скрытый нижний OSM, URL и диапазон масштабов сохраняются.",
-        "Readiness ожидается вне main в остатке прежнего startup deadline 30 секунд.",
+        "На ожидание готовности вне главного потока отводится общий срок подготовки.",
         "DefaultBasemapInitializerTest проверяет worker/main, отказ/замену владельца и lease;",
         "DefaultBasemapStartupTest проверяет реальный холодный ZIP, heartbeat main, tile hash",
         "и завершённый cleanup, без preseed или обхода production initialization.",
@@ -61,7 +66,8 @@
         "значение setValue является суммой compressed bytes, а revision не считается числом entry.",
         "Cold case повторно проверяет dispatch main, монотонный прогресс и завершение",
         "настоящего ZIP: не более 30 секунд без прогресса и 120 секунд на весь cold test.",
-        "Общий startup barrier 30 секунд для остальных fixtures и host budgets не меняются.",
+        "Для остальных сценариев общий срок подготовки на эмуляторе составляет 90 секунд,",
+        "на физическом устройстве — 30 секунд.",
         ""
       ]
     }

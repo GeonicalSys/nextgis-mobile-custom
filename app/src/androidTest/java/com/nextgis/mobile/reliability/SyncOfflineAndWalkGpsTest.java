@@ -139,6 +139,7 @@ public class SyncOfflineAndWalkGpsTest {
         String name = "ngw-account-sync-" + Integer.toHexString(account.hashCode());
         WorkManager work = WorkManager.getInstance(app);
         try {
+            long lastSync = preferences.getLong(SettingsConstants.KEY_PREF_LAST_SYNC_TIMESTAMP, 0);
             SyncAccountWorker.scheduleSoon(app, account, 60);
             SystemClock.sleep(2000);
             java.util.List<WorkInfo> pending = work.getWorkInfosForUniqueWork(name).get(5, TimeUnit.SECONDS);
@@ -155,6 +156,8 @@ public class SyncOfflineAndWalkGpsTest {
             WorkInfo completed;
             do {
                 completed=work.getWorkInfosForUniqueWork(name).get(5,TimeUnit.SECONDS).get(0);
+                assertEquals(pending.get(0).getId(), completed.getId());
+                assertFalse("The absent account must never start a full sync", NGWSyncService.isSyncStarted());
                 if(completed.getState().isFinished())break;
                 Thread.sleep(50);
             } while(SystemClock.elapsedRealtime()<deadline);
@@ -166,6 +169,19 @@ public class SyncOfflineAndWalkGpsTest {
                     +" connected="+new NetworkUtil(app).isNetworkAvailable()
                     +" validated="+(capabilities!=null&&capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED));
             assertEquals(state,WorkInfo.State.SUCCEEDED,completed.getState());
+            // Reconnecting releases both account work and the independent project outbox.
+            // A global DATA_SYNC lease alone cannot identify which job owns it.
+            long idleDeadline = SystemClock.elapsedRealtime() + 10000;
+            while (ProjectOperationCoordinator.isDataSyncActive()) {
+                assertFalse("Unexpected account sync during local delivery", NGWSyncService.isSyncStarted());
+                boolean delivering = work.getWorkInfosByTag("local-changes-upload").get(5, TimeUnit.SECONDS)
+                        .stream().anyMatch(w -> w.getState() == WorkInfo.State.RUNNING);
+                if (!ProjectOperationCoordinator.isDataSyncActive()) break;
+                assertTrue("Project held without an independent local upload", delivering);
+                assertTrue("Local delivery did not release the project", SystemClock.elapsedRealtime() < idleDeadline);
+                Thread.sleep(50);
+            }
+            assertEquals(lastSync, preferences.getLong(SettingsConstants.KEY_PREF_LAST_SYNC_TIMESTAMP, 0));
             assertFalse(NGWSyncService.isSyncStarted());
             assertFalse(ProjectOperationCoordinator.isDataSyncActive());
         } finally { work.cancelUniqueWork(name).getResult().get(5, TimeUnit.SECONDS); }

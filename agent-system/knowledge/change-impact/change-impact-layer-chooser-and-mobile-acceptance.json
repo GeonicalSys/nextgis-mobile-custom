@@ -63,6 +63,7 @@
           "tools/run_mobile_tests.py",
           "tools/mobile_build_identity.py",
           "tools/mobile_test_support.py",
+          "tools/mobile_full_retry.py",
           "tools/mobile_test_project.py",
           "tools/mobile-test-plan.json",
           "tools/verify-mobile-tests.ps1",

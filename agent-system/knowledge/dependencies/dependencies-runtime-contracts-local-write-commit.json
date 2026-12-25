@@ -71,7 +71,8 @@
         "callers": [
           "maplib",
           "maplibui"
-        ]
+        ],
+        "contract": "The first writable workspace open inventories ready pre-upgrade operations and preserves their values. The owning map commits the exact acknowledged identities. Newer edits, form holds, changed targets and transfer files remain independent."
       }
     }
   },

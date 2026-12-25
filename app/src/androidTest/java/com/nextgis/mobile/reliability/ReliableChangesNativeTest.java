@@ -35,7 +35,10 @@ public class ReliableChangesNativeTest {
             assertFalse(f.send());assertEquals(1,f.pending(f.layer));assertNotNull(f.layer.getFeature(id));
             String operation=receipt(f).id;assertEquals(UploadOperationJournal.UNCERTAIN,receipt(f).state);
             endpoint.creationReply=null;assertFalse(f.send());assertEquals(1,endpoint.mutations.size());
-            endpoint.serveFeatures=true;assertTrue(f.layer.reconcileCreatedFeature(operation,42));
+            endpoint.resourceMetadata=LocalChangesUploadTest.lisaResourceMetadata(false).toString();
+            endpoint.serveFeatures=true;assertTrue(f.send());assertTrue(f.send());
+            assertEquals(operation,receipt(f).id);
+            assertEquals(42,receipt(f).remoteId);
             assertEquals(0,f.pending(f.layer));assertNotNull(f.layer.getFeature(42));assertEquals(1,endpoint.mutations.size());
         }
     }
@@ -54,6 +57,10 @@ public class ReliableChangesNativeTest {
             LocalChangesUploadTest.Fixture f=new LocalChangesUploadTest.Fixture(endpoint)) {
             f.savedLine(f.layer,false);endpoint.status=503;assertFalse(f.send());
             endpoint.status=200;assertFalse(f.send());assertEquals(1,endpoint.mutations.size());assertEquals(1,f.pending(f.layer));
+            endpoint.resourceMetadata=LocalChangesUploadTest.lisaResourceMetadata(false).toString();
+            endpoint.serveFeatures=true;
+            assertTrue(f.send());assertTrue(f.send());assertEquals(2,endpoint.mutations.size());
+            assertEquals(1,endpoint.featureWrites.get());assertEquals(0,f.pending(f.layer));
         }
     }
     @Test public void failedFormSaveHoldSurvivesRetryUntilItsOwnOperationCompletes() throws Exception {
@@ -73,13 +80,19 @@ public class ReliableChangesNativeTest {
             long id=f.savedLine(f.layer,false);
             File folder=new File(f.layer.getPath(),Long.toString(id));assertTrue(folder.mkdirs());
             Files.write(new File(folder,"synthetic-photo.bin").toPath(),new byte[]{9,2,7,1});
-            ContentValues collision=new ContentValues();collision.put("_id",42);
-            collision.put(Constants.FIELD_GEOM,f.layer.getFeature(id).getGeometry().toBlob());
-            collision.put("name","synthetic collision");
-            assertTrue(f.map.getDatabase(false).insert(f.layer.getPath().getName(),null,collision)>=0);
-            assertFalse(f.send());assertEquals(UploadOperationJournal.ACCEPTED,receipt(f).state);
-            assertEquals(42,receipt(f).remoteId);
-            assertEquals(1,f.map.getDatabase(false).delete(f.layer.getPath().getName(),"_id=42",null));
+            // An occupied ID now gets a separate durable local mapping. Simulate
+            // an actual failure saving the ACK after the successful HTTP POST.
+            f.map.getDatabase(false).execSQL("CREATE TRIGGER fail_test_ack BEFORE UPDATE OF _id ON "
+                    + f.layerBasename + " WHEN NEW._id = 42 BEGIN SELECT RAISE(ABORT,'fixture ACK failure'); END");
+            try {
+                assertFalse(f.send());
+                assertEquals(UploadOperationJournal.ACCEPTED,receipt(f).state);
+                assertEquals(42,receipt(f).remoteId);
+                assertEquals(1,f.pending(f.layer));
+                assertTrue(new File(folder,"synthetic-photo.bin").isFile());
+            } finally {
+                f.map.getDatabase(false).execSQL("DROP TRIGGER fail_test_ack");
+            }
             f.layer.setSyncDirection(2);assertTrue(f.layer.save());assertTrue(f.map.save());f.cancelJobs();
             assertTrue(context.getSharedPreferences("reliable-creation-boundary",0).edit()
                     .putString("operation",receipt(f).id).putLong("local_id",id)

@@ -41,10 +41,11 @@
         "requires": [
           "SelectNGWResourceDialog.fillConnections(activity, accountManager)",
           "new Intent(activity, NGWLoginActivity.class)",
-          "loadFromConnection(activity, (Connection) connections.getChild(0))"
+          "loadFromConnection(activity, (Connection) connections.getChild(0))",
+          "if (!live(activity))"
         ],
         "forbids": [],
-        "sha256": "ae1605b9d2025f54e1408ed49027b808d3ec143cd8838aab93cca35c089632ec"
+        "sha256": "d42d10d8af00498189d9b8d4cddb04732b80119baa28cd477ea8c86fec7eb553"
       }
     }
   },

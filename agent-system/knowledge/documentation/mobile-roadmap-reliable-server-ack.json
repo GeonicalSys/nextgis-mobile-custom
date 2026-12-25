@@ -4,25 +4,25 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "PASS",
     "merge": "merged",
     "runtime_verification": "PASS",
-    "release": "unpublished",
-    "retention": "Разработка и слияние завершены. Сохранить исходные планы и адресные квитанции; оставшиеся Full, физическая/живая приёмка и выпуск учитываются отдельно."
+    "release": "published",
+    "retention": "Выпуск 230. Проверены потеря ответа, повтор и подтверждение доставки. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
@@ -66,23 +66,22 @@
             "test_sha256": "dc8fd01caddb32338128cdc1891e71de214ce44dc7e8c2be2f86f3189c5da13e",
             "scope": "related emulator only; not Full/physical/production admission"
           }
-        }
+        },
+        "goal": "Закрыта в объёме выпуска 230.",
+        "runtime_verification": "Проверены потеря ответа, повтор и подтверждение доставки.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230."
       }
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## REL-01 Достоверное подтверждение отправки",
+        "### REL-01 Достоверное подтверждение отправки",
         "",
-        "Приоритет P0. Разработка завершена и слита 14.11.2026 в App #98 с принятыми pins библиотек; адресная проверка эмулятора уже выполнена.",
-        "",
-        "Осталось: завершить Full и физическую приёмку очереди на текущей сборке — неверный ID, потерянный ответ, остановка/перезапуск, поздняя правка и отсутствие повторного POST после сверки. Неподтверждённое создание остаётся для явной сверки; гарантии однократного создания без серверной поддержки не заявляются. Выпуск не выполнен.",
-        "",
-        "Исходный запрос, реализованное поведение и прежние результаты сохранены в [снимке реализации](mobile-history.md#снимок-реализации-20261114).",
+        "Проверены потеря ответа, повтор и подтверждение доставки.",
         ""
       ]
     },
@@ -115,7 +114,13 @@
       }
     }
   },
-  "relations": [],
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
   "provenance": {
     "manifest": "agent-system/provenance/documentation.json",
     "scopes": [

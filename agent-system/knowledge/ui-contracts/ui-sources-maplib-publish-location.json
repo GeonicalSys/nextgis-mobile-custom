@@ -43,13 +43,14 @@
           "UserLocationGeometry.overlayFeaturesForScale(",
           "lastUserLocationPoint",
           "lastUserLocationAccuracyMeters",
-          "lastUserHeadingTrueDegrees"
+          "lastUserHeadingTrueDegrees",
+          "MapLibreMap map = liveLocationMap()"
         ],
         "forbids": [
           "animateCamera(",
           "moveCamera("
         ],
-        "sha256": "b774f13cc609d20ee58872f5737d9ed806721e899b601979ad715ff08a796734"
+        "sha256": "f03917bd60999f3d5d92e20e9b79f636632cca0adb1c922b57b98dbf1d076a41"
       }
     }
   },

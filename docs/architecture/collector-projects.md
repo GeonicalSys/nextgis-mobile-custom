@@ -1,8 +1,9 @@
 ---
 title: Collector projects, composition sync и backups
 type: architecture
-last_verified: 2026-11-02
+last_verified: 2026-12-13
 related_code:
+  - maplib/src/main/java/com/nextgis/maplib/util/CollectorCatalog.java
   - maplib/src/main/java/com/nextgis/maplib/datasource/GeoMultiPolygon.java
   - maplib/src/main/java/com/nextgis/maplib/datasource/LayerContentProvider.java
   - maplib/src/main/java/com/nextgis/maplib/datasource/ngw/CollectorProjectItem.java
@@ -53,7 +54,7 @@ related_code:
 
 ```text
 NGW Collector resource
-  → Add layer «Загрузить проект» (keyname lisa) или SelectNGWResourceActivity/Dialog
+  → Add layer «Загрузить проект» (доступные проекты выбранного входа) или SelectNGWResourceActivity/Dialog
   → CollectorProjectMetadata (maplib)
   → CollectorProjectRegistry (maplibui)
   → isolated workspace + map
@@ -62,13 +63,16 @@ NGW Collector resource
   → project switch in MainActivity
 ```
 
-Первый пункт меню добавления слоя «Загрузить проект» ищет в Веб ГИС группу с
-`keyname=lisa` (общий ключ для Lisa и Belka) и показывает `collector_project`
-внутри неё, включая вложенные группы, отдельными строками с radio, разделителями
-и прокруткой, если список длиннее экрана. Загрузка начинается по кнопке
-«Загрузить». Импорт дальше тот же, что у ручного
-выбора Collector в дереве NGW. Пункт «Добавить слой NGW по URL» скрыт, код
-сохранён.
+Пункт «Загрузить проект» получает ресурсы collector_project выбранного входа.
+Современный ответ содержит страницы с полями items, offset и total_count.
+Проверяются состав, смещение и общее число ресурсов. Прежние серверы могут
+вернуть массив. При отсутствии поиска приложение обходит доступные группы
+от корня с защитой от циклов. Сетевая ошибка на промежуточной странице
+останавливает показ неполного списка. Список сохраняет путь и номер для
+различения одноимённых проектов. Импорт начинается по кнопке «Загрузить».
+Перед импортом повторно проверяются класс и номер выбранного ресурса.
+Дальше действует общий путь импорта из дерева NGW. Пункт добавления слоя
+по URL остаётся скрытым.
 
 `Connection.NGWResourceTypeCollector` — обязательный тип ресурса форка.
 Collector project идентифицируется стабильным `project_uid`, построенным из
@@ -125,8 +129,14 @@ import и composition sync создают raster styles через один
   используют экземпляр, оставшийся от ранее открытого проекта.
 - Project metadata хранит identity, district, composition sync state и время
   последней проверки. `resmeta.items.district` — ключ одного района; поле
-  `district` у объектов может перечислять несколько имён через `, `, и фильтр
-  ищет вхождение ключа (`fld_district__like`), а не равенство всей строки.
+  `district` у объектов может перечислять несколько имён через запятую.
+  Запрос `fld_district__like` отбирает кандидатов. При импорте и полном чтении
+  приложение оставляет точные совпадения ключа после удаления пробелов по краям.
+  До обмена приложение читает описание проекта. Пустой `resmeta.items` снимает
+  район. При недоступности описания остаётся последняя локальная настройка.
+  Для диагностического сравнения SYNC-01 общая отметка относится ко всему слою.
+  Для района отдельно сверяются число кандидатов, ID выборки и повторная отметка.
+  Совпадение не отменяет загрузку. История и очередь отправки не меняются.
 - Ручные NGW-слои должны маршрутизироваться в активный проект предсказуемо.
 - Переключение проекта сначала сохраняет текущую карту, затем активирует другую.
 - Общий process-wide coordinator удерживает active project identity на всё время

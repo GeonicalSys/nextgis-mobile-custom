@@ -4,7 +4,7 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "planned",
+  "status": "active",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
@@ -17,23 +17,23 @@
   },
   "lifecycle": {
     "goal": "open",
-    "implementation": "unknown",
+    "implementation": "implemented",
     "source_verification": "UNKNOWN",
     "merge": "unknown",
     "runtime_verification": "UNKNOWN",
-    "release": "unknown",
-    "retention": "Keep the removed provider's constraints at their pinned source and preserve the direct route's existing cache identity and geometry."
+    "release": "published",
+    "retention": "Подтверждена только часть задачи в 230. Оставшаяся работа указана в актуальной карточке."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "The cache budget proposal remains dependent on PERF-01 and MVT-01.",
+        "goal": "P1. Сравнить повторные чтения SQLite, пакетное получение геометрии и атрибутов и повторную сборку тайлов. По результатам PERF-01 выбрать, нужен ли дополнительный кэш в памяти или упрощение геометрии для экрана.",
         "implementation": "The former two-worker and queue-16 claims describe the old HTTP provider. App 89 adopts direct SQLite with shared disk-cache and epoch contracts. Classic conversion retains its documented preview and overlay paths.",
         "source_verification": "Use the adopted source to select new cache/queue constraints. The roadmap's proposed panning, invalidation and work-budget comparison still needs its own oracle.",
         "merge": "The old renderer's retirement is merged. A bounded-cache proposal under the current route has separate admission.",
         "runtime_verification": "Compare cold/warm work and fast pan, sync and project-switch cancellation while preserving full geometry.",
-        "release": "Release scope follows the specific future performance work and its acceptance.",
+        "release": "В 230 приняты только короткие сценарии. Расширенные проверки учитываются отдельно.",
         "references": [
           {
             "repository": "android_projects/android_gisapp/maplib",
@@ -55,14 +55,11 @@
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## MVT-02 Производительность и ограниченный кэш",
+        "## MVT-02 Сокращение повторной работы при отрисовке",
         "",
-        "Приоритет P1. Частично реализовано: прямой SQLite-путь уже имеет ограниченный дисковый кэш, identity проекта/слоя/версии данных, ограничения очереди и отмену устаревшей работы. Прежнее требование «добавить кэш» целиком больше не актуально; исходный план и ограничения старого provider сохранены в [истории](mobile-history.md).",
+        "P1. Сравнить повторные чтения SQLite, пакетное получение геометрии и атрибутов и повторную сборку тайлов. По результатам PERF-01 выбрать, нужен ли дополнительный кэш в памяти или упрощение геометрии для экрана.",
         "",
-        "Осталось по результатам PERF-01 и MVT-01 измерить повторное чтение геометрии/атрибутов, batch-чтение и повторную сборку одного тайла. Дополнительный RAM-кэш и упрощение для отображения вводить только при подтверждённой пользе. Измерить бюджеты времени, вершин и байтов; не выдавать неполный тайл как успешный.",
-        "",
-        "Приёмка: повторный просмотр уменьшает DB/encode работу; sync сразу делает старый кэш непригодным; быстрый pan и смена проекта отменяют устаревшую работу. Исходная бизнес-геометрия сохраняется. Действующие ограничения памяти, worker/очереди, сериализация слоя и classic fallback сохраняются. Расширение на редактируемые слои — отдельное решение после проектирования edit/sync; обычные стили, custom icons и rule styles продолжают работать через поддерживаемый путь.",
-        "",
+        "Повторный просмотр области должен уменьшать работу с БД и кодирование. Не допускать устаревшей карты после обмена, незавершённого тайла со статусом готовности или изменения исходной геометрии. Сохранить ограничения памяти и очереди, поддержку классических стилей и значков.",
         ""
       ]
     },
@@ -88,6 +85,11 @@
     {
       "type": "depends_on",
       "target": "lisa:mobile:task:mobile-roadmap-mvt-correctness-and-freshness",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
       "status": "source_backed"
     }
   ],

@@ -1,0 +1,59 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:task:mobile-roadmap-field-diagnostic-session",
+  "kind": "task",
+  "owner": "android_projects/android_gisapp",
+  "topic": "documentation",
+  "status": "historical",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [],
+    "scope_refs": [
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
+    ],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "complete",
+    "implementation": "implemented",
+    "source_verification": "NOT_RUN",
+    "merge": "not_applicable",
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Проверены запись проблемы, восстановление, отправка и получение события и закрытого архива поддержкой. Сохранить ссылки на исходные условия и результаты отдельных проверок."
+  },
+  "facets": {
+    "view-path": {
+      "role": "published_markdown_path",
+      "value": "docs/roadmap/mobile-history.md"
+    },
+    "body": {
+      "role": "markdown_body_lines",
+      "value": [
+        "### DIAG-01 Полная запись воспроизведения ошибки на телефоне",
+        "",
+        "Проверены запись проблемы, восстановление, отправка и получение события и закрытого архива поддержкой.",
+        ""
+      ]
+    },
+    "legacy-id": {
+      "role": "published_roadmap_alias",
+      "value": "DIAG-01"
+    }
+  },
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
+  "provenance": {
+    "manifest": "agent-system/provenance/documentation.json",
+    "scopes": [
+      "lisa:mobile:task:mobile-roadmap-field-diagnostic-session"
+    ]
+  }
+}

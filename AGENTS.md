@@ -137,6 +137,12 @@ current manifest/hashes и обновляет discovery до impact, включ�
 нагрузка и реальная офлайн-проверка по USB. Full включает шесть real-window profiles
 620 dpi/font 200%, а квитанция должна содержать `real_window_matrix`.
 После Full выполняй `-Scope Check-Publication` перед publisher dry-run.
+
+После исправления только тестов сохраняй пройденные методы на обоих
+устройствах. Повторяй только незачтённые и связанные с ними этапы через
+`-Scope Full -RetryFailedFrom <каталог> -TestFixReason <причина>`.
+Сохраняй историю попыток. Для изменённого приложения нужен новый Full.
+
 Сверяй точные исходники, gitlink подмодулей, хеши APK, матрицу устройств и
 свежесть квитанции по [порядку выпуска](docs/runbooks/release-apk.md).
 

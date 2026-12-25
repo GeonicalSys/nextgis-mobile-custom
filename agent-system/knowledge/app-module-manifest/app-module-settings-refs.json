@@ -42,6 +42,7 @@
         "diagnosticDeliveryChecks",
         "diagnostic-reports",
         "sync_all_projects",
+        "sync_auto_conflicts",
         "track_recording_mode",
         "feature_label_field",
         "map_show_loc",
@@ -133,6 +134,11 @@
     {
       "type": "depends_on",
       "target": "lisa:mobile:contract:config-keys-preferences-sync-all-projects",
+      "status": "source_backed"
+    },
+    {
+      "type": "depends_on",
+      "target": "lisa:mobile:contract:config-keys-preferences-sync-auto-conflicts",
       "status": "source_backed"
     },
     {

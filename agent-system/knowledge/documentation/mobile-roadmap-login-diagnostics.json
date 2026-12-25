@@ -4,36 +4,36 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "active",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "open",
+    "goal": "complete",
     "implementation": "implemented",
     "source_verification": "PASS",
-    "merge": "open",
+    "merge": "merged",
     "runtime_verification": "PASS",
-    "release": "unpublished",
-    "retention": "Сохранять точный кандидат и адресные квитанции 17.11.2026; слияние, общий Full, выпуск и незавершённые условия учитывать отдельно."
+    "release": "published",
+    "retention": "Выпуск 230. Причины сбоев входа проверены в штатном журнале без вывода секретов. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
-        "goal": "По обычному экспорту журнала различать причины отказа входа в NextGIS ID.",
+        "goal": "Закрыта в объёме выпуска 230.",
         "implementation": "NGIDLoginDiagnostics и интерактивная интеграция NGIDUtils реализованы; пароль и нормализация имени сохранены.",
         "source_verification": "7 diagnostics unit и прежняя нормализация PASS в составе 92 адресных Java unit; verification APK build PASS.",
-        "merge": "Ветки доставки Desktop/App/Core/UI — codex/session-karniilp-01a1e5c4. Коммиты и отправка выполняются по отдельному поручению владельца 17.11.2026; слияние в основные ветки остаётся отдельной стадией.",
-        "runtime_verification": "По 9 native-сценариев смартфона и CPU-эмулятора PASS; обычный экспорт проверен после завершения асинхронной записи. Related не заменяет Full.",
-        "release": "Рабочее приложение не переустанавливалось; новый APK не опубликован.",
+        "merge": "Код данной функции входит в основную ветку maplibui. Это не устанавливает состав объединения всех правок 230.",
+        "runtime_verification": "Причины сбоев входа проверены в штатном журнале без вывода секретов.",
+        "release": "ЛИСА и БЕЛКА 3.1.2.36 опубликованы 13.12.2026. Условия допуска указаны в истории выпуска 230.",
         "references": [
           {
             "repository": "android_projects/android_gisapp/maplibui",
@@ -60,24 +60,14 @@
     },
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## AUTH-01 Диагностика входа в NextGIS ID",
+        "### AUTH-01 Диагностика входа в NextGIS ID",
         "",
-        "Приоритет P1. Состояние: реализовано локально и адресно проверено 17.11.2026; слияние и выпуск не выполнены.",
-        "",
-        "Причина: в опубликованном выпуске 3.1.2.31 (225) ЛИСА и БЕЛКА отправляли `client_id=null`, потому что при релизной пересборке отсутствовала настройка `client.id`. NextGIS ID вернул `401 invalid_client` при контрольном запросе. Приложение показывает «Соединение не установлено», а обычный экспорт журнала не содержит попытку входа и её результат. Причину удалось установить сравнением APK.",
-        "",
-        "Объём: писать в существующий локальный журнал начало и результат каждой отправленной попытки, связав их идентификатором. Указывать этап (получение токена или проверка профиля), хост сервера, длительность, исходный HTTP-статус при наличии ответа и категорию ошибки. Исключить логины, пароли, токены, параметры URL, заголовки и тела запросов и ответов.",
-        "",
-        "Владельцы: MaplibUI — этапы и результат входа; App — штатный экспорт журнала. Сохранить контракт входа `INV-NGID-LOGIN` и локальное журналирование `INV-LOCAL-LOG-STARTUP`. Новая автоматическая отправка событий не входит в задачу.",
-        "",
-        "Приёмка: в изолированной тестовой сборке проверить успешный вход, отказ в авторизации, ошибку сервера 5xx, сбой DNS или TLS, таймаут и некорректный ответ. В обычном экспорте видны связанные начало и результат каждой попытки, причины различимы, тестовые секреты отсутствуют.",
-        "17.11.2026 в MaplibUI добавлены связанные начало/результат попытки и этапов, безопасный хост, длительность, исходный HTTP-статус и категория отказа. Штатный экспорт HyperLog проверен на смартфоне A56/API37 и CPU-эмуляторе/API36: по 9 native-сценариев, включая прежний контракт входа, PASS. Проверены успех, 401, 503, DNS, TLS, настоящий таймаут чтения 180 с и некорректные token/profile ответы; уникальные тестовые секреты в экспорте отсутствуют. 7 новых diagnostics unit входят в адресный набор. Общая регрессия и выпуск остаются отдельными стадиями.",
-        "",
+        "Причины сбоев входа проверены в штатном журнале без вывода секретов.",
         ""
       ]
     },
@@ -108,6 +98,11 @@
     {
       "type": "evidenced_by",
       "target": "lisa:mobile:evidence:mobile-roadmap-night-verification-20261117",
+      "status": "source_backed"
+    },
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
       "status": "source_backed"
     }
   ],

@@ -54,6 +54,7 @@ class SharedStakeoutSession(context: Context, preferences: SharedPreferences, so
         }
 
         fun updateTarget(geometry: GeoGeometry) {
+            com.nextgis.maplib.util.FieldTrace.point("navigation.target",geometry)
             if (owns(this)) controller.updateTarget(geometry)
         }
 
@@ -62,6 +63,7 @@ class SharedStakeoutSession(context: Context, preferences: SharedPreferences, so
         }
 
         fun setForeground(value: Boolean) {
+            com.nextgis.maplib.util.FieldTrace.event("navigation.foreground","enabled",value)
             if (owns(this)) controller.setForeground(value)
         }
 

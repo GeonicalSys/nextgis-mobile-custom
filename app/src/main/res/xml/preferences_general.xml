@@ -58,6 +58,13 @@
             android:summary="@string/sync_all_projects_summary"
             android:singleLineTitle="false"
             app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:key="sync_auto_conflicts"
+            android:defaultValue="true"
+            android:title="@string/sync_auto_conflicts_title"
+            android:summary="@string/sync_auto_conflicts_summary"
+            android:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/other"
@@ -106,6 +113,13 @@
             android:title="@string/verbose_gnss_log"
             android:summary="@string/verbose_gnss_log_summary"
             />
+        <Preference
+            android:key="field_diagnostics"
+            android:persistent="false"
+            android:title="@string/field_title"
+            android:summary="@string/field_short"
+            android:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/maintenance_actions_title" app:iconSpaceReserved="false">

@@ -57,8 +57,13 @@ public final class UsageAnalytics implements Application.ActivityLifecycleCallba
         try {
         application.registerActivityLifecycleCallbacks(instance);
         PreferenceManager.getDefaultSharedPreferences(application).registerOnSharedPreferenceChangeListener(instance.preferences);
-        AccountManager.get(application).addOnAccountsUpdatedListener(accounts -> instance.changed(), instance.main, false);
         instance.io.execute(() -> {
+            try {
+                AccountManager.get(application).addOnAccountsUpdatedListener(
+                        accounts -> instance.changed(), instance.main, false);
+            } catch (RuntimeException unavailable) {
+                Log.w("MobileUsage", "Account observation unavailable");
+            }
             try {
                 instance.store = new UsageStore(application);
                 snapshot(application, instance.store, instance.session);

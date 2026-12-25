@@ -4,42 +4,37 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "planned",
+  "status": "historical",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
     "paths": [],
     "scope_refs": [
-      "lisa:mobile:resource:mobile-roadmap-layout"
+      "lisa:mobile:resource:mobile-roadmap-history-layout"
     ],
     "conditions": [],
     "unknown_behavior": "include_with_unknown_reason"
   },
   "lifecycle": {
-    "goal": "paused",
-    "implementation": "planned",
-    "source_verification": "NOT_RUN",
-    "merge": "not_applicable",
-    "runtime_verification": "NOT_RUN",
-    "release": "unpublished",
-    "retention": "Сохранить запрос и проверить общий каталог на нескольких уровнях дерева WebGIS и разных правах доступа."
+    "goal": "complete",
+    "implementation": "implemented",
+    "source_verification": "UNKNOWN",
+    "merge": "unknown",
+    "runtime_verification": "PASS",
+    "release": "published",
+    "retention": "Выпуск 230. Список доступных проектов проверен с разными правами, страницами и одноимёнными папками. Сохранить ссылки на исходные условия и результаты отдельных проверок."
   },
   "facets": {
     "view-path": {
       "role": "published_markdown_path",
-      "value": "docs/roadmap/mobile.md"
+      "value": "docs/roadmap/mobile-history.md"
     },
     "body": {
       "role": "markdown_body_lines",
       "value": [
-        "## MAP-02 Все доступные Collector-проекты в «Загрузить проект»",
+        "### MAP-02 Все доступные Collector-проекты в «Загрузить проект»",
         "",
-        "Приоритет P2. Запланировано по запросу от 26.11.2026. Владелец — Android. Сейчас список строится по каталогу с ключом `lisa`. Проекты КЛПХ могут находиться в отдельных папках на том же сервере. [Текущий загрузчик каталога](../../maplib/src/main/java/com/nextgis/maplib/util/LisaCatalogLookup.java).",
-        "",
-        "Показывать все ресурсы `collector_project`, которые доступны выбранной учётной записи в WebGIS, включая проекты в корне и во вложенных папках. Проверить поддержку постраничной выдачи на сервере. Для совпадающих имён показывать путь папки. При импорте использовать текущую привязку к учётной записи и ID проекта.",
-        "",
-        "Приёмка включает проекты в каталоге «ЛИСА», рядом с ним и в нескольких вложенных папках, два одинаковых названия, разные права у двух учётных записей и дерево с несколькими страницами. После переноса проекта в другую папку загрузка по его ID должна открывать существующий локальный проект.",
-        "",
+        "Список доступных проектов проверен с разными правами, страницами и одноимёнными папками.",
         ""
       ]
     },
@@ -52,7 +47,13 @@
       "value": "P2"
     }
   },
-  "relations": [],
+  "relations": [
+    {
+      "type": "evidenced_by",
+      "target": "lisa:mobile:evidence:mobile-roadmap-release-230",
+      "status": "source_backed"
+    }
+  ],
   "provenance": {
     "manifest": "agent-system/provenance/documentation.json",
     "scopes": [

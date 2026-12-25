@@ -44,8 +44,12 @@
           "!ProjectOperationCoordinator.isBusy()"
         ],
         "forbids": [],
-        "sha256": "091049dd40c118bc18305077888b3ecb1f706a5c2c27356a1b050e02864f75dd"
+        "sha256": "503ee5ff300dcb54dd9ef4d86166532b603d7c69e425bbb71a8ce1df117e10b0"
       }
+    },
+    "review-20261225-auto": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 091049dd40c118bc18305077888b3ecb1f706a5c2c27356a1b050e02864f75dd. Отправка по прежнему недоступна при активной работе и блокировке. Кнопка ручного завершения отсутствует."
     }
   },
   "relations": [],

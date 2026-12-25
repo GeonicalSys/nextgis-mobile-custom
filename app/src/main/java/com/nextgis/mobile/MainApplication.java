@@ -89,8 +89,12 @@ import org.maplibre.android.WellKnownTileServer;
  * Main application class
  * The initial layers create here. Also upgrade db from previous version is here too.
  */
-public class MainApplication extends GISApplication
+public class MainApplication extends GISApplication implements com.nextgis.maplibui.mapui.LocalChangesWorker.AttemptOwner
 {
+    @Override public com.nextgis.maplibui.mapui.LocalChangesWorker.UploadTally startUploadAttempt() {
+        return com.nextgis.mobile.util.SyncAttemptDiagnostics.immediateUpload(this);
+    }
+
     public static final String LAYER_OSM = "osm";
     public static final String LAYER_TRACKS = "tracks";
     private com.nextgis.mobile.location.BackgroundLocationController backgroundLocationController;
@@ -127,6 +131,21 @@ public class MainApplication extends GISApplication
         return backgroundLocationController != null && backgroundLocationController.isBackgroundWanted(sessionId);
     }
 
+    public final com.nextgis.mobile.util.StartupMapGate startupMap =
+            new com.nextgis.mobile.util.StartupMapGate();
+    private boolean preloadSavedMap;
+
+    @Override protected boolean deferSavedMapLoad() {
+        preloadSavedMap = isDefaultApplicationProcess();
+        return preloadSavedMap;
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        com.nextgis.mobile.util.AppDiagnostics.trimMemory(level);
+    }
+
     @Override
     public void onCreate() {
         if (com.nextgis.maplib.scripts.ProjectScriptProcess.isSandbox(this)) {
@@ -134,6 +153,7 @@ public class MainApplication extends GISApplication
             return;
         }
         initializeDiagnostics();
+        if (isDefaultApplicationProcess()) com.nextgis.mobile.diagnostics.FieldRecorder.install(this);
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("stale_sync_notifications");
         if (isDefaultApplicationProcess()) {
             com.nextgis.mobile.util.SyncNotifications.clearStaleProgress(this);
@@ -183,6 +203,7 @@ public class MainApplication extends GISApplication
         }
 
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("shared_track_migration");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.TRACK_MIGRATION);
         boolean trackMigrationFailed = false;
         if (isDefaultApplicationProcess()) {
             // Read legacy track schemas before opening map helpers can upgrade those databases.
@@ -193,6 +214,7 @@ public class MainApplication extends GISApplication
             }
         }
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("gis_application_load");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.MAP_BOOTSTRAP);
         super.onCreate();
         if (trackMigrationFailed) android.widget.Toast.makeText(this,
                 R.string.shared_tracks_migration_failed, android.widget.Toast.LENGTH_LONG).show();
@@ -209,22 +231,53 @@ public class MainApplication extends GISApplication
         NGWUtil.UUID = TrackerService.getUid(this);
 
         com.nextgis.mobile.util.AppDiagnostics.startupPhase("background_workers");
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.WORKER_SETUP);
         if (isDefaultApplicationProcess()) {
-            com.nextgis.mobile.util.AppUpdateWorker.schedule(this);
             com.nextgis.mobile.usage.UsageAnalytics.start(this);
             backgroundLocationController = new com.nextgis.mobile.location.BackgroundLocationController(this);
             backgroundLocationController.start();
-            com.nextgis.maplibui.mapui.TrackWorker.scheduleAll(this);
-            com.nextgis.maplibui.mapui.LocalChangesWorker.scheduleAll(this);
-            if (LegacyUnderlayMigrationContract.shouldScheduleSharedCatalogMigration(
-                    deferLegacyDebugWorkspace)) {
-                com.nextgis.maplibui.util.SharedUnderlayProjects.scheduleMigration(this);
+            // Keep project opening ahead of registry scans and recovery. Never join
+            // this queue from an Activity or hold the Application monitor while posting.
+            java.util.concurrent.ScheduledExecutorService startup =
+                    java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
+                            job -> new Thread(job, "MobileStartup"));
+            Handler main = new Handler(Looper.getMainLooper());
+            if (preloadSavedMap) startupMap.start(startup, main::post, this::loadStartupMap);
+            startup.execute(() -> scheduleStartupJob("updates",
+                    () -> com.nextgis.mobile.util.AppUpdateWorker.schedule(this)));
+            startup.execute(() -> scheduleStartupJob("tracks", () -> {
+                try (var ignored = com.nextgis.maplib.util.MapRuntimeDiagnostics.startupStep(
+                        com.nextgis.maplib.util.MapRuntimeDiagnostics.StartupPhase.TRACK_JOBS)) {
+                    com.nextgis.maplibui.mapui.TrackWorker.scheduleAll(this);
+                }
+            }));
+            startup.execute(() -> scheduleStartupJob("uploads", () -> {
+                try (var ignored = com.nextgis.maplib.util.MapRuntimeDiagnostics.startupStep(
+                        com.nextgis.maplib.util.MapRuntimeDiagnostics.StartupPhase.UPLOAD_JOBS)) {
+                    com.nextgis.maplibui.mapui.LocalChangesWorker.scheduleAll(this);
+                }
+            }));
+            if (LegacyUnderlayMigrationContract.shouldScheduleSharedCatalogMigration(deferLegacyDebugWorkspace)) {
+                startup.execute(() -> scheduleStartupJob("underlays",
+                        () -> com.nextgis.maplibui.util.SharedUnderlayProjects.scheduleMigration(this)));
             }
-            new Handler(Looper.getMainLooper()).postDelayed(
-                    () -> SyncRecoveryJournal.schedulePendingIfNeeded(this),
-                    3_000L);
+            startup.schedule(() -> {
+                SyncRecoveryJournal.schedulePendingIfNeeded(this);
+                main.post(this::onStartupJobsScheduled);
+            }, 3, java.util.concurrent.TimeUnit.SECONDS);
+            startup.shutdown(); // Execute already queued jobs, including delayed recovery.
         }
         com.nextgis.mobile.util.AppDiagnostics.startupFinished();
+    }
+
+    /** Main looper marker after the serial queue has checked pending recovery. */
+    protected void onStartupJobsScheduled() {}
+
+    private static void scheduleStartupJob(String name, Runnable job) {
+        try { job.run(); }
+        catch (RuntimeException failure) {
+            HyperLog.w(TAG, "Startup job deferred: " + name, failure);
+        }
     }
 
     /** Runs before the local crash logger, which must delegate to Sentry and Android. */
@@ -292,6 +345,9 @@ public class MainApplication extends GISApplication
     public MapBase getMapBase() {
         return getMap();
     }
+
+    /** Main-thread diagnostics must never initialize a map by calling getMap(). */
+    public MapBase loadedDiagnosticMap() { return startupMap.isLoading() ? null : mMap; }
 
     /** Retire only the captured live map; this does not wait for blocking renderer IO. */
     public synchronized boolean retireMapForStorageMove(MapBase expected) {

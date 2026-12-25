@@ -31,6 +31,7 @@ final class DiagnosticsExitInfo {
         result.put("android_api", Build.VERSION.SDK_INT);
         result.put("status", "unsupported");
         result.put("exits", java.util.Collections.emptyList());
+        result.put("exit_statistics", DiagnosticsExitStats.summary(context));
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 ActivityManager manager = context.getSystemService(ActivityManager.class);
@@ -117,6 +118,7 @@ final class DiagnosticsExitInfo {
         result.put("description", DiagnosticsPayloadLimiter.text(best.getDescription()));
         result.put("pss_kib", best.getPss());
         result.put("rss_kib", best.getRss());
+        ProcessWitness.attach(result, best, 0, -1);
         return result;
     }
 }

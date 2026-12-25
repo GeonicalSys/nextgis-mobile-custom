@@ -19,7 +19,9 @@ import com.nextgis.maplib.map.MapDrawable;
 import com.nextgis.maplib.util.Constants;
 import com.nextgis.maplib.util.NetworkUtil;
 import com.nextgis.maplib.util.NgwSyncIo;
+import com.nextgis.maplib.util.NgwServerPass;
 import com.nextgis.maplib.util.NgwSyncProgress;
+import com.nextgis.maplib.util.ProjectSyncState;
 import com.nextgis.maplib.util.SettingsConstants;
 import com.nextgis.maplib.util.SyncWorkspaceSession;
 import com.nextgis.maplib.util.SyncResultUtil;
@@ -58,6 +60,35 @@ public final class ProjectSyncRunner {
     }
 
     private ProjectSyncRunner() { }
+
+    private static final class RepairSummary extends ProjectSyncState.Tally {
+        final SyncAttemptDiagnostics diagnostics;
+        final java.util.Set<String> repaired = new java.util.HashSet<>();
+        final java.util.Set<String> review = new java.util.HashSet<>();
+        int confirmed;
+        RepairSummary(SyncAttemptDiagnostics diagnostics) { this.diagnostics = diagnostics; }
+
+        @Override public void recovery(SyncWorkspaceSession.Recovery step) {
+            if (diagnostics != null) diagnostics.recovery(step);
+        }
+
+        @Override public synchronized void observe(com.nextgis.maplib.api.ILayer layer, String phase,
+                int status, String request, int attempt, Throwable error) {
+            super.observe(layer, phase, status, request, attempt, error);
+            if ("policy_repaired".equals(phase)) repaired.add(layer.getPath().getAbsolutePath());
+            else if ("review_required".equals(phase)) review.add(layer.getPath().getAbsolutePath());
+            else if ("feature_confirmed".equals(phase) || "attachment_confirmed".equals(phase)) confirmed++;
+            if (diagnostics != null) diagnostics.observeLayer(layer,phase,status,request,attempt,error);
+        }
+
+        synchronized void store(Context context, Target target) {
+            if (repaired.isEmpty() && review.isEmpty()) return;
+            String summary = context.getString(com.nextgis.maplibui.R.string.sync_webgis_summary,
+                    repaired.size(),confirmed,review.size());
+            context.getSharedPreferences("webgis_sync_repairs",Context.MODE_PRIVATE)
+                    .edit().putString(target.path,summary).apply();
+        }
+    }
 
     public static boolean allProjects(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context)
@@ -139,7 +170,7 @@ public final class ProjectSyncRunner {
         SyncAttemptDiagnostics diagnostics = null;
         boolean handled = false;
         AppDiagnostics.operation(AppDiagnostics.Operation.SYNC, AppDiagnostics.Phase.START);
-        try {
+        try (NgwServerPass servers = NgwServerPass.begin()) {
             boolean all = allProjects(context);
             diagnostics = SyncAttemptDiagnostics.start(context, accounts,
                     recoveryTarget != null ? "recovery" : manual ? "manual" : "scheduled",
@@ -147,8 +178,10 @@ public final class ProjectSyncRunner {
                             : all ? "all_projects" : "active_project");
             ProjectOperationCoordinator.requireScopedSyncDependents();
             com.nextgis.maplib.service.NGWSyncService.markSyncStarted();
-            context.sendBroadcast(new Intent(SyncAdapter.SYNC_START).setPackage(context.getPackageName()));
-            notifications.sendNotification(context, SyncAdapter.SYNC_START, null);
+            NgwSyncProgress.publishUi(() -> {
+                context.sendBroadcast(new Intent(SyncAdapter.SYNC_START).setPackage(context.getPackageName()));
+                notifications.sendNotification(context, SyncAdapter.SYNC_START, null);
+            });
             List<Target> targets = plan(inventory(context), all, layerPath, recoveryTarget);
             if (diagnostics != null) diagnostics.plan(targets, accounts.size());
             SyncRecoveryJournal.enqueueOrThrow(context, targets, accounts, manual);
@@ -156,7 +189,9 @@ public final class ProjectSyncRunner {
             ownsProgress = NgwSyncProgress.ensureSession(context, Math.max(1, targets.size() * accounts.size()));
             for (Target target : targets) {
                 if (Thread.currentThread().isInterrupted() || generation != NgwSyncIo.captureGeneration()) break;
+                final long started = System.currentTimeMillis();
                 if (diagnostics != null) diagnostics.project(target);
+                RepairSummary repairs = new RepairSummary(diagnostics);
                 MapContentProviderHelper map = null;
                 SyncWorkspaceSession session = null;
                 boolean background = false;
@@ -175,7 +210,7 @@ public final class ProjectSyncRunner {
                                 context, target.mapFile(), app.getLayerFactory(), false);
                     }
                     session = new SyncWorkspaceSession(map, target.uid, generation,
-                            diagnostics == null ? null : diagnostics::observeLayer);
+                            repairs);
                     try (SyncWorkspaceSession.Scope scope = session.enter()) {
                         if (background && !map.load()) throw new IOException("Cannot load project map");
                         onMain(app::prepareProjectSyncState);
@@ -228,6 +263,7 @@ public final class ProjectSyncRunner {
                             int reasons = SyncResultUtil.FAILURE_NONE;
                             if (!complete) {
                                 reasons = SyncResultUtil.readAccountFailureReasons(bundle, part);
+                                repairs.failure(reasons);
                                 if (reasons == SyncResultUtil.FAILURE_NONE || session.hasFailed()
                                         || session.isCancelled() || interrupted
                                         || Thread.currentThread().isInterrupted()
@@ -298,19 +334,32 @@ public final class ProjectSyncRunner {
                         lateChildFailed, projectFailureRecorded, lateChildCancelled || interrupted
                                 || Thread.currentThread().isInterrupted()
                                 || generation != NgwSyncIo.captureGeneration());
+                repairs.store(context,target);
                 // Persist only after all child jobs and cleanup have finished successfully.
-                if (fullProjectComplete && !interrupted && !Thread.currentThread().isInterrupted()
+                boolean completed = false;
+                if (fullProjectComplete && !repairs.hasReview() && !interrupted && !Thread.currentThread().isInterrupted()
                         && generation == NgwSyncIo.captureGeneration()) {
                     if (diagnostics != null) diagnostics.completingProject();
                     long now = System.currentTimeMillis();
-                    if (!com.nextgis.maplib.util.ProjectSyncState.markComplete(context, target.path, now))
+                    if (!com.nextgis.maplib.util.ProjectSyncState.markComplete(context, target.path, now, started))
                         throw new IOException("Cannot persist full project sync completion");
                     android.content.SharedPreferences.Editor clock = context.getSharedPreferences(
                             Constants.PREFERENCES, Context.MODE_PRIVATE).edit();
                     for (String account : requiredAccounts)
                         clock.putLong(SettingsConstants.KEY_PREF_LAST_SYNC_TIMESTAMP + "_" + account.hashCode(), now);
                     clock.apply();
+                    completed = true;
                 }
+                boolean cancelledHere = interrupted || lateChildCancelled || Thread.currentThread().isInterrupted()
+                        || generation != NgwSyncIo.captureGeneration();
+                ProjectSyncState.Outcome outcome = completed ? ProjectSyncState.Outcome.COMPLETE
+                        : cancelledHere ? ProjectSyncState.Outcome.CANCELLED
+                        : layerPath != null && !projectFailureRecorded ? ProjectSyncState.Outcome.LAYER
+                        : ProjectSyncState.Outcome.PARTIAL;
+                if (!repairs.save(context, target.path, target.uid, outcome))
+                    android.util.Log.w(Constants.TAG, "Project attempt summary unavailable");
+                else if (completed && !cancelledHere && diagnostics != null)
+                    diagnostics.projectCompleted(target, requiredAccounts);
                 if (interrupted || generation != NgwSyncIo.captureGeneration()) break;
             }
             handled = true;
@@ -337,21 +386,22 @@ public final class ProjectSyncRunner {
             AppDiagnostics.operation(AppDiagnostics.Operation.SYNC,
                     cancelled ? AppDiagnostics.Phase.CANCELLED
                             : failed ? AppDiagnostics.Phase.FAILED : AppDiagnostics.Phase.FINISHED);
-            if (ownsProgress) {
-                if (interrupted || generation != NgwSyncIo.captureGeneration()) NgwSyncProgress.cancel();
-                else NgwSyncProgress.finishSession();
-            }
             try {
+                if (ownsProgress) {
+                    if (interrupted || generation != NgwSyncIo.captureGeneration()) NgwSyncProgress.cancel();
+                    else NgwSyncProgress.finishSession();
+                }
                 com.nextgis.maplib.service.NGWSyncService.markSyncFinished();
                 String finish = interrupted || generation != NgwSyncIo.captureGeneration()
                         ? SyncAdapter.SYNC_CANCELED : SyncAdapter.SYNC_FINISH;
-                context.sendBroadcast(new Intent(finish).setPackage(context.getPackageName()));
+                NgwSyncProgress.publishUi(() -> context.sendBroadcast(new Intent(finish).setPackage(context.getPackageName())));
                 if ((result.hasError() || !failedProjects.isEmpty())
                         && !SyncAdapter.SYNC_CANCELED.equals(finish)) {
                     failurePresentation = SyncAdapter.failurePresentation(context, failureReasons);
-                    notifications.sendFailureNotification(context, failurePresentation);
+                    SyncAdapter.FailurePresentation presentation = failurePresentation;
+                    NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation));
                 } else {
-                    notifications.sendNotification(context, finish, null);
+                    NgwSyncProgress.publishUi(() -> notifications.sendNotification(context, finish, null));
                 }
             } finally {
                 if (lease != null) lease.close();
@@ -361,8 +411,9 @@ public final class ProjectSyncRunner {
         if (!failedProjects.isEmpty()) {
             result.stats.numIoExceptions = Math.max(1, result.stats.numIoExceptions);
             if (requested.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false)) {
-                context.sendBroadcast(SyncAdapter.buildFailureAlert(
-                        context, failurePresentation, failedProjects));
+                SyncAdapter.FailurePresentation presentation = failurePresentation;
+                NgwSyncProgress.publishUi(() -> context.sendBroadcast(SyncAdapter.buildFailureAlert(
+                        context, presentation, failedProjects)));
             }
         }
     }
@@ -400,7 +451,7 @@ public final class ProjectSyncRunner {
         return true;
     }
 
-    private static void aggregate(SyncResult total, SyncResult part) {
+    static void aggregate(SyncResult total, SyncResult part) {
         total.stats.numIoExceptions += part.stats.numIoExceptions;
         total.stats.numAuthExceptions += part.stats.numAuthExceptions;
         total.stats.numParseExceptions += part.stats.numParseExceptions;

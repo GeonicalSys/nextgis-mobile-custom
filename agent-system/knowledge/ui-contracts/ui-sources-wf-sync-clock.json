@@ -39,12 +39,13 @@
         "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
         "marker": "protected void updateInfo()",
         "requires": [
+          "mInfoText.setText(R.string.sync_retry_connection)",
           "MapBase.getActiveInstance()",
           "ProjectSyncState.lastComplete(getContext(),",
           "R.string.project_sync_never_completed"
         ],
         "forbids": [],
-        "sha256": "69f2216a3f52a7ae5ad85898e376d8e8b35a0f6aeb8408b4c4e13c66514bd3a7"
+        "sha256": "aedbfe81748b4044896210844c7aa2149226ab39de5e57cb8a94fa38722c6301"
       }
     }
   },

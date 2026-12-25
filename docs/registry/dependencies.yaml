@@ -254,7 +254,12 @@ runtime_contracts:
       accepts the mobile approved-envelope ZIP: PUT /api/<32hex> with exact SHA256 yields 201/200 event_id+sha256; conflicting
       bytes yield 409. Its existing write-only credential is imported only at build time; operator download credentials and
       Desktop DSN remain outside the mobile input. Local signed-APK admission and emulator transport results do not establish
-      live-server receipt or publication.'
+      live-server receipt or publication. DIAG-01 is a separate opt-in FieldTrace sink across app, maplib and maplibui. Only
+      the default process owns recording. FieldRecorder closes input at 1800000 elapsed milliseconds. FieldWorker sends the
+      user-selected immutable schema 2 ZIP via the same archive service, then one envelope with that event ID via DiagnosticsTransport
+      request configuration. It never consumes the SDK queue or changes verbose GNSS. During an explicit manual recording,
+      correlate point selection, form choice, SQLite readback and display by operation. Preserve pending immutable ZIP and
+      event records until verified delivery or explicit deletion.'
   gps-cache-fix-witness:
     owner: app
     defined_in: app/src/main/java/com/nextgis/mobile/util/DiagnosticsGpsFixWitness.java
@@ -316,6 +321,8 @@ runtime_contracts:
     callers:
     - maplib
     - maplibui
+    contract: The first writable workspace open inventories ready pre-upgrade operations and preserves their values. The owning
+      map commits the exact acknowledged identities. Newer edits, form holds, changed targets and transfer files remain independent.
   track-retry:
     owner: maplib
     defined_in: maplib/src/main/java/com/nextgis/maplib/util/PendingTrackPoints.java
@@ -423,7 +430,10 @@ runtime_contracts:
     - app
     contract: AppDiagnostics invokes Reporter then TracePolicy and bounded NativeTrace; process_exit metadata goes through
       existing sanitize/cache/replay/transport. API30 SIGNALED may contain an earlier recovered ANR trace, explicitly may_precede_exit,
-      and never proves OOM or final-exit cause.
+      and never proves OOM or final-exit cause. For reasons 3 and 13, DiagnosticsExitPolicy separates quiet cached exits from
+      work at risk. SyncAttemptDiagnostics persists the interrupted attempt before DiagnosticsExitStats links it to the historical
+      process. ProjectSyncRunner confirms the matching pairs only after full completion and successful summary storage. DiagnosticsExitInfo
+      exports counts without private keys.
   stakeout-guidance:
     owner: maplib
     defined_in: maplib/src/main/java/com/nextgis/maplib/util/StakeoutGeometryTarget.java

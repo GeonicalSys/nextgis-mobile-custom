@@ -79,13 +79,28 @@ public class SharedTracksTest {
         }
         TrackLayer layer() { return (TrackLayer) MapContentProviderHelper.getVectorLayerByPath(app.getMap(), TABLE_TRACKS); }
         Uri uri() { return Uri.parse("content://" + app.getAuthority() + "/tracks"); }
-        void awaitWorkspaceReady() throws Exception {
-            await(() -> app.getMap() != null && !SharedUnderlayProjects.isMigrationPending()
-                    && !ProjectOperationCoordinator.isBusy());
+        boolean workspaceReady() {
+            return app.getMap() != null && !SharedUnderlayProjects.isMigrationPending()
+                    && !ProjectOperationCoordinator.isBusy();
+        }
+        void awaitWorkspaceReady() throws Exception { await(this::workspaceReady); }
+        void onReadyWorkspace(java.util.function.Consumer<MainActivity> action) throws Exception {
+            // WorkManager can acquire DATA_SYNC while onActivity waits in the UI queue.
+            // Only wait before the first invocation. A refused mutation remains a failure.
+            AtomicBoolean invoked = new AtomicBoolean();
+            await(() -> {
+                if (invoked.get()) return true;
+                if (!workspaceReady()) return false;
+                screen.onActivity(activity -> {
+                    if (!workspaceReady()) return;
+                    action.accept(activity);
+                    invoked.set(true);
+                });
+                return invoked.get();
+            });
         }
         void switchTo(CollectorProjectRegistry.ProjectInfo project) throws Exception {
-            awaitWorkspaceReady();
-            screen.onActivity(activity -> assertTrue(CollectorProjectRegistry.activateProject(activity, project.getProjectUid())));
+            onReadyWorkspace(activity -> assertTrue(CollectorProjectRegistry.activateProject(activity, project.getProjectUid())));
             screen.recreate();
             await(() -> project.isActive(app));
             awaitWorkspaceReady();
@@ -165,7 +180,7 @@ public class SharedTracksTest {
             f.layer().setVisible(true); f.switchTo(f.original); assertTrue(f.layer().isVisible()); f.assertTrack(id,456); f.assertRendered();
             f.switchTo(f.other);
             AtomicReference<CollectorProjectRegistry.DeleteResult> deleted=new AtomicReference<>();
-            f.screen.onActivity(activity -> deleted.set(CollectorProjectRegistry.deleteActiveProject(activity,
+            f.onReadyWorkspace(activity -> deleted.set(CollectorProjectRegistry.deleteActiveProject(activity,
                     f.other.getProjectUid(),"Fallback",()->true)));
             assertEquals(CollectorProjectRegistry.DeleteResult.Status.SUCCESS,deleted.get().getStatus());
             f.screen.recreate(); f.assertTrack(id,456); f.assertRendered();

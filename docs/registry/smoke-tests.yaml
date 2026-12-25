@@ -262,7 +262,10 @@ tests:
     command: tools\verify-mobile-tests.ps1 -Scope Check-Publication
     expected: Accept a complete local Full receipt matching current content of all four checkouts, with the emulator roster,
       the complete roster, render stress and real USB offline tiles on one selected physical smartphone or tablet, real_window_matrix
-      and the other required gates. Related, required skips, incomplete or stale results and a chooser-only matrix fail.
+      and the other required gates. Related, required skips, incomplete or stale results and a chooser-only matrix fail. A
+      Full repaired with -RetryFailedFrom keeps successful methods on either device. Validate the original logs, cleanups,
+      approved test-only input changes, current application APKs, complete coverage and historical stress identity. Reject
+      substitutions and unresolved failures.
   SMOKE-LAYER-CHOOSER:
     type: device
     scope:
@@ -599,8 +602,8 @@ tests:
     - On intro and NGID login screens, enter mixed-case username and email with surrounding spaces; verify identifier lowercase
       and password unchanged using a test account.
     - Open Web GIS import where the first resource is a group, then navigate up and recycle account/add/group rows by scrolling.
-    expected: Email-or-username hint and keyboard are correct; first/up/recycled group rows always use folder icon and retain
-      their existing import actions.
+    expected: The field shows Login (Логин in Russian) and uses a text keyboard without automatic capitalization or suggestions
+      in either orientation. First/up/recycled group rows always use the folder icon and retain their existing import actions.
   SMOKE-NGW-SYNC-RECOVERY:
     type: device
     scope:

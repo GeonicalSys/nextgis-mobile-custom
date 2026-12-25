@@ -66,7 +66,8 @@
           "GPS/display callback and updateLastLocation; resume reloads format preferences."
         ],
         "actions": [
-          "Pan/zoom separately; coordinate settings change representation."
+          "Pan/zoom separately; coordinate settings change representation.",
+          "Tap either latitude or longitude to copy or explicitly share a fresh device fix via CoordinateActions. Recheck on selection. Never export display-only retained positions or project data."
         ],
         "conditions": [
           "show_status_panel/mode visibility; available display Location; upstream permissions/provider eligibility."

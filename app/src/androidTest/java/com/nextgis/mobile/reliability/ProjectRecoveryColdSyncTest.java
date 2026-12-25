@@ -121,6 +121,7 @@ public class ProjectRecoveryColdSyncTest {
         final byte[] form = "{\"synthetic\":\"cold-recovery\"}".getBytes(StandardCharsets.UTF_8);
         CollectorProjectRegistry.ProjectInfo copy;
         File archive;
+        boolean closedSource;
 
         Fixture(LocalChangesUploadTest.Endpoint endpoint) throws Exception {
             assertNotNull(active);
@@ -182,19 +183,11 @@ public class ProjectRecoveryColdSyncTest {
             return LocalChangesRepository.load(app, copy.getProjectUid(), 50, 0).rows.stream()
                     .filter(row -> row.featureId == id && row.queued).findFirst().get();
         }
-        String approveCopy() throws Exception {
-            LocalChangesRepository.Row row = queuedCopy();
-            String operation = LocalChangesRepository.withLayer(app, copy.getProjectUid(), row.layerPath,
-                    vector -> vector.prepareChangeReview(row.changeId, row.identity,
-                            row.featureId, row.attachmentId, row.operation));
-            assertTrue(LocalChangesRepository.withLayer(app, copy.getProjectUid(), row.layerPath,
-                    vector -> vector.authorizeUploadRetry(operation)));
-            return operation;
-        }
+
         @Override public void close() throws Exception {
             try { Thread.sleep(1200); cancelJobs(); }
             finally {
-                try { source.closeSyncWorkspace(); }
+                try { if (!closedSource) source.closeSyncWorkspace(); }
                 finally {
                     if (!bitmap.isRecycled()) bitmap.recycle();
                     try {
@@ -369,44 +362,145 @@ public class ProjectRecoveryColdSyncTest {
         }
     }
 
-    @Test public void reviewedCopySendsOnceAndBlocksOriginalReplayWhilePreservingTheOriginalQueue() throws Exception {
+    @Test public void samePhoneWithoutOriginalSearchesFirstAndOnlyOneRestoredCopySends() throws Exception {
+        missingSource(false);
+    }
+
+    @Test public void samePhoneWithoutOriginalRecognizesUploadMadeAfterBackup() throws Exception {
+        missingSource(true);
+    }
+
+    private void missingSource(boolean deliveredAfterBackup) throws Exception {
         try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint(); Fixture f = new Fixture(endpoint)) {
-            f.restore(); assertFalse(LocalChangesRepository.releaseReviewedCopy(app, f.copy.getProjectUid()));
-            f.approveCopy(); assertTrue(LocalChangesRepository.releaseReviewedCopy(app, f.copy.getProjectUid()));
-            assertTrue(ProjectRecoveryGuard.isDeliveryBlocked(f.source.getPath()));
-            assertTrue(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
-            assertEquals(1, endpoint.mutations.size()); assertEquals(1, f.pending());
-            assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
-            assertTrue(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
-            SyncResult blocked = new SyncResult(); assertFalse(f.layer.sendLocalChanges(blocked));
-            assertTrue(blocked.stats.numConflictDetectedExceptions > 0);
-            assertEquals("Neither the original nor a repeated copy pass may POST again", 1, endpoint.mutations.size());
-            assertEquals(1, f.pending()); assertNotNull(f.layer.getFeature(f.id));
-            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(new File(f.copy.getMapPath(), "layers.db").getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
-                assertEquals(1, number(db, "SELECT count(*) FROM cold_recovery_line WHERE _id=42 AND name='cold-field-line'"));
-                assertEquals(0, FeatureChanges.getChangeCount(db, f.layer.getChangeTableName()));
+            endpoint.serveFeatures = true;
+            endpoint.resourceMetadata = LocalChangesUploadTest.lisaResourceMetadata(false).toString();
+            endpoint.remoteId.set(745);
+            // A retired layer has no outbox rows but retains its server ACK.
+            SQLiteDatabase prior = f.source.getDatabase(false);
+            String oldTable = "retired_layer_changes";
+            FeatureChanges.initialize(prior, oldTable);
+            long oldChange = FeatureChanges.add(prior, oldTable, 75, Constants.CHANGE_OPERATION_CHANGED);
+            com.nextgis.maplib.util.UploadOperationJournal.Entry priorEdit =
+                    com.nextgis.maplib.util.UploadOperationJournal.begin(prior, "retired_layer", oldTable, oldChange,
+                            75, -1, "update", "synthetic-retired", () -> "{}", oldChange);
+            com.nextgis.maplib.util.UploadOperationJournal.acknowledge(prior, oldTable, priorEdit, 75, -1);
+            assertEquals(0, FeatureChanges.getChangeCount(prior, oldTable));
+            f.archive = ProjectArchiveManager.create(app, f.source, f.original);
+            int version = MapContentProviderHelper.getCurrentDatabaseVersion();
+            try {
+                ProjectArchiveManager.restoreOnDevice(app, f.archive, null, "Missing %s", version);
+                fail("An existing project cannot be bypassed from another workspace");
+            } catch (java.io.IOException expected) {
+                assertTrue(new File(f.original.getMapPath()).isDirectory());
             }
+            if (deliveredAfterBackup) {
+                assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
+                assertTrue(endpoint.remoteFeatures.containsKey(745));
+            }
+            f.cancelJobs();
+            f.source.closeSyncWorkspace();
+            f.closedSource = true;
+            remove(new File(f.original.getMapPath()));
+            assertFalse(new File(f.original.getMapPath()).exists());
+            f.copy = ProjectArchiveManager.restoreOnDevice(app, f.archive,
+                    CollectorProjectRegistry.getActiveProject(app), "Restored %s", version);
+            assertFalse("Registry updates must not recreate a missing source",
+                    new File(f.original.getMapPath()).exists());
+            File recovered = new File(f.copy.getMapPath());
+            assertTrue(ProjectRecoveryGuard.isHeld(recovered));
+            CollectorProjectRegistry.ProjectInfo another = ProjectArchiveManager.restoreOnDevice(
+                    app, f.archive, null, "Second copy %s", version);
+            try {
+                endpoint.partial = true;
+                assertFalse("An incomplete list cannot authorize a copy",
+                        LocalChangesWorker.uploadProject(app, recovered.getPath()));
+                assertEquals(deliveredAfterBackup ? 1 : 0, endpoint.featureWrites.get());
+                assertEquals(1, LocalChangesRepository.load(app, f.copy.getProjectUid(), 50, 0).queueCount);
+                endpoint.partial = false;
+                assertTrue("One archive owns the outbox", LocalChangesWorker.uploadProject(app, recovered.getPath()));
+                assertFalse(ProjectRecoveryGuard.isHeld(recovered));
+                assertTrue("The sibling only consumes proof", LocalChangesWorker.uploadProject(app, another.getMapPath()));
+                for (int i = 0; i < 2; i++) {
+                    assertTrue(LocalChangesWorker.uploadProject(app, recovered.getPath()));
+                    assertTrue(LocalChangesWorker.uploadProject(app, another.getMapPath()));
+                }
+                assertEquals(1, endpoint.featureWrites.get());
+                assertEquals(1, endpoint.mutations.size());
+                assertEquals(1, endpoint.remoteFeatures.size());
+                assertTrue(endpoint.remoteFeatures.containsKey(745));
+                for (CollectorProjectRegistry.ProjectInfo copy : Arrays.asList(f.copy, another)) {
+                    assertEquals(0, LocalChangesRepository.load(app, copy.getProjectUid(), 50, 0).queueCount);
+                    File layer = new File(copy.getMapPath(), "cold_recovery_line");
+                    assertArrayEquals(f.photo, Files.readAllBytes(new File(layer, "745/photo.bin").toPath()));
+                    assertArrayEquals(f.form, Files.readAllBytes(new File(layer, "form.json").toPath()));
+                }
+                f.unchangedActive();
+            } finally { remove(new File(another.getMapPath())); }
+        }
+    }
+
+    @Test public void originalDeliversOnceAndCopyAcknowledgesTheSameOperationWithoutAnActivity() throws Exception {
+        try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint(); Fixture f = new Fixture(endpoint)) {
+            endpoint.serveFeatures = true;
+            endpoint.remoteId.set(739);
+            f.restore();
+            String identity = f.queuedCopy().identity;
+            assertNotNull(identity);
+            assertFalse("Unconfirmed copy must not send", LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
+            assertTrue(endpoint.mutations.isEmpty());
+            assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
+            assertEquals(1, endpoint.mutations.size());
+            assertEquals(0, f.pending());
+            assertTrue("The worker should resolve the original receipt", LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
+            assertFalse(ProjectRecoveryGuard.isHeld(new File(f.copy.getMapPath())));
+            for (int i = 0; i < 2; i++) {
+                assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
+                assertTrue(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
+            }
+            assertEquals(1, endpoint.mutations.size());
+            assertEquals(1, endpoint.remoteFeatures.size());
+            assertTrue(endpoint.remoteFeatures.containsKey(739));
+            assertNotNull(f.layer.getFeature(739));
+            assertFalse(ProjectRecoveryGuard.isDeliveryBlocked(f.source.getPath()));
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(new File(f.copy.getMapPath(), "layers.db").getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
+                assertEquals(1, number(db, "SELECT count(*) FROM cold_recovery_line WHERE _id=739 AND name='cold-field-line'"));
+                assertEquals(0, FeatureChanges.getChangeCount(db, f.layer.getChangeTableName()));
+                com.nextgis.maplib.util.UploadOperationJournal.Entry receipt =
+                        com.nextgis.maplib.util.UploadOperationJournal.metadata(db, "cold_recovery_line", identity);
+                assertNotNull(receipt);
+                assertEquals(com.nextgis.maplib.util.UploadOperationJournal.CONFIRMED, receipt.state);
+                assertEquals(739, receipt.remoteId);
+            }
+            assertArrayEquals(f.photo, Files.readAllBytes(new File(f.copy.getMapPath(), "cold_recovery_line/739/photo.bin").toPath()));
+            assertArrayEquals(f.form, Files.readAllBytes(new File(f.copy.getMapPath(), "cold_recovery_line/form.json").toPath()));
             f.unchangedActive();
         }
     }
 
-    @Test public void aLaterSourceAcknowledgementRequiresReadOnlyReconciliationBeforeCopyAdmission() throws Exception {
+    @Test public void copyWaitsForIndependentReadAndDoesNotAcceptDifferentServerContent() throws Exception {
         try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint(); Fixture f = new Fixture(endpoint)) {
-            endpoint.serveFeatures = true; f.restore();
-            String operation = f.approveCopy(); LocalChangesRepository.Row row = f.queuedCopy();
+            f.restore();
+            String operation = f.queuedCopy().identity;
             assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
-            assertEquals(1, endpoint.mutations.size()); assertEquals(0, f.pending());
-            try { LocalChangesRepository.releaseReviewedCopy(app, f.copy.getProjectUid()); fail("The sibling ACK must reject stale NEW authorization"); }
-            catch (LocalChangesRepository.SiblingAcknowledgementException expected) { }
+            assertEquals(1, endpoint.mutations.size());
+            assertFalse(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
             assertTrue(ProjectRecoveryGuard.isHeld(new File(f.copy.getMapPath())));
-            assertFalse(ProjectRecoveryGuard.isDeliveryBlocked(f.source.getPath()));
-            assertTrue(LocalChangesRepository.withLayer(app, f.copy.getProjectUid(), row.layerPath,
-                    vector -> vector.reconcileUpload(operation, 42)));
-            assertEquals("Reconciliation is read-only", 1, endpoint.mutations.size());
-            assertTrue(LocalChangesRepository.releaseReviewedCopy(app, f.copy.getProjectUid()));
+            assertEquals(operation, f.queuedCopy().identity);
+            String original = endpoint.remoteFeatures.get(42);
+            JSONObject other = new JSONObject(original);
+            other.getJSONObject("fields").put("name", "office variant");
+            endpoint.remoteFeatures.put(42, other.toString());
+            endpoint.serveFeatures = true;
+            assertFalse(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
+            assertEquals(operation, f.queuedCopy().identity);
+            assertArrayEquals(f.photo, Files.readAllBytes(new File(f.copy.getMapPath(), "cold_recovery_line/" + f.id + "/photo.bin").toPath()));
+            assertEquals(1, endpoint.mutations.size());
+            endpoint.remoteFeatures.put(42, original);
             assertTrue(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
-            assertTrue(LocalChangesWorker.uploadProject(app, f.original.getMapPath()));
-            assertEquals(1, endpoint.mutations.size()); assertNotNull(f.layer.getFeature(42)); f.unchangedActive();
+            assertFalse(ProjectRecoveryGuard.isHeld(new File(f.copy.getMapPath())));
+            assertTrue(LocalChangesWorker.uploadProject(app, f.copy.getMapPath()));
+            assertEquals(1, endpoint.mutations.size());
+            f.unchangedActive();
         }
     }
 }

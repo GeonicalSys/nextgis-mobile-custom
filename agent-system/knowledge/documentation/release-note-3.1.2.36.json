@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:evidence:release-note-3.1.2.36",
+  "kind": "evidence",
+  "owner": "android_projects/android_gisapp",
+  "topic": "documentation",
+  "status": "historical",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [],
+    "scope_refs": [
+      "lisa:mobile:resource:release-notes"
+    ],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "not_applicable",
+    "implementation": "not_applicable",
+    "source_verification": "NOT_APPLICABLE",
+    "merge": "not_applicable",
+    "runtime_verification": "NOT_APPLICABLE",
+    "release": "not_applicable",
+    "retention": "Keep the reviewed version text and its placement in the release notes."
+  },
+  "facets": {
+    "view-path": {
+      "role": "published_markdown_path",
+      "value": "WHATS_NEW.md"
+    },
+    "body": {
+      "role": "markdown_body_lines",
+      "value": [
+        "## 3.1.2.36 — 2026-12-13",
+        "",
+        "- После обновления приложение автоматически проверяет оставшиеся на устройстве правки и фотографии. При возврате связи и прав оно продолжает отправку. Если нельзя безопасно объединить полевую и офисную версии, сохраняется отдельная копия.",
+        "- В настройках откройте «Полная диагностика». Нажмите «Начать запись проблемы», повторите действия и отметьте момент ошибки. После остановки вы сможете посмотреть состав отчёта, сохранить ZIP или отправить запись в поддержку.",
+        "- Если сервер временно недоступен, незавершённая загрузка слоёв проекта сохраняется для следующей синхронизации.",
+        "- Исправлены сбои при закрытии окна загрузки, пересоздании карты и отказе Android запустить фоновую загрузку.",
+        "- Пока готовится архив резервных копий слоёв, можно продолжать работу с приложением.",
+        "- В «Загрузить проект» видны доступные этой учётной записи проекты из разных папок Веб ГИС. У одноимённых проектов показаны путь и номер.",
+        "- В подписях карты сохраняются переносы строк и ведущие нули текстовых номеров.",
+        ""
+      ]
+    },
+    "release": {
+      "role": "prepared_release_version",
+      "value": {
+        "version": "3.1.2.36",
+        "version_code": 230,
+        "date": "2026-12-13",
+        "published": false
+      }
+    }
+  },
+  "relations": [],
+  "provenance": {
+    "manifest": "agent-system/provenance/documentation.json",
+    "scopes": [
+      "lisa:mobile:evidence:release-note-3.1.2.36"
+    ]
+  }
+}

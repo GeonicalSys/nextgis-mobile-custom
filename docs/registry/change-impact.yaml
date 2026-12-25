@@ -850,6 +850,7 @@ triggers:
   - tools/run_mobile_tests.py
   - tools/mobile_build_identity.py
   - tools/mobile_test_support.py
+  - tools/mobile_full_retry.py
   - tools/mobile_test_project.py
   - tools/mobile-test-plan.json
   - tools/verify-mobile-tests.ps1
@@ -1031,6 +1032,9 @@ triggers:
 - id: SYNC-NETWORK-FEEDBACK
   paths:
   - app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java
+  - app/src/main/java/com/nextgis/mobile/datasource/SyncService.java
+  - app/src/main/java/com/nextgis/mobile/util/OfflineSyncIntentService.java
+  - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
   - app/src/main/java/com/nextgis/mobile/datasource/SyncAdapter.java
   - app/src/main/res/values/sync_recovery_strings.xml
   - app/src/main/res/values-ru/sync_recovery_strings.xml
@@ -1271,6 +1275,10 @@ triggers:
   - app/src/main/java/com/nextgis/mobile/MainApplication.java
   - app/src/androidTest/java/com/nextgis/mobile/util/Diagnostics*.java
   - tools/verify-diagnostic-delivery.ps1
+  - app/src/main/java/com/nextgis/mobile/util/SyncAttemptDiagnostics.java
+  - app/src/test/java/com/nextgis/mobile/util/DiagnosticsExit*Test.java
+  - tools/replay_exit_diagnostics.py
+  - tools/test_replay_exit_diagnostics.py
   owners:
   - app
   read:

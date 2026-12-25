@@ -39,11 +39,11 @@
       "value": {
         "repository": "maplibui",
         "path": "src/main/res/values/strings.xml",
-        "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review.",
+        "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review. 230 review. Regional fallback copy describes a deferred batch after an Android refusal or exhausted download retries. Account and project choices are unchanged. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The WebGIS switch label and repair summary use separate counts for repaired layers, confirmed operations and layers to review. Project selection messages are unchanged.",
         "contract_ids": [
           "UI-MOBILE-PROJECT-LOAD"
         ],
-        "sha256": "cf5bd14cad5491c640961c6654bf7faa0ba7f1b73985fa385595c0f0b8155bc8"
+        "sha256": "79264aaf607448d097e3a3f1710524af518ec5f96e57a9b5796f8b9b93d8da53"
       }
     }
   },

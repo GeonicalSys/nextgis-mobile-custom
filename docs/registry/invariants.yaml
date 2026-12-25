@@ -575,7 +575,10 @@ invariants:
       on that USB device with operator-set airplane mode and Wi-Fi disabled. Lisa/Belka release assembly requires a valid
       local.properties client.id. Before any stable upload the Publisher validates the trusted NextGIS ID client digest against
       both the constant and the password grant in the exact signed APK. The checked APK hash must equal the upload hash. This
-      artifact gate is independent of verification APK results.
+      artifact gate is independent of verification APK results. A test-only repair can repeat failed or missing methods and
+      exact window profiles on either device. Keep the prior Full attempts and original per-method logs. Verify each accepted
+      result against its own source, identical runtime and release APKs, unchanged native routing, the same physical device
+      and required restart/receiver sequences. No unrelated run or manual success can substitute for evidence.
     build_identity: A successful known verification assemble must bind the unchanged source fingerprint to the exact app/test
       APK hashes and fixed recipe. Related SkipBuild only reuses that basis and fails before device access for missing, stale
       or mixed binaries. Recheck the pair around installs and completion; Full/publication receipts require the basis. This
@@ -888,7 +891,8 @@ invariants:
     title: NextGIS ID accepts normalized email or username without changing password
     owners:
     - maplibui
-    statement: 'NGID login screens request email or username, avoid keyboard capitalization and submit the trimmed identifier
+    statement: 'The NGID screen labels the identifier Login (Логин in Russian) and accepts both usernames and email addresses
+      in that field. The text keyboard avoids automatic capitalization and suggestions. The trimmed identifier is submitted
       in Locale.ROOT lowercase. Password is passed unchanged. Web GIS account input keeps its separate existing rules.
 
       '
@@ -1920,7 +1924,9 @@ invariants:
       independently observable. API30+ SIGNALED exits also attempt the bounded OS trace stream. Auto parsing distinguishes
       native frames from a prior recovered-ANR main stack; association may_precede_exit remains explicit, and null/IO/unrecognized
       format are separate unknown states. Reason2/status6 alone never establishes native-crash type, OOM or the cause of the
-      final exit.
+      final exit. Aggregate only quiet cached OTHER/LOW_MEMORY exits after storing counts. Suppress a duplicate sync fallback
+      only with matching durable interruption evidence. Preserve independent track, import and save signals, uncertain owners
+      and original crash/ANR reports. Count recovery only after a committed full pass for the same project and account.
 
       '
     related_code:
@@ -1935,6 +1941,11 @@ invariants:
     - app/src/main/java/com/nextgis/mobile/util/DiagnosticsTracePolicy.java
     - app/src/main/java/com/nextgis/mobile/util/DiagnosticsNativeTrace.java
     - maplib/src/main/java/com/nextgis/maplib/util/MapRuntimeDiagnostics.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitPolicy.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitStats.java
+    - app/src/main/java/com/nextgis/mobile/util/SyncAttemptDiagnostics.java
+    - app/src/main/java/com/nextgis/mobile/util/DiagnosticsExitInfo.java
+    - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
     verify_smoke:
     - SMOKE-DIAGNOSTIC-DELIVERY
     - AUTO-APP-DEBUG
@@ -2131,10 +2142,14 @@ invariants:
     statement: Keep account sync results isolated, prioritize the active Collector account for manual serial sync, restore
       each enabled account schedule after restart, and durably request each interrupted project/account pair only for its
       registered owning workspace, even when another project is open. Pending local edits are sent before a large pull; a
-      failed push prevents remote apply for that layer.
+      failed push prevents remote apply for that layer. Only two consecutive connection failures to the same scheme, host
+      and port defer that endpoint for the current queue. Independent endpoints proceed and the next run starts fresh.
     related_code:
     - app/src/main/java/com/nextgis/mobile/util/OfflineSyncIntentService.java
     - maplib/src/main/java/com/nextgis/maplib/util/NetworkUtil.java
+    - maplib/src/main/java/com/nextgis/maplib/util/NgwServerPass.java
+    - maplib/src/main/java/com/nextgis/maplib/datasource/ngw/SyncAdapter.java
+    - app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java
     - maplibui/src/main/java/com/nextgis/maplibui/GISApplication.java
     - maplibui/src/main/java/com/nextgis/maplibui/mapui/SyncAccountWorker.java
     verify_smoke:

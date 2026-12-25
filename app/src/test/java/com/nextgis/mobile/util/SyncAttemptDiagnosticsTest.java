@@ -30,6 +30,46 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(application = android.app.Application.class, sdk = 34)
 public class SyncAttemptDiagnosticsTest {
+    @Test public void immediateUploadKeepsBothConfirmationsAndFirstLayerFailure() throws Exception {
+        JSONObject record = new JSONObject();
+        SyncAttemptDiagnostics.countConfirmation(record,"feature_confirmed");
+        SyncAttemptDiagnostics.countConfirmation(record,"upload_incomplete");
+        SyncAttemptDiagnostics.countConfirmation(record,"attachment_confirmed");
+        SyncAttemptDiagnostics.countConfirmation(record,"feature_confirmed");
+        assertEquals(2, record.getLong("features_confirmed"));
+        assertEquals(1, record.getLong("attachments_confirmed"));
+        android.content.SyncResult total = new android.content.SyncResult();
+        android.content.SyncResult first = new android.content.SyncResult();
+        first.stats.numAuthExceptions = 1;
+        ProjectSyncRunner.aggregate(total,first);
+        android.content.SyncResult next = new android.content.SyncResult();
+        next.stats.numInserts = 1;
+        ProjectSyncRunner.aggregate(total,next);
+        assertEquals(1,total.stats.numAuthExceptions);
+        assertEquals(1,total.stats.numInserts);
+        assertEquals("partial",SyncAttemptDiagnostics.outcome(false,total.hasError(),total.stats.numInserts > 0));
+    }
+
+    @Test public void compactCausesSurviveLargeProjectSnapshotsInOriginalOrder() throws Exception {
+        JSONObject record = new JSONObject().put("attempt_id", java.util.UUID.randomUUID().toString())
+                .put("outcome", "failed").put("current_pair", new JSONObject().put("data", "x".repeat(24000)));
+        for (int code : new int[]{503,403,422}) SyncAttemptDiagnostics.addWarning(record,
+                new JSONObject().put("phase","exchange").put("http_status",code).put("request_id","req-" + code));
+        SentryEvent result = AppDiagnostics.sanitize(SyncAttemptDiagnostics.event(record, "failed"));
+        Map<?, ?> attempt = (Map<?, ?>) result.getContexts().get("sync_attempt");
+        assertEquals(3, attempt.get("warnings"));
+        java.util.List<?> causes = (java.util.List<?>) attempt.get("warning_causes");
+        assertEquals(3, causes.size());
+        int index = 0;
+        for (int code : new int[]{503,403,422}) {
+            Map<?, ?> cause = (Map<?, ?>) causes.get(index++);
+            assertEquals(code, cause.get("http_status"));
+            assertEquals("req-" + code, cause.get("request_id"));
+        }
+        assertEquals(503, ((Map<?, ?>) attempt.get("first_warning")).get("http_status"));
+        assertEquals(422, ((Map<?, ?>) attempt.get("last_warning")).get("http_status"));
+    }
+
     @Test public void resultSeparatesNoWorkPartialFailureAndInterruption() {
         assertEquals("success", SyncAttemptDiagnostics.outcome(false, false, false));
         assertEquals("failed", SyncAttemptDiagnostics.outcome(false, true, false));
@@ -50,6 +90,8 @@ public class SyncAttemptDiagnosticsTest {
                 .put("attempt_id", id).put("process_instance", "private")
                 .put("package", "com.nextgis.mobile").put("build", 231).put("version", "3.1.2.99")
                 .put("revision", "original_revision").put("ended_ms", 12000)
+                .put("fill_failure", new JSONObject().put("phase", "fill_failed")
+                        .put("http_status", 503).put("attempt", 3))
                 .put("accounts", new JSONArray()
                         .put(new JSONObject().put("ngw_login", "same").put("ngw_server", "https://one.example"))
                         .put(new JSONObject().put("ngw_login", "same").put("ngw_server", "https://two.example")))
@@ -59,12 +101,18 @@ public class SyncAttemptDiagnosticsTest {
         SentryEvent replay = AppDiagnostics.prepareCachedForSend(SyncAttemptDiagnostics.event(
                 new JSONObject(record.toString()), "partial"));
         assertEquals(event.getEventId(), replay.getEventId());
-        assertNotEquals(event.getEventId(), SyncAttemptDiagnostics.event(record, "stalled").getEventId());
+        assertEquals(event.getEventId(), SyncAttemptDiagnostics.event(record, "stalled").getEventId());
+        assertFalse(SyncAttemptDiagnostics.reportable(new JSONObject(), "success"));
+        assertTrue(SyncAttemptDiagnostics.reportable(new JSONObject().put("warnings",1), "success"));
+        assertTrue(SyncAttemptDiagnostics.reportable(new JSONObject().put("stall_observed",true), "success"));
+        assertEquals(io.sentry.SentryLevel.WARNING,SyncAttemptDiagnostics.event(record, "success").getLevel());
+        assertEquals(event.getEventId(),SyncAttemptDiagnostics.event(record, "success").getEventId());
         assertEquals("com.nextgis.mobile@3.1.2.99+231", replay.getRelease());
         assertEquals("original_revision", replay.getTag("source_revision"));
         Map<?, ?> context = (Map<?, ?>) replay.getContexts().get("sync_attempt");
         assertEquals(id, context.get("attempt_id"));
         assertEquals("partial", context.get("outcome"));
+        assertEquals(Map.of("phase", "fill_failed", "http_status", 503, "attempt", 3), context.get("fill_failure"));
         assertEquals(java.util.List.of(Map.of("ngw_login", "same", "ngw_server", "https://one.example"),
                 Map.of("ngw_login", "same", "ngw_server", "https://two.example")), context.get("accounts"));
         assertEquals(41, ((Map<?, ?>) context.get("last_failure")).get("resource_id"));
@@ -111,6 +159,7 @@ public class SyncAttemptDiagnosticsTest {
             assertTrue(envelope.contains("process_ended_without_result"));
             assertTrue(envelope.contains("second-account"));
             assertTrue(envelope.contains("https://second.example"));
+            Sentry.flush(5000);
             assertFalse(file.exists());
         } finally {
             Sentry.close();

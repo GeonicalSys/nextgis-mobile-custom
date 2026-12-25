@@ -39,6 +39,8 @@ class BackgroundLocationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+            com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.LOCATION_CREATE)
         val requested = intent?.getStringExtra(SESSION_ID)
         val current = session
         if (owner !== current) owner?.let {
@@ -53,6 +55,8 @@ class BackgroundLocationService : Service() {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } else startForeground(NOTIFICATION_ID, notification)
             current?.promoted = true
+            com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.LOCATION_PROMOTED)
             if (current == null || !PermissionUtil.hasAnyLocationPermission(this)
                 || !(application as MainApplication).isAutomaticBackgroundLocationWanted(current.userSessionId)) {
                 // Fulfil a pending FGS launch even if setting/timeout cancelled its owner.
@@ -72,6 +76,8 @@ class BackgroundLocationService : Service() {
             handler.removeCallbacks(permissionCheck)
             handler.post(permissionCheck)
         } catch (error: RuntimeException) {
+            com.nextgis.maplib.util.MapRuntimeDiagnostics.checkpoint(
+                com.nextgis.maplib.util.MapRuntimeDiagnostics.Checkpoint.LOCATION_REFUSED)
             HyperLog.w(Constants.TAG, "Background GPS foreground start rejected", error)
             if (PermissionUtil.hasAnyLocationPermission(this))
                 DiagnosticsBackgroundLocationStart.report(this, current?.request, diagnosticStage, error)

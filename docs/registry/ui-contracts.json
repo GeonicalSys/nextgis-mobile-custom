@@ -43,10 +43,14 @@
         "R.id.tv_latitude",
         "R.id.tv_longitude",
         "R.id.tv_zoom",
-        "AppSettingsConstants.KEY_PREF_SHOW_ZOOM"
+        "AppSettingsConstants.KEY_PREF_SHOW_ZOOM",
+        "mStatusLatitude?.setOnClickListener(coordinates)",
+        "mStatusLongitude?.setOnClickListener(coordinates)",
+        "CoordinateActions.show",
+        "mGpsEventSource?.lastKnownLocation"
       ],
       "forbids": [],
-      "sha256": "09993c46c463241b83b9d6150f10ae2863485da9009dd9253ccdd7c7b40a2469"
+      "sha256": "590877388e788af4242e54b46f6de5d624692ec5b62b1959aba3d9597081c8d7"
     },
     {
       "id": "map-status-empty",
@@ -230,7 +234,7 @@
         "R.id.action_measurements -> showMeasurementToolsMenu(mapControlPopupAnchor(v))"
       ],
       "forbids": [],
-      "sha256": "591ad2be00706e433927bfe35aeca3c35c57127d1a0e57714b3411279608e839"
+      "sha256": "05b6185baa1fb545f2f22ffc9274951bd314eef58c8133c378aef8f6f8676c56"
     },
     {
       "id": "map-locate",
@@ -421,13 +425,14 @@
         "UserLocationGeometry.overlayFeaturesForScale(",
         "lastUserLocationPoint",
         "lastUserLocationAccuracyMeters",
-        "lastUserHeadingTrueDegrees"
+        "lastUserHeadingTrueDegrees",
+        "MapLibreMap map = liveLocationMap()"
       ],
       "forbids": [
         "animateCamera(",
         "moveCamera("
       ],
-      "sha256": "b774f13cc609d20ee58872f5737d9ed806721e899b601979ad715ff08a796734"
+      "sha256": "f03917bd60999f3d5d92e20e9b79f636632cca0adb1c922b57b98dbf1d076a41"
     },
     {
       "id": "maplib-sector-visibility",
@@ -437,10 +442,11 @@
       "requires": [
         "showUserHeadingAccuracySector = visible",
         "USER_HEADING_LAYER_ID",
-        "visible ? Property.VISIBLE : Property.NONE"
+        "visible ? Property.VISIBLE : Property.NONE",
+        "MapLibreMap map = liveLocationMap()"
       ],
       "forbids": [],
-      "sha256": "5bab8be78857758eb245e97813144dcaea8772eb7e9d34582e177a0476db8cd1"
+      "sha256": "b98a741e6feb24a8cbb0d38210a54f0480df198ecfbc520a518dd7664574c043"
     },
     {
       "id": "device-true-heading",
@@ -939,17 +945,18 @@
       "requires": [
         "if (mIsViewOnly)",
         "FeatureSaveJournal.find(",
-        "if (!validateRequiredFields(values)) return false",
+        "if (!validateRequiredFields(values)) {\n            com.nextgis.maplib.util.FieldTrace.event(\"form.rejected\",\"op\",diagnosticOp,\"gate\",\"required\");\n            return false;\n        }",
         "app.getMap() != com.nextgis.maplib.util.DatabaseContext.getMapForLayer(mLayer)",
         "getContentResolver().update(ContentUris.withAppendedId(uri, savedId), values, null, null) != 1",
         "FeatureSaveJournal.holdUpload(saveDb,",
         "FeatureSaveJournal.completeForm(saveDb,",
         "ProjectRecoveryGuard.releaseCompletedFormHolds(",
         "if (!putSign())",
-        "if (!clearFormDraft()) return false"
+        "if (!clearFormDraft()) return false",
+        "mLayer.getGeometryForId(mFeatureId, saveDb)"
       ],
       "forbids": [],
-      "sha256": "6542b2e80d74ee6c8b541c82e4f5e803e828a3ab9eeaaa6d615e2ff841ce5df0"
+      "sha256": "641fa3e1e8dad9c28f1c5eb6148fc5997c6e15432d6080738688ddd2f06ab503"
     },
     {
       "id": "WF-FORM-ABSENT-FIELD",
@@ -1011,30 +1018,31 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "protected void updateInfo()",
       "requires": [
+        "mInfoText.setText(R.string.sync_retry_connection)",
         "MapBase.getActiveInstance()",
         "ProjectSyncState.lastComplete(getContext(),",
         "R.string.project_sync_never_completed"
       ],
       "forbids": [],
-      "sha256": "69f2216a3f52a7ae5ad85898e376d8e8b35a0f6aeb8408b4c4e13c66514bd3a7"
+      "sha256": "aedbfe81748b4044896210844c7aa2149226ab39de5e57cb8a94fa38722c6301"
     },
     {
       "id": "WF-SYNC-CLOCK-STORE",
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/util/ProjectSyncState.java",
-      "marker": "public static long lastComplete(Context context, String path)",
+      "marker": "private static long readClock(Context context, String path, boolean since)",
       "requires": [
         "if (path == null) return 0L",
         "String project = key(path);",
         "OwnerState owner = owner(preferences);",
         "ClockState clock = owner.clocks.get(project);",
-        "if (clock != null) return clock.confirmed;",
-        "long value = preferences.getLong(project, 0L);",
-        "return clock == null ? value : clock.confirmed;",
+        "if (clock != null) return since ? clock.since : clock.confirmed;",
+        "long value = preferences.getLong(since ? project + \".since\" : project, 0L);",
+        "return clock == null ? value : since ? clock.since : clock.confirmed;",
         "catch (IOException error) { return 0L; }"
       ],
       "forbids": [],
-      "sha256": "ca983f34cfc606c0d5258255982c31cec721439980ca135d9591517a1ff9d25b"
+      "sha256": "a776e7e9ec77c082eb87a2a90d38cfc72be0669f555091e887c9b3e26d3e1f9b"
     },
     {
       "id": "WF-SYNC-RUN",
@@ -1042,18 +1050,26 @@
       "path": "app/src/main/java/com/nextgis/mobile/util/ProjectSyncRunner.java",
       "marker": "static void run(Context context, List<Account> accounts, Bundle extras, String authority,\n                    ContentProviderClient provider, SyncResult result, Pass pass)",
       "requires": [
+        "NgwServerPass.begin()",
+        "repairs.store(context,target)",
         "SyncWorkspaceSession session",
         "fullProjectComplete = projectComplete && fullProject",
-        "ProjectSyncState.markComplete(context, target.path, now)",
+        "ProjectSyncState.markComplete(context, target.path, now, started)",
         "!com.nextgis.maplibui.mapui.LocalChangesWorker.hasPending(map, null)",
         "SyncResultUtil.clearAccountFailureSnapshot(bundle)",
         "SyncResultUtil.readAccountFailureReasons(bundle, part)",
         "recordLateProjectFailure(result, failedProjects, target.name,",
-        "notifications.sendFailureNotification(context, failurePresentation)",
-        "diagnostics.finish(result, diagnosticProjectFailure, cancelled)"
+        "diagnostics.finish(result, diagnosticProjectFailure, cancelled)",
+        "failurePresentation = SyncAdapter.failurePresentation(context, failureReasons)",
+        "SyncAdapter.FailurePresentation presentation = failurePresentation",
+        "NgwSyncProgress.publishUi(() -> notifications.sendFailureNotification(context, presentation))",
+        "!repairs.hasReview()",
+        "repairs.save(context, target.path, target.uid, outcome)",
+        "else if (completed && !cancelledHere && diagnostics != null)",
+        "diagnostics.projectCompleted(target, requiredAccounts)"
       ],
       "forbids": [],
-      "sha256": "33c2999f68d644999cf4388c66eedb4f8e8ab3696715d987f86a81acc11b3529"
+      "sha256": "ce75abb5f8b584b448ef948757457ee3929aea1adc1c6c413edb7b68e72ab461"
     },
     {
       "id": "WF-SYNC-BADGE",
@@ -1172,7 +1188,7 @@
         "app.showSettings("
       ],
       "forbids": [],
-      "sha256": "530a2270f257630611e0580594e674ca2419242a709c0510749dd90bc07fec40"
+      "sha256": "d69e5d323c1f0e38fc03fdad8bbb1ade1619f51084afb798902444510d263b8c"
     },
     {
       "id": "WF-MAP-STORAGE-SETTINGS-INTENT",
@@ -1283,7 +1299,7 @@
         "initializeReset(getActivity(), reset)"
       ],
       "forbids": [],
-      "sha256": "6b57a7e0157f862a155fd16d1f08d65a0830f94552e541a1f604e47a79414e48"
+      "sha256": "a9bd7ba565224711af5db6fd26f7c150ce58b23261f8c3cae3b24e79684cea60"
     },
     {
       "id": "WF-MAP-STORAGE-STORAGE-CHOOSER",
@@ -1422,6 +1438,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "private void refreshSyncProgressRing(boolean start)",
       "requires": [
+        "showingConnectionRetry != retry",
         "mSyncProgressRing.setVisibility(View.GONE)",
         "mSyncProgressRing.setProgress(0)",
         "NgwSyncProgress.snapshot()",
@@ -1429,7 +1446,7 @@
         "mSyncProgressRing.setProgress(snapshot.determinate ? snapshot.done : 0)"
       ],
       "forbids": [],
-      "sha256": "12bdb0174c91dbb3e54dac949af3f88feca1861d6d76843b95740a65f9358b2e"
+      "sha256": "4bf3a7d1b8ab9c8f74c1090286972ef99ac5496fd19273355bc71f03f11adc04"
     },
     {
       "id": "WF-SYNC-ACTIVE",
@@ -1449,6 +1466,7 @@
       "path": "app/src/main/java/com/nextgis/mobile/fragment/LayersFragment.java",
       "marker": "public void onReceive(\n                Context context,\n                Intent intent)",
       "requires": [
+        "showRepairSummary()",
         "NgwSyncProgress.SYNC_PROGRESS.equals(intent.getAction())",
         "refreshSyncProgressRing(isSyncActive())",
         "intent.hasExtra(SyncAdapter.EXCEPTION)",
@@ -1456,7 +1474,7 @@
         "refreshPendingChangesBadge()"
       ],
       "forbids": [],
-      "sha256": "43d064cb96a939392222e68f0f1e2194eaeb1128d48f66722a4b4d625ed1856f"
+      "sha256": "9e1a1ec61a8a381dc596c3089eb41556abdfccf64fb07305f232a4b704ff6ea3"
     },
     {
       "id": "WF-SYNC-CLOCK-FORMAT",
@@ -1735,7 +1753,7 @@
         "startActivity(intent)"
       ],
       "forbids": [],
-      "sha256": "060bf6f7df4716b646107c695b4ec94e219409544fd1bfb2ff33f6d99ac09ab1"
+      "sha256": "4cbdbd1fab750b4e3ab9534054082e81c482739baab34e1dd3bea6ea0b93cc23"
     },
     {
       "id": "WF-SETTINGS-RESET-CONFIRM",
@@ -2055,12 +2073,13 @@
       "path": "src/main/java/com/nextgis/maplib/datasource/ngw/SyncAdapter.java",
       "marker": "public void onPerformSync(\n            Account account,\n            Bundle bundle,\n            String authority,\n            ContentProviderClient contentProviderClient,\n            SyncResult syncResult)",
       "requires": [
+        "recordUnavailableServer(syncResult)",
         "SyncResultUtil.beginSync(syncResult)",
         "SyncResultUtil.exportAccountFailureSnapshot(bundle, syncResult)",
         "SyncResultUtil.endSync()"
       ],
       "forbids": [],
-      "sha256": "8eb6facb31093dab630915b185bd4e243676a05e13369376b0dda0ed279f2174"
+      "sha256": "ee40f29e9958c924d6ffca035434f4f98238e8d1cf8c03a6cd91d5dc809e7233"
     },
     {
       "id": "WF-SYNC-ERROR-COPY",
@@ -2221,10 +2240,11 @@
         "LayerFillErrorMessage.forException(LayerFillService.this, e)",
         "setError(error, progressor)",
         "notifyError(mProgressMessage)",
-        "isPointz = true"
+        "isPointz = true",
+        "SyncWorkspaceSession.observe(mLayer, \"fill_failed\", code, null, attempt, e)"
       ],
       "forbids": [],
-      "sha256": "a411edfe1d3b1df9150b1cd8e66e6cd80bff93fcc8f98b90e0b2f4735c9569c0"
+      "sha256": "d8021a7e2d1a5c1e3d838f25f031c6e7bfffa77be6f6b64316beb068d2f01488"
     },
     {
       "id": "WF-FORM-LEGACY-LIST-FILL",
@@ -2710,14 +2730,17 @@
       "id": "WF-SYNC-CLOCK-PUBLISH",
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/util/ProjectSyncState.java",
-      "marker": "public static boolean markComplete(Context context, String path, long time)",
+      "marker": "public static boolean markComplete(Context context, String path, long time, long started)",
       "requires": [
         "if (path == null || time <= 0) return false;",
         "synchronized (owner.writer)",
         "long previous = preferences.getLong(project, 0L);",
         "owner.clocks.put(project, clock);",
         "invocation = ++clock.nextInvocation;",
-        "boolean committed = preferences.edit().putLong(project, time).commit();",
+        "SharedPreferences.Editor editor = preferences.edit().putLong(project, time);",
+        "if (started > 0) editor.putLong(project + \".since\", started);",
+        "boolean committed = editor.commit();",
+        "clock.since = started;",
         "if (committed)",
         "if (invocation > clock.confirmedInvocation)",
         "clock.confirmed = time;",
@@ -2726,7 +2749,7 @@
         "catch (IOException error) { return false; }"
       ],
       "forbids": [],
-      "sha256": "32ee6083853cf02e1bbdfeabdc9a653697b76e9ff37b4b631056f7e548fe1bb7"
+      "sha256": "67c61183049cc149d9235eeadc986403101f5e8bd0f60b4f949c6018bd879da1"
     },
     {
       "id": "WF-DATE-STD-INIT",
@@ -3369,10 +3392,11 @@
       "requires": [
         "SelectNGWResourceDialog.fillConnections(activity, accountManager)",
         "new Intent(activity, NGWLoginActivity.class)",
-        "loadFromConnection(activity, (Connection) connections.getChild(0))"
+        "loadFromConnection(activity, (Connection) connections.getChild(0))",
+        "if (!live(activity))"
       ],
       "forbids": [],
-      "sha256": "ae1605b9d2025f54e1408ed49027b808d3ec143cd8838aab93cca35c089632ec"
+      "sha256": "d42d10d8af00498189d9b8d4cddb04732b80119baa28cd477ea8c86fec7eb553"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-LIST",
@@ -3381,13 +3405,16 @@
       "marker": "private static void loadFromConnection(NGActivity activity, Connection connection)",
       "requires": [
         "connection.connect(false)",
-        "LisaCatalogLookup.findCatalog(connection)",
-        "LisaCatalogLookup.listCollectorProjects(connection, catalog.remoteId)",
-        "if (activity.isFinishing())",
+        "LisaCatalogLookup.listAccessibleProjects(connection)",
+        "if (!finishProgress(activity, progress))",
+        "if (projects == null)",
         "showProjectList(activity, connection, projects)"
       ],
-      "forbids": [],
-      "sha256": "bc6daabb594bc1ebb28684c49777e2cd09833487ab45a2977b5e50996d007cac"
+      "forbids": [
+        "LisaCatalogLookup.findCatalog(connection)",
+        "progress.dismiss()"
+      ],
+      "sha256": "92edf500847396fa58938d84f28515ff54b724cbd569d0d901769ccae9fd5c92"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-SELECT",
@@ -3399,10 +3426,14 @@
         "selected[0] = index",
         "load.setEnabled(false)",
         "importProject(activity, connection, projects.get(selected[0]))",
-        ".setNegativeButton(R.string.cancel, null)"
+        ".setNegativeButton(R.string.cancel, null)",
+        "LisaCatalog.displayNames(projects)",
+        "getItem(index).remoteId",
+        ".setSingleChoiceItems(rows, -1,",
+        "if (!live(activity)) return"
       ],
       "forbids": [],
-      "sha256": "7e6d76966553ef20daab250bdf4f16e4cdd32ca6e3121da0a714abf06fb0d5a1"
+      "sha256": "67f78bf06035dc0a37ea8e89d1dbd737e1f67ad9f5629c8324618d42f4ec516b"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-FETCH",
@@ -3412,10 +3443,11 @@
       "requires": [
         "LisaCatalogLookup.loadCollector(",
         "connection, project.remoteId",
-        "startImport(activity, collector)"
+        "startImport(activity, collector)",
+        "if (!finishProgress(activity, progress))"
       ],
       "forbids": [],
-      "sha256": "7051096e28f3de6d951353fc6b7dcc036f030042f5c7e660d7902036c1cc4918"
+      "sha256": "b7143648dc36bcac2f33619d029e07c7500edd9aac037fa284e390cc1e0be44b"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-ADMISSION",
@@ -3430,10 +3462,11 @@
         "CollectorProjectImportHelper.appendImportTasks(",
         "LayerFillService.startFillBatch(activity, batch, importLease)",
         "workspace.save()",
-        "importLease.close()"
+        "importLease.close()",
+        "if (!live(activity)) return"
       ],
       "forbids": [],
-      "sha256": "e9e8c8564880603ed9da49283f23a759076846bee72b2f4cc6b8fb3cf7be6a5f"
+      "sha256": "77b2155bdd2deab6a3b3cc089a6f4f9bf9c4d7e9a63514b6e34c42e31936c2ed"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-HTTP",
@@ -3443,24 +3476,28 @@
       "requires": [
         "NetworkUtil.get(",
         "NGWUtil.getResourceUrl(connection.getURL(), remoteId)",
-        "new CollectorResource(data, connection)"
+        "new CollectorResource(data, connection)",
+        "LisaCatalog.COLLECTOR_CLS.equals(resource.getString(\"cls\"))",
+        "resource.getLong(\"id\") != remoteId"
       ],
       "forbids": [],
-      "sha256": "61b43a64ea0e441f95bb854afac750fd110e7484df575051136f3c983af07941"
+      "sha256": "cebc4edcdef7f43d6ddeabafca3d9faa02f6e76f9385cbfa08f3d37b9f78db55"
     },
     {
       "id": "WF-MOBILE-PROJECT-LOAD-DISCOVERY",
       "repository": "maplib",
-      "path": "src/main/java/com/nextgis/maplib/util/LisaCatalogLookup.java",
-      "marker": "public static List<LisaCatalog.Ref> listCollectorProjects(\n            Connection connection,\n            long catalogId)",
+      "path": "src/main/java/com/nextgis/maplib/util/CollectorCatalog.java",
+      "marker": "private Map<Long,Item> pages(String url, String type, long parent, boolean paged)\n            throws IOException, JSONException",
       "requires": [
-        "seen.size() < MAX_GROUPS",
-        "loadChildren(connection, parent)",
-        "LisaCatalog.collectChildren(children, collectors, nested)",
-        "LisaCatalog.sortByDisplayName(collectors)"
+        "page.getInt(\"total_count\")",
+        "page.getInt(\"offset\") != offset",
+        "code != 200",
+        "rows.putIfAbsent(item.id,item)",
+        "offset += items.length()",
+        "if (page == null || offset == total) return rows"
       ],
       "forbids": [],
-      "sha256": "b5f98dc8e8de3c8de4d98ef8c5876bd28a15e408a0a3f5eac51ef8da7aa05aa9"
+      "sha256": "03bc1e0bc74a69fba2ba512b71578dd524329da44ebd6b3f22943d147ed10425"
     },
     {
       "id": "memory-warning-show",
@@ -3501,7 +3538,7 @@
         "mapFragment?.showRenderMemoryStatus()"
       ],
       "forbids": [],
-      "sha256": "530a2270f257630611e0580594e674ca2419242a709c0510749dd90bc07fec40"
+      "sha256": "d69e5d323c1f0e38fc03fdad8bbb1ade1619f51084afb798902444510d263b8c"
     },
     {
       "id": "warning-dialog-layout",
@@ -3744,7 +3781,7 @@
         "LayerIdentifyPolicy.shouldInclude(vectorLayer)"
       ],
       "forbids": [],
-      "sha256": "d85c2248d9f2042ad16927340d1ae98837e3bf75055c982f60981cb090d97c5c"
+      "sha256": "f01d57a6aceaa37f2cf9778ee1d18070f8eb0e5af23a2ca3e5caffcbf2db15b6"
     },
     {
       "id": "visible-vector-canvas-tap",
@@ -3778,10 +3815,13 @@
         "data.lastFullSync",
         "data.deliveryBlocked",
         "row.attachmentName",
-        "row.action"
+        "row.action",
+        "data.attempt",
+        "attempt.attachments",
+        "attempt.repaired"
       ],
       "forbids": [],
-      "sha256": "71434fa4047741b955fe1eb321e0f0734e73888e8563639133cd71c3a787a7bd"
+      "sha256": "165a0481f0dd9b438ebdc0b80c6824b7c76c760d12c98e1cb8e50293bac59f7c"
     },
     {
       "id": "WF-CHANGES-CENTRE-ACTIONS",
@@ -3794,7 +3834,7 @@
         "!ProjectOperationCoordinator.isBusy()"
       ],
       "forbids": [],
-      "sha256": "091049dd40c118bc18305077888b3ecb1f706a5c2c27356a1b050e02864f75dd"
+      "sha256": "503ee5ff300dcb54dd9ef4d86166532b603d7c69e425bbb71a8ce1df117e10b0"
     },
     {
       "id": "WF-PROJECT-RECOVERY-CREATE",
@@ -3813,15 +3853,17 @@
       "id": "WF-PROJECT-RECOVERY-RESTORE",
       "repository": "root",
       "path": "app/src/main/java/com/nextgis/mobile/activity/ProjectRecoveryActivity.kt",
-      "marker": "private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo)",
+      "marker": "private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo?)",
       "requires": [
         "runOperation(true, after =",
-        "ProjectArchiveManager.restore(this, file, project,",
+        "ProjectArchiveManager.restoreOnDevice(this, file, project,",
         "R.string.recovery_open_copy",
         "openCopy(result)"
       ],
-      "forbids": [],
-      "sha256": "2c2ec5b50b610b51426884e3d919d9844e9b9a927f78b0f52ff365b49ce3e911"
+      "forbids": [
+        "CollectorProjectRegistry.activateProject("
+      ],
+      "sha256": "44b8989ce7bec6dbad44bd98b8dec8ba2f38e1cd1704fd6ba6adb9841dd98491"
     },
     {
       "id": "WF-LOCAL-CHANGES-READONLY",
@@ -3829,13 +3871,15 @@
       "path": "src/main/java/com/nextgis/maplibui/util/LocalChangesRepository.java",
       "marker": "public static Page load(Context context,String uid,int limit,long offset) throws Exception",
       "requires": [
+        "FeatureSaveJournal.unqueuedCandidates(db,layer.table,changes)",
         "project(context,uid)",
         "SQLiteDatabase.OPEN_READONLY",
         "UnderlayFiles.requireChild(workspace,link.directory)",
-        "ProjectRecoveryGuard.isDeliveryBlocked(workspace)"
+        "ProjectRecoveryGuard.isDeliveryBlocked(workspace)",
+        "ProjectSyncState.lastAttempt(context,workspace.getPath(),uid)"
       ],
       "forbids": [],
-      "sha256": "84e43ff7b1686c7d7e917f0671e719ff439d52fa81d44ded56e5e38dcfe720c3"
+      "sha256": "b771f9664d83ffac5461c76cc25ce1826bfdc20fd53f254f195f2a622d03699f"
     },
     {
       "id": "WF-RECOVERED-FORM-COMPLETION",
@@ -3859,7 +3903,7 @@
       "marker": "private fun confirmRestore(file: File)",
       "requires": [
         "if (!canChangeProject()) return",
-        "CollectorProjectRegistry.getActiveProject(this)",
+        "val project = CollectorProjectRegistry.getActiveProject(this)",
         "restoreConfirmationOpen = true",
         ".setOnDismissListener",
         "restoreConfirmationOpen = false",
@@ -3867,8 +3911,52 @@
         "!isDestroyed && !isFinishing",
         ".setPositiveButton(android.R.string.ok) { _, _ -> restore(file, project) }"
       ],
+      "forbids": [
+        "getActiveProject(this) ?: return"
+      ],
+      "sha256": "90f02817ad9489b7b03903356c355a1ab4176bc6837f9b4a25d81eac0ef3448f"
+    },
+    {
+      "id": "field-controls",
+      "repository": "root",
+      "path": "app/src/main/java/com/nextgis/mobile/diagnostics/DiagnosticActivity.java",
+      "marker": "void refresh()",
+      "requires": [
+        "FieldRecorder.start()",
+        "FieldRecorder.stop(",
+        "R.string.field_once",
+        "FieldReport.delivered(dir)"
+      ],
       "forbids": [],
-      "sha256": "336e411777dc9c2a0fba2f539dbfd19e48108f6bc165a3fdc7e04be38fddb95d"
+      "sha256": "c256145f0bea2eb26ada4cec0f8686408c8bc3de045496b97cf01844a709b34a"
+    },
+    {
+      "id": "field-deadline",
+      "repository": "root",
+      "path": "app/src/main/java/com/nextgis/mobile/diagnostics/RecorderPolicy.java",
+      "marker": "boolean accepts(long now)",
+      "requires": [
+        "now >= start",
+        "now - start < LIMIT"
+      ],
+      "forbids": [],
+      "sha256": "eed88786e8c0420ac64024571edcffd959f1082c37b16b329e42b159af0ba6de"
+    },
+    {
+      "id": "field-sink",
+      "repository": "root",
+      "path": "app/src/main/java/com/nextgis/mobile/diagnostics/FieldRecorder.java",
+      "marker": "void record(String label, Object[] fields)",
+      "requires": [
+        "!clock.accepts(now)",
+        "stop(this, \"timeout\")",
+        "current != this",
+        "put(\"session\",dir.getName())",
+        "\"sync.stage\".equals(label)",
+        "key = \"duration\""
+      ],
+      "forbids": [],
+      "sha256": "5723364a3694bbd39710342888d17e38142f839244f12e6ccc8bd5988044301d"
     }
   ],
   "contracts": [
@@ -3893,7 +3981,8 @@
         "GPS/display callback and updateLastLocation; resume reloads format preferences."
       ],
       "actions": [
-        "Pan/zoom separately; coordinate settings change representation."
+        "Pan/zoom separately; coordinate settings change representation.",
+        "Tap either latitude or longitude to copy or explicitly share a fresh device fix via CoordinateActions. Recheck on selection. Never export display-only retained positions or project data."
       ],
       "conditions": [
         "show_status_panel/mode visibility; available display Location; upstream permissions/provider eligibility."
@@ -4298,7 +4387,8 @@
         "Toggle sector; stale/missing heading removes angular information."
       ],
       "conditions": [
-        "Fresh device rotation sensor sample for heading; default setting false; location independently required."
+        "Fresh device rotation sensor sample for heading; default setting false; location independently required.",
+        "При смене экрана запоздалый вызов прежней карты не отвязывает новую. Координаты и направление применяются только к живому представлению и его источнику."
       ],
       "saved_state": "Sector preference persists; fix/heading memory rebuilt; recording inputs are unchanged.",
       "source_ids": [
@@ -5180,7 +5270,7 @@
       "widgets": [
         "info"
       ],
-      "meaning": "Показано время полного обмена видимого workspace из ProjectSyncState. Для точного SharedPreferences owner и canonical project key текущий процесс сохраняет подтверждённое значение; новая попытка публикуется через API только после commit=true. Эта process-view защита не доказывает состояние physical XML/backup или fresh-process reload.",
+      "meaning": "Показано время полного обмена видимого workspace из ProjectSyncState. Для точного SharedPreferences owner и canonical project key текущий процесс сохраняет подтверждённое значение; новая попытка публикуется через API только после commit=true. Эта process-view защита не доказывает состояние physical XML/backup или fresh-process reload. Отдельная граница следующего чтения сохраняется по времени начала прохода. Она не изменяет подпись последнего успешного обмена.",
       "value_origin": "Visible MapBase.getActiveInstance path → ProjectSyncState.lastComplete canonical-path UUID key → confirmed owner.clocks; при первом чтении без shield — raw getLong с повторной проверкой shield. Sole production writer ProjectSyncRunner.markComplete находится после full-project, pair-ACK, final-child-drain, cleanup и final generation/interruption gates.",
       "units": "Хранимое время — Unix milliseconds; ControlHelper форматирует dd MMM и HH:mm с Locale.getDefault и default timezone, без года/секунд и без относительной давности.",
       "updates": [
@@ -5702,7 +5792,8 @@
         "Owner output is ephemeral in-process pass state. It is never forwarded into the UI Intent, preferences, remote request or persistent journal. Parcel copy with original local result falls back generic.",
         "Late unclassified IO/Parse, auth/conflict/skipped/db/busy errors and child/import/cleanup/cancel state add OTHER; final cancellation does not become server failure.",
         "A late noncancel child failure of an otherwise clean project gets one explicit IO/name outcome after cleanup, using per-target failure state rather than display-name/global-result identity.",
-        "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved."
+        "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved.",
+        "При перезапуске системного процесса Android может не состояться показ прогресса или уведомления. Само уведомление не меняет итог операции и не подтверждает отправку."
       ],
       "saved_state": "No new persistent error journal, automatic resend, saved-state migration or server mutation is introduced. Existing local edits/recovery and cancellation ownership remain separate contracts.",
       "source_ids": [
@@ -5800,7 +5891,8 @@
         "Owned-resource equality is a display allowlist, never inference of HTTP status from arbitrary exception text.",
         "Only bounded numeric placeholders in the owned count-mismatch template are accepted; unsupported text falls back to fixed resource copy.",
         "Initial HTTP origins and retry stages remain explicitly bounded by Core source review; no arbitrary body parsing or whole-service availability inference.",
-        "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved."
+        "External-database body text can classify only HTTP422;408 remains generic/connect-timeout, while429/all5xx remain server. Same HTTP retry classification is preserved.",
+        "При отказе Android в запуске загрузки снимается индикатор. Журнал незавершённого импорта сохраняется. Серверные ошибки распознаются по типу исключения и коду ответа."
       ],
       "saved_state": "No new persistent error journal, automatic resend, saved-state migration or server mutation is introduced. Existing local edits/recovery and cancellation ownership remain separate contracts.",
       "source_ids": [
@@ -6219,7 +6311,7 @@
       "units": "Нет физических единиц. Account, remote resource ID, project UID и локальный workspace имеют разные роли.",
       "updates": [
         "Без аккаунта предлагается собственный NGWLoginActivity; один аккаунт используется сразу, несколько выбираются пользователем.",
-        "Каталог keyname lisa и список прочитанных проектов разрешаются по выбранному Connection. Выбор строки только меняет radio state; импорт начинается по кнопке Загрузить."
+        "Для выбранного входа запрашиваются доступные мобильные проекты на всех страницах. Одноимённые варианты различаются путём и номером. Строка меняет выбор, импорт начинается только по кнопке «Загрузить»."
       ],
       "actions": [
         "Загрузить проект",
@@ -6229,11 +6321,12 @@
       "conditions": [
         "Существующий ProjectSyncInterruption gate действует на входе и перед импортом.",
         "Load выключен до выбора индекса; используется именно projects.get(selected[0]), а не поиск по имени.",
-        "Это dedicated Lisa-catalog route, а не UI-PROJECT-CHOOSER для сохранённых рабочих областей и не arbitrary customer-root selector.",
+        "Поиск работает по типу collector_project во всей доступной части WebGIS. Если API поиска отсутствует, читаются доступные дочерние группы от корня. Недочитанная страница не выдаётся за полный список.",
         "Неполный snapshot или отсутствие поддерживаемых items останавливает импорт. Registry workspace/lease admission и batch failure сохраняют прежние ограничения.",
-        "Серверный collector_project и классы исходников сохраняют имена протокола. User-facing названия говорят мобильный проект."
+        "Серверный collector_project и классы исходников сохраняют имена протокола. User-facing названия говорят мобильный проект.",
+        "Ответ каталога или проекта обрабатывает только действующий экран. Уже удалённое окно не закрывается второй раз. До первого кадра учитывается зарегистрированный родитель окна."
       ],
-      "saved_state": "Registry готовит owning workspace под operation lease. Принятие batch и workspace.save не являются полным download/sync ACK. Эта copy-правка не меняет project/remote IDs, форматы, очереди, разрешения или сохранённые данные.",
+      "saved_state": "Локальная идентичность определяется входом и серверным ID. Путь в папках используется только для показа. Постановка загрузки и сохранение карты не подтверждают полный обмен.",
       "source_ids": [
         "WF-MOBILE-PROJECT-LOAD-MENU",
         "WF-MOBILE-PROJECT-LOAD-ENTRY",
@@ -6252,7 +6345,7 @@
       ],
       "unknowns": [
         "Native dialog/window/font/rotation/effective flavor-locale resource merge и установленное приложение здесь не исполнялись.",
-        "Ограниченный обход и пропущенные failed child reads не доказывают полный список WebGIS; remote/custom catalog accessibility и фактический network outcome требуют отдельной приёмки.",
+        "Постраничный ответ и перенос проверены на тестовых ресурсах Азимута. Полнота доступа на других серверах и при смене прав между запросами зависит от их ответа.",
         "Подписи не доказывают завершение импорта, scripts adoption, server authorization или scope ownership."
       ]
     },
@@ -6449,34 +6542,33 @@
         "Обновление после выбора проекта, команды или завершения операции."
       ],
       "unknowns": [
-        "Full, физический телефон/планшет, полная матрица шрифтов и публикация NOT_RUN.",
+        "Полный прогон на физическом устройстве, полная матрица шрифтов и публикация остаются открытыми.",
         "Эмуляторные receipts имеют отдельную область; каталог не является общей runtime-приёмкой.",
-        "Отсутствующие локальные копии/исходы на другом устройстве требуют ручной сверки. P2P не реализован."
+        "Для выпуска проверяется восстановление на том же устройстве с доступным или отсутствующим исходным проектом. Перенос архива между телефонами исключён из плана. Пока не подтверждён единственный отправитель, повторная запись запрещена."
       ],
       "id": "UI-CHANGES-CENTRE",
       "group": "sync",
-      "title": "Судьба отдельных правок и безопасная сверка",
+      "title": "Состояние правок и автоматическое восстановление",
       "surface": "Меню и настройки проекта → Изменения и синхронизация",
       "widgets": [
         "menu_changes_centre",
         "project_changes",
         "changes_project",
         "changes_send",
-        "changes_release",
-        "changes_recovery"
+        "changes_recovery",
+        "changes_refresh"
       ],
       "meaning": "Правки и вложения выбранного проекта показаны поштучно, с причиной и подходящей командой. Подтверждение операции не означает полный обмен.",
       "value_origin": "Зарегистрированный projectUid, read-only owning SQLite/config, immutable UUID очереди и метаданные ACK. Просмотр не переключает карту.",
       "actions": [
-        "Отправить ожидающие правки",
-        "Сверить по ID сервера либо отдельно подтвердить повтор после проверки",
-        "Завершить локальную фиксацию, продолжить форму или открыть восстановление",
-        "Выбрать одну сверенную копию для отправки"
+        "Отправить ожидающие правки проекта",
+        "Продолжить незавершённую форму или открыть восстановление",
+        "Показать объект на карте, фото или сведения об операции"
       ],
       "conditions": [
         "При записи трека, обходе, выносе и занятой операции изменяющие проект команды откладываются; активный режим продолжается.",
-        "Повторно проверяются owning project/layer/UUID. Копия остаётся под HOLD до сверки всех операций.",
-        "Выбор копии явно приостанавливает синхронизацию исходника и связанных копий с сохранением их данных. Известный ACK того же создания требует сверки."
+        "До записи приложение проверяет проект, слой, учётную запись, UUID и снимок данных. Выбор серверной записи не подтверждает доставку.",
+        "Ни сотрудник, ни поддержка не назначают ID, не выбирают версию и не разрешают повтор. Если исходная копия могла отправить те же правки, требуется автоматическое подтверждение единственного отправителя."
       ],
       "saved_state": "UID и страница сохраняются при пересоздании Activity. Очередь, квитанции и delivery-owner принадлежат workspace. Push-only не меняет время полного обмена.",
       "source_ids": [
@@ -6485,9 +6577,10 @@
         "WF-LOCAL-CHANGES-READONLY"
       ],
       "expectations": [
-        "Правка отправляется без повторного сохранения формы; неизвестный исход сохраняется до сверки.",
-        "После отправки выбранной копии исходник не выполняет второй POST, сохраняя объекты/очередь.",
-        "ACK после архива не обходится устаревшим разрешением повторить."
+        "Правка отправляется без повторного сохранения. Приложение устанавливает исход операции и сохраняет выбранный ID до изменения.",
+        "Две копии одного проекта не выполняют повторное создание. Состояние удержания показывается отдельно от подтверждённой доставки.",
+        "Известный результат сервера имеет приоритет перед локальным состоянием архива.",
+        "Старый запрос и последующая правка различаются. Полученный ID завершает локальный перенос. При незавершённой доставке видна причина."
       ]
     },
     {
@@ -6526,7 +6619,7 @@
       "conditions": [
         "Активные запись трека, обход и вынос продолжаются; создание/восстановление ждёт их завершения.",
         "До регистрации проверяются файлы, хеши, account/server/login, схема, пути и место. Исходник не заменяется.",
-        "Копия не активируется автоматически и не обменивается до сверки.",
+        "Копия не активируется автоматически. При доступном исходнике она использует его подтверждения. При отсутствии исходника отправку одной копии разрешает проверка локальной квитанции архива и адресатов. Приложение проверяет старую очередь самостоятельно.",
         "Скопированное удержание формы снимается только после нового полного Save с точным digest очереди; текущие владельцы остаются защищены.",
         "Пока открыто подтверждение восстановления, refresh списка откладывается; положительная кнопка входит в прежнюю операцию до отложенного refresh при закрытии окна."
       ],
@@ -6542,8 +6635,45 @@
       "expectations": [
         "Офлайн копия сохраняет объекты, геометрию, фото/файлы; исходник и active UID прежние.",
         "Подмена, повреждение и нехватка места не меняют рабочий проект.",
+        "Восстановление известного архива на том же устройстве при отсутствии исходника не создаёт пустой исходный проект. Незнакомый архив не может унаследовать отправку по пути из ZIP.",
         "Частичный Save фото не разрешает очередь; новый полный Save не снимает удержания соседней формы.",
         "Фоновое обновление списка во время подтверждения не превращает положительный ответ в отсутствие операции; Cancel не создаёт копию, lifecycle и active-work guards сохраняются."
+      ]
+    },
+    {
+      "id": "UI-FIELD-DIAGNOSTICS",
+      "group": "project",
+      "title": "Запись проблемы",
+      "surface": "Общие настройки и меню отправки журнала",
+      "variants": [
+        "lisa",
+        "belka"
+      ],
+      "widgets": [],
+      "meaning": "Временный сеанс записи действий. Отправка только по команде.",
+      "value_origin": "FieldRecorder.current → DiagnosticActivity / FieldPanel. Время определяется elapsedRealtime.",
+      "units": "мс от старта, предел 1 800 000 мс",
+      "updates": [
+        "Жизненный цикл экрана, события и таймер."
+      ],
+      "actions": [
+        "Начать, отметить момент, остановить, отправить или удалить."
+      ],
+      "conditions": [
+        "Локальный сеанс работает независимо от save_log и verbose_log."
+      ],
+      "saved_state": "При перезапуске восстановить целую часть. Для нового запуска нужна отдельная одноразовая команда.",
+      "source_ids": [
+        "field-controls",
+        "field-deadline",
+        "field-sink"
+      ],
+      "expectations": [
+        "На границе 30 минут прекратить приём, сохранить отчёт. Настройка GPS не изменяется.",
+        "Подтверждение ZIP и номер принятого события относятся к одному отчёту. Очередь доставки сохраняется при перезапуске. Координата из SQLite имеет тот же номер операции, что и выбор на карте."
+      ],
+      "unknowns": [
+        "Физические устройства и рабочая доставка требуют отдельной проверки."
       ]
     }
   ],
@@ -6996,25 +7126,25 @@
       "repository": "root",
       "path": "app/src/main/res/layout/activity_changes_centre.xml",
       "id": "changes_project",
-      "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+      "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
     },
     {
       "repository": "root",
       "path": "app/src/main/res/layout/activity_changes_centre.xml",
       "id": "changes_send",
-      "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+      "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
     },
     {
       "repository": "root",
       "path": "app/src/main/res/layout/activity_changes_centre.xml",
-      "id": "changes_release",
-      "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+      "id": "changes_refresh",
+      "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
     },
     {
       "repository": "root",
       "path": "app/src/main/res/layout/activity_changes_centre.xml",
       "id": "changes_recovery",
-      "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+      "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
     },
     {
       "repository": "root",
@@ -7835,14 +7965,14 @@
     {
       "repository": "root",
       "path": "app/src/main/java/com/nextgis/mobile/fragment/MapFragment.kt",
-      "purpose": "Non-method rulerText getter and zoomText delegation: screenToMap/WebMercator/GeoLineString/formatLength, separate camera zoom and saved viewport. Reviewed2026-11-02: only memory-dialog builder gains bounded scrolling; prior guarded methods/ruler/zoom remain exact. Review dated 2026-11-09 covers a saved measurement waiting for the current style and camera. The scale ruler, zoom, rotation and memory notice have independent source checks. Review dated 2026-11-09 covers track-mode and measurement popups anchored to the visible rail overflow when their direct button is hidden. Review 2026-11-13: GEO-02 retains active guidance and separates temporary automatic GPS mute; UX-06 removes only track/cleanup main-menu entries and adds confirmed maintenance; REL-04 scopes editor cleanup. Existing independent consumers and their guarded requirements are preserved. REL-03 review 2026-11-15: the sole MapFragment source change adds accepted checkpointSequence to the walk-preview key, so admitted points remain visible while the full checkpoint worker lags. Ruler getter, zoom/camera/rotation, memory notice, project/UI cleanup and all independent guarded methods remain byte-identical; no method guard or oracle is relaxed. Prior whole-file pin 4e8ed17efdcf8ebd46b09374ce91c948447532183edf4053eb6a4f0044f26d1c.",
+      "purpose": "Non-method rulerText getter and zoomText delegation: screenToMap/WebMercator/GeoLineString/formatLength, separate camera zoom and saved viewport. Reviewed2026-11-02: only memory-dialog builder gains bounded scrolling; prior guarded methods/ruler/zoom remain exact. Review dated 2026-11-09 covers a saved measurement waiting for the current style and camera. The scale ruler, zoom, rotation and memory notice have independent source checks. Review dated 2026-11-09 covers track-mode and measurement popups anchored to the visible rail overflow when their direct button is hidden. Review 2026-11-13: GEO-02 retains active guidance and separates temporary automatic GPS mute; UX-06 removes only track/cleanup main-menu entries and adds confirmed maintenance; REL-04 scopes editor cleanup. Existing independent consumers and their guarded requirements are preserved. REL-03 review 2026-11-15: the sole MapFragment source change adds accepted checkpointSequence to the walk-preview key, so admitted points remain visible while the full checkpoint worker lags. Ruler getter, zoom/camera/rotation, memory notice, project/UI cleanup and all independent guarded methods remain byte-identical; no method guard or oracle is relaxed. Prior whole-file pin 4e8ed17efdcf8ebd46b09374ce91c948447532183edf4053eb6a4f0044f26d1c. 230 review. Point operation, device fix, applied overlay and form handoff carry diagnostic context. Ruler, camera state, saved viewport, GPS settings and edit authority stay with their existing producers. The MapView identity is checked before onMapReady and before detaching the retiring renderer. A replacement keeps its own projection and sources.",
       "contract_ids": [
         "UI-MAP-SCALE-RULER",
         "UI-MAP-ZOOM",
         "UI-MAP-CAMERA-ROTATION-STATE",
         "UI-RENDER-MEMORY-WARNING"
       ],
-      "sha256": "f24309f259ee1e08563f81951294b622b29a6e985fc8ecb91ca1c99c0e83f1d9"
+      "sha256": "e25d3d5c2377302a982a53d4403f347d6ff1029d13c026991db942537296ad49"
     },
     {
       "repository": "maplib",
@@ -7891,7 +8021,7 @@
     {
       "repository": "root",
       "path": "app/src/main/res/values/strings.xml",
-      "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. Map path labels/summary are presentation, not authority for multi-project move semantics. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained.",
+      "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. Map path labels/summary are presentation, not authority for multi-project move semantics. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained. Reviewed the SYNC-02 default-on preference and localized explanation. Existing settings and reset behavior preserved. 230 review. The English archive preparation notice does not change project, navigation, storage or reset actions.",
       "contract_ids": [
         "UI-NAVIGATION-STAKEOUT-TARGET",
         "UI-SETTINGS-MAP-STORAGE-MOVE",
@@ -7899,12 +8029,12 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "27c495ea10723cf41a67df73fa9a8d56691a9ca403e40ab7d8a860aad5617406"
+      "sha256": "2f082667c731a0c5c0e2ed6a872531804a9f07cd3a123363f7aeb609ea771e71"
     },
     {
       "repository": "root",
       "path": "app/src/main/res/values-ru/strings.xml",
-      "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. RU «Путь к картам» label remains plural while actual producer moves one map. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained.",
+      "purpose": "Reviewed stakeout_action translation used by selected-feature menus; file drift requires review, not a claim that every translation was audited. RU «Путь к картам» label remains plural while actual producer moves one map. Reviewed one added map_storage_move_failed string; all prior values/order preserved; Reset confirmation and move failure/refresh semantics. Reviewed five mobile-project labels/messages only; keys/order/placeholders and every unrelated value are unchanged. The dedicated load route is internal to our mobile; protocol identifiers are retained. Reviewed the SYNC-02 default-on preference and localized explanation. Existing settings and reset behavior preserved. 230 review. The new archive-preparation message is informational. Project identity, navigation and the confirmation requirements for maintenance actions are unchanged.",
       "contract_ids": [
         "UI-NAVIGATION-STAKEOUT-TARGET",
         "UI-SETTINGS-MAP-STORAGE-MOVE",
@@ -7912,7 +8042,7 @@
         "UI-MOBILE-PROJECT-LOAD",
         "UI-PROJECT-SWITCH"
       ],
-      "sha256": "a7b8142ee66f75512593991c2beb8bf2947e60c0287da8f49d2b8c45f4e148cb"
+      "sha256": "3738be668a1b2961e1fe0b347c75d517eb96567268465d2bbfe579816333f25c"
     },
     {
       "repository": "root",
@@ -7926,11 +8056,11 @@
     {
       "repository": "root",
       "path": "app/build.gradle",
-      "purpose": "Effective Lisa/Belka brand declarations and absence of custom sourceSets rerouting for the reviewed shared main UI. Reviewed 2026-11-01: only production version constants change to 3.1.2.31/225; sourceSets, IDs and UI bindings are unchanged. Reviewed 2026-11-10: Release 3.1.2.32/226 and a Release-only client.id check; sourceSets, brand/package/provider identities and UI bindings are unchanged. Review 2026-11-14: mandatory Release private inputs, empty Debug telemetry, isolated Release exclusion and source version 227/3.1.2.33. Brand/application/account/provider IDs and sourceSets retain shared UI bindings. Signed production positive acceptance and publication NOT_RUN. Review 2026-11-26: only production version constants change from227/3.1.2.33 to228/3.1.2.34. Debug218/3.1.2.23, sourceSets, branding, package/account/provider identities and shared UI bindings are unchanged. Prior reviewed source pin d153dd54aff3d7e0c0838e27ebbb8fdbc8b0007fcfc9a13184fb206aa88973b7 is retained here. This is source preservation review, not Full runtime or publication acceptance. Release229 review2026-11-26: only production version constants advance from228/3.1.2.34 to229/3.1.2.35 so the locally distributed228 can update. Debug218/3.1.2.23, sourceSets, Lisa/Belka branding, package/provider/account IDs, production input guards and isolated verification behavior remain unchanged. Current229 native/publication acceptance is pending; this pin proves bounded source review only. Prior reviewed pin c4e376a6c0f72a8bfc7fc48af106c79b1388c7f3ae359bf7548beacc1bd89654 is retained here.",
+      "purpose": "Effective Lisa/Belka brand declarations and absence of custom sourceSets rerouting for the reviewed shared main UI. Reviewed 2026-11-01: only production version constants change to 3.1.2.31/225; sourceSets, IDs and UI bindings are unchanged. Reviewed 2026-11-10: Release 3.1.2.32/226 and a Release-only client.id check; sourceSets, brand/package/provider identities and UI bindings are unchanged. Review 2026-11-14: mandatory Release private inputs, empty Debug telemetry, isolated Release exclusion and source version 227/3.1.2.33. Brand/application/account/provider IDs and sourceSets retain shared UI bindings. Signed production positive acceptance and publication NOT_RUN. Review 2026-11-26: only production version constants change from227/3.1.2.33 to228/3.1.2.34. Debug218/3.1.2.23, sourceSets, branding, package/account/provider identities and shared UI bindings are unchanged. Prior reviewed source pin d153dd54aff3d7e0c0838e27ebbb8fdbc8b0007fcfc9a13184fb206aa88973b7 is retained here. This is source preservation review, not Full runtime or publication acceptance. Release229 review2026-11-26: only production version constants advance from228/3.1.2.34 to229/3.1.2.35 so the locally distributed228 can update. Debug218/3.1.2.23, sourceSets, Lisa/Belka branding, package/provider/account IDs, production input guards and isolated verification behavior remain unchanged. Current229 native/publication acceptance is pending; this pin proves bounded source review only. Prior reviewed pin c4e376a6c0f72a8bfc7fc48af106c79b1388c7f3ae359bf7548beacc1bd89654 is retained here. 230 review. The production pair moves to 3.1.2.36 / 230. Brand identity, source sets, Debug version and verification isolation are unchanged.",
       "contract_ids": [
         "UI-SETTINGS-MAP-STORAGE-MOVE"
       ],
-      "sha256": "ce565791da25c199739c998c134215d12da9a9b1c43e151760d9cb5f66218205"
+      "sha256": "89f7ea5752c4e3499b422c2158a28843f670599633019e91b23c4930843f6bd2"
     },
     {
       "repository": "root",
@@ -7939,7 +8069,7 @@
       "contract_ids": [
         "UI-SETTINGS-MAP-STORAGE-MOVE"
       ],
-      "sha256": "a576c9af9a5b50623d82ab74eb0ef90174de99598377955c0f6e734b540d1640"
+      "sha256": "437b6d1c7658206de06fd60032e9861ecc14efadefccfb7b6fd7dcbaac15b3bb"
     },
     {
       "repository": "maplibui",
@@ -7962,20 +8092,20 @@
     {
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/util/NgwSyncProgress.java",
-      "purpose": "Reviewed non-method PULL_UNITS10,MAX_PUSH_UNITS30,SCALE1000,FINISH_RESERVE0.05; lifecycle progress is not a durable success ACK.",
+      "purpose": "Reviewed non-method PULL_UNITS10,MAX_PUSH_UNITS30,SCALE1000,FINISH_RESERVE0.05; lifecycle progress is not a durable success ACK. 230 review. The progress snapshot is updated before dispatch. Only an Android system-process death during UI dispatch is recoverable. Accounting, queue acknowledgements and all other exceptions retain their original owners.",
       "contract_ids": [
         "UI-MANUAL-SYNC"
       ],
-      "sha256": "96fd7f65bc72560451030deace99f8e3fa65a9d4b0b441bd59809b64a1e9286d"
+      "sha256": "c35a1a487bfd89aca9b4ede632d2c61ae2971bf6c03ba7771971ad1935310be2"
     },
     {
       "repository": "root",
       "path": "app/src/main/res/xml/preferences_general.xml",
-      "purpose": "Reviewed reset_settings Preference key/title and common general-settings binding; no invented Android widget ID. Review 2026-11-13: GEO-02 retains active guidance and separates temporary automatic GPS mute; UX-06 removes only track/cleanup main-menu entries and adds confirmed maintenance; REL-04 scopes editor cleanup. Existing independent consumers and their guarded requirements are preserved.",
+      "purpose": "Reviewed reset_settings Preference key/title and common general-settings binding; no invented Android widget ID. Review 2026-11-13: GEO-02 retains active guidance and separates temporary automatic GPS mute; UX-06 removes only track/cleanup main-menu entries and adds confirmed maintenance; REL-04 scopes editor cleanup. Existing independent consumers and their guarded requirements are preserved. Reviewed the SYNC-02 default-on preference and localized explanation. Existing settings and reset behavior preserved.",
       "contract_ids": [
         "UI-SETTINGS-RESET-WORKSPACE"
       ],
-      "sha256": "64063d1376cfc3ce4f01646f8c01cd58156b6f1fc9c90047c32baac4300f2688"
+      "sha256": "95b32720eadb43396af81ff97b2a495954baceac650d84421ac17a5f581da666"
     },
     {
       "repository": "maplibui",
@@ -8018,13 +8148,13 @@
     {
       "repository": "maplib",
       "path": "build.gradle",
-      "purpose": "Reviewed declared org.locationtech.jts:jts-core:1.20.0 dependency, whose IndexedFacetDistance contract defines planar target-facet and polygon-boundary selection. Reviewed 2026-11-01: only release diagnostic version changes to 3.1.2.31; JTS dependency and target geometry semantics are unchanged. Declaration is not proof of installed JAR/APK/native acceptance. Reviewed 2026-11-10: only the Release diagnostic version changes to 3.1.2.32; JTS 1.20.0, OpenGL and target geometry are unchanged. Reviewed 2026-11-14: subtracting only the Release diagnostic version 3.1.2.33 reproduces the exact previous reviewed file hash. JTS 1.20.0, OpenGL and target geometry semantics are unchanged. This is source preservation, not native target acceptance. Review 2026-11-26: only the Release diagnostic version changes from3.1.2.33 to3.1.2.34. Debug3.1.2.23, JTS1.20.0, explicit OpenGL dependency and navigation target geometry semantics remain unchanged. Prior reviewed source pin 844aed1d6a4ecfe42e9802d7d4919f85dc031f3c20ba96ec543b1971ada746fc is retained here. This is source preservation review, not native target or Full publication acceptance. Release229 review2026-11-26: only the Release diagnostic version advances from3.1.2.34 to3.1.2.35. Debug3.1.2.23, JTS1.20.0, OpenGL dependency and navigation target geometry contracts remain unchanged. This is source preservation, not physical/render/native/Full acceptance. Prior reviewed pin 092c5da048f3334ab1c41278d2f01d9fdaf99ac83e9a129e6b55476020d65f45 is retained here.",
+      "purpose": "Reviewed declared org.locationtech.jts:jts-core:1.20.0 dependency, whose IndexedFacetDistance contract defines planar target-facet and polygon-boundary selection. Reviewed 2026-11-01: only release diagnostic version changes to 3.1.2.31; JTS dependency and target geometry semantics are unchanged. Declaration is not proof of installed JAR/APK/native acceptance. Reviewed 2026-11-10: only the Release diagnostic version changes to 3.1.2.32; JTS 1.20.0, OpenGL and target geometry are unchanged. Reviewed 2026-11-14: subtracting only the Release diagnostic version 3.1.2.33 reproduces the exact previous reviewed file hash. JTS 1.20.0, OpenGL and target geometry semantics are unchanged. This is source preservation, not native target acceptance. Review 2026-11-26: only the Release diagnostic version changes from3.1.2.33 to3.1.2.34. Debug3.1.2.23, JTS1.20.0, explicit OpenGL dependency and navigation target geometry semantics remain unchanged. Prior reviewed source pin 844aed1d6a4ecfe42e9802d7d4919f85dc031f3c20ba96ec543b1971ada746fc is retained here. This is source preservation review, not native target or Full publication acceptance. Release229 review2026-11-26: only the Release diagnostic version advances from3.1.2.34 to3.1.2.35. Debug3.1.2.23, JTS1.20.0, OpenGL dependency and navigation target geometry contracts remain unchanged. This is source preservation, not physical/render/native/Full acceptance. Prior reviewed pin 092c5da048f3334ab1c41278d2f01d9fdaf99ac83e9a129e6b55476020d65f45 is retained here. 230 review. Only productionVersionName advances to 3.1.2.36. Debug and JTS declarations are unchanged. The host JVM is recycled after 20 maplib test classes. Removing only that test configuration restores the reviewed hash 9dfa63a6cad6e16f8182a77f216809aa54108c3ac9367b02284b79e51f8deac9. The Android application, map geometry, heap limits, test selection and acceptance rules are unchanged.",
       "contract_ids": [
         "UI-NAVIGATION-STAKEOUT-TARGET",
         "UI-NAVIGATION-AZIMUTH-CURRENT",
         "UI-NAVIGATION-AZIMUTH-TWO-POINTS"
       ],
-      "sha256": "ee266c2bf2570b749a9774a8a39b56ce64a4a29c7d243267759f0b930b214701"
+      "sha256": "f806e4b4c586a15b7a64f68e2e93348c7261e65bb39b4fc02a093e5c8f2f79c5"
     },
     {
       "repository": "maplib",
@@ -8051,7 +8181,7 @@
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES"
       ],
-      "sha256": "bc84eeffb19e0a701e764fd87b5c3fb8df42bbc21f637dac9dbf9c91e65c52ad"
+      "sha256": "6b9418c0bc930e851b0228ac2e0b6ff70d62af8e4919e0c5b24ee3a59bd35407"
     },
     {
       "repository": "root",
@@ -8060,7 +8190,7 @@
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES"
       ],
-      "sha256": "78916d7da63a7cdde3520e43f441403716fabbdaeb22b78006e2e32dce68926d"
+      "sha256": "c4cd87e1e79bfd3fe000acfd58ec69fba2e27a983099ce1843f8924bdcf5f2bf"
     },
     {
       "repository": "maplib",
@@ -8105,11 +8235,11 @@
     {
       "repository": "maplibui",
       "path": "src/main/java/com/nextgis/maplibui/service/LayerFillService.java",
-      "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved.",
+      "purpose": "Manually reviewed message-local fields, local-only owner/schema boundaries, owned RU/EN copy or all exception-to-display sites beyond the method guards. This is source drift evidence, not Android/window/server acceptance. Reviewed 2026-11-25: pending-edit checks use the owning layer database and prevent staged replacement before acknowledgement; form tasks retain the parent replacement position and callback scope. Existing HTTP classification and exception-to-display rules are preserved. 230 review. An Android quota denial completes the progress UI, retains the import journal and releases the reserved workspace. Network failures still use LayerFillErrorMessage. The diagnostic status and retry stage do not supply display text. Review 319. Import checks the saved sync policy after applying layer origin and write permissions. The error path retains the import error handler. Unqueued field work blocks automatic replacement.",
       "contract_ids": [
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "5ec8d639e13ffb33d06ecd6cbd31e62285754d110e3a47377bd9cbe2c94fffce"
+      "sha256": "e126df98ec3ac680c9f5a5d9d1d4796ceedc135ff665c290e1bd8ad3dc95c635"
     },
     {
       "repository": "maplibui",
@@ -8186,12 +8316,12 @@
     {
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/map/NGWVectorLayer.java",
-      "purpose": "Manually reviewed typed HTTP provenance fields and positively classified PULL/PUSH/lookup/initial-import origin sites. Whole-file drift catches producer changes outside the bounded UI-method guards; it does not claim all layer behavior/native correctness reviewed. Review 2026-11-14: typed HTTP provenance retained. Immutable operation ACK/remap and recovery delivery-owner gates preserve pending data. Push-only is not full sync. Targeted receipts have separate scope, without universal NGW runtime acceptance. REL-03 review 2026-11-15: only full streamed snapshot staging/ID planning/backup/apply budgets and bounded64KiB error body changed. Existing HttpErrorDetails origin/status assignment, explicit206 early refusal, SyncResult classification and edit-policy method remain unchanged. LimitException is non-transient; IO failures preserve queue and original SQLite transaction. The bounded body may omit diagnostics beyond64KiB; no payload is logged. Prior whole-file pin d9216da0a2dc7685f1b7e98aa606eaccfcecab8decd089e0fccbdea993fc0e5b retained here; new pin scopes reviewed drift only, not universal runtime correctness. Review 2026-11-26: fresh authoritative metadata GET proves the target-bound LISA PostGIS source before omitting only server-owned history fields; compatible legacy four-field and seven-field local schemas are eligible. The proof is transient, invalidated by account/resource changes and JSON reload, preserved only with authoritative config identity, and cleared after each send pass. Generic numeric SQL NULL-to-zero conversion is unchanged. Typed HTTP origin/status/operation classification, queue/error guards and unknown503 holds remain; unknown outcomes are not automatically resubmitted. Reconciliation ignores only verified history on copies while retaining frozen receipt bytes, business attributes and geometry. Prior reviewed source pin ef02b25d528b97396a47a25c3f8178e8b5aeeada084756474bdef3f454fcd576 is retained here. This review is bounded source preservation; targeted evidence is separate and does not claim Full runtime or publication PASS. Release229 review2026-11-26: fresh metadata proves exact account/server/resource/dynamic PostGIS table and every present typed history field before omission; legacy compatible local fields only permit that GET. Existing generic numeric NULL-to-zero rules and frozen receipts remain unchanged. New reviewed creations may reserve a target/payload-bound NGW>=5 transaction; SQLite snapshot geometry is explicitly Mercator, transformed to resource CRS only in preparation with structure/type checks. Durable commit_started permits automatic GET result recovery only, never automatic repeated commit/feature POST after the external PostGIS uncertainty window. A known transaction FID is offered first and forbids rebinding to another FID; positive committed proof disables never-sent even if result lookup is unavailable. Candidate equality/absence never proves identity. Explicit GET-reviewed link rechecks current target/receipt/geometry/queue, refuses destination row/queue/files/attachment collisions and durably adds a fresh CHANGED identity before recoverable ACK/remap, preserving local fields/geometry/photos/late edits. Existing HTTP origin/status/operation reporting, Save/TEMP/NOT_SYNC and recovery/workspace guards remain; this source review is not universal runtime or publication PASS. Prior reviewed pin e31a9a3f7c044a872fcbf027945bd9749a22d38fa231200f3c0e42b2ff2f451c is retained here. Review 2026-11-26: an unbound layer remains visible and retains local editing policy and queued edits. Only remote admission changes: account traversal omits the layer, a direct sync or upload stops before account lookup, and the read-only remote destination predicate excludes it from background upload. The earlier typed HTTP and transaction proof applies to layers with assigned accounts. Prior pin 0a2eb807127774a1f9b8e24539e6e749cccd9a7fafd4db9c06f9b4a6d1f73a94 retained.",
+      "purpose": "Manually reviewed typed HTTP provenance fields and positively classified PULL/PUSH/lookup/initial-import origin sites. Whole-file drift catches producer changes outside the bounded UI-method guards; it does not claim all layer behavior/native correctness reviewed. Review 2026-11-14: typed HTTP provenance retained. Immutable operation ACK/remap and recovery delivery-owner gates preserve pending data. Push-only is not full sync. Targeted receipts have separate scope, without universal NGW runtime acceptance. REL-03 review 2026-11-15: only full streamed snapshot staging/ID planning/backup/apply budgets and bounded64KiB error body changed. Existing HttpErrorDetails origin/status assignment, explicit206 early refusal, SyncResult classification and edit-policy method remain unchanged. LimitException is non-transient; IO failures preserve queue and original SQLite transaction. The bounded body may omit diagnostics beyond64KiB; no payload is logged. Prior whole-file pin d9216da0a2dc7685f1b7e98aa606eaccfcecab8decd089e0fccbdea993fc0e5b retained here; new pin scopes reviewed drift only, not universal runtime correctness. Review 2026-11-26: fresh authoritative metadata GET proves the target-bound LISA PostGIS source before omitting only server-owned history fields; compatible legacy four-field and seven-field local schemas are eligible. The proof is transient, invalidated by account/resource changes and JSON reload, preserved only with authoritative config identity, and cleared after each send pass. Generic numeric SQL NULL-to-zero conversion is unchanged. Typed HTTP origin/status/operation classification, queue/error guards and unknown503 holds remain; unknown outcomes are not automatically resubmitted. Reconciliation ignores only verified history on copies while retaining frozen receipt bytes, business attributes and geometry. Prior reviewed source pin ef02b25d528b97396a47a25c3f8178e8b5aeeada084756474bdef3f454fcd576 is retained here. This review is bounded source preservation; targeted evidence is separate and does not claim Full runtime or publication PASS. Release229 review2026-11-26: fresh metadata proves exact account/server/resource/dynamic PostGIS table and every present typed history field before omission; legacy compatible local fields only permit that GET. Existing generic numeric NULL-to-zero rules and frozen receipts remain unchanged. New reviewed creations may reserve a target/payload-bound NGW>=5 transaction; SQLite snapshot geometry is explicitly Mercator, transformed to resource CRS only in preparation with structure/type checks. Durable commit_started permits automatic GET result recovery only, never automatic repeated commit/feature POST after the external PostGIS uncertainty window. A known transaction FID is offered first and forbids rebinding to another FID; positive committed proof disables never-sent even if result lookup is unavailable. Candidate equality/absence never proves identity. Explicit GET-reviewed link rechecks current target/receipt/geometry/queue, refuses destination row/queue/files/attachment collisions and durably adds a fresh CHANGED identity before recoverable ACK/remap, preserving local fields/geometry/photos/late edits. Existing HTTP origin/status/operation reporting, Save/TEMP/NOT_SYNC and recovery/workspace guards remain; this source review is not universal runtime or publication PASS. Prior reviewed pin e31a9a3f7c044a872fcbf027945bd9749a22d38fa231200f3c0e42b2ff2f451c is retained here. Review 2026-11-26: an unbound layer remains visible and retains local editing policy and queued edits. Only remote admission changes: account traversal omits the layer, a direct sync or upload stops before account lookup, and the read-only remote destination predicate excludes it from background upload. The earlier typed HTTP and transaction proof applies to layers with assigned accounts. Prior pin 0a2eb807127774a1f9b8e24539e6e749cccd9a7fafd4db9c06f9b4a6d1f73a94 retained. Review 2026-12-12. Prior pin bc99c6e357aeea4a5e941e4b82ac3905f5fbda50822864446c8d5d3d244d9b99. FieldTrace and shadow observations do not acknowledge edits or override HTTP causes. A missing district value in a filtered feature uses the existing download error on import and parse failure on snapshot scan. HTTP 206, denied data, backup refusal, outbox and error ownership remain on the ordinary path. The optional count and ID checks can only invalidate a diagnostic comparison. Review 2026-12-13. Prior pin 51dc58c6a1be647915aec2d2a7368598addf8c6a4e4f9ba319d94d5ff99fd4b1. The optional service and district reads occur before SQLite writes. A missing proof cannot suppress a feature request. Ordinary import and data HTTP errors, including 206 and 404, keep their existing origin and handling. A stale plan or pending read-only edit takes the existing conflict path. A cancelled or failed transaction cannot report a committed comparison. The upload and attachment ACK path is unchanged. SYNC-01 pilot review 2026-12-13. Prior pin 6ee85f32a2b9bdc63e06001cd2672b153885912b805f8fde5018f851747bba6f. Only a verified read-only match can omit the object request after resource refresh. An interrupted decision reports failure. The normal HTTP 206, 403, 404, backup and SQLite errors, initial import and outbound ACK paths retain their handling. A skipped request cannot detect an independent change of data access. SYNC-03 review 2026-12-13. Prior pin 7ca82c6303eb442af5d1a6b067737aea48aac7f6aa0a79bf5708066bc436e122. Only unresolved plain creates on verified field_points are rechecked. A failed or partial read keeps the queue, independent operations advance and full pull still waits for successful upload. HTTP errors of the original write, import failures, transaction recovery and known server IDs retain their handling. No response payload is passed to the user interface. 230 review. Legacy uploads check the original target, operation and form holds before a verified remap or separate POST. Network failures preserve pending rows and existing typed error producers. An occupied assigned FID has a transactionally reserved local link. Full and tracked reads translate it, and the previous occupant retains its own row and files. A preserved delete intention is counted separately. Review 319. The sync policy check precedes upload and snapshot replacement. A conflict holds unresolved objects for review. HTTP failures still use the existing provenance and per-request counters. Review 2026-12-25. Проверены выделение транзакции в общей библиотеке, запрет повтора фиксации, привязка до изменения и контроль входящих строк. Полный снимок больше не подтверждает очередь. Ответ с Content-Range завершает попытку с ошибкой чтения. Запросы импорта и каналы обновления не менялись. Полная приёмка открыта. Проверка 25 декабря для восстановления на том же устройстве. Копия читает квитанцию и запрашивает подтверждение с сервера при совпадении адресата, UUID и сохранённого содержимого. Полученный ID применяется к очереди только после подтверждения. Ошибка чтения оставляет правку в очереди. Механизм не выдаёт разрешение повтора, не выводит значения полей и не меняет обработку ошибок первоначального импорта. Восстановление без доступного подтверждения и полная приёмка остаются открытыми. Для копии без исходника проверены точный адресат и постановка сохранённых строк в очередь восстановления. Полное совпадение линии или полигона подтверждается повторным чтением по ID. После начала фиксации разрешено получить результат по номеру транзакции либо распознать уже записанную версию при TransactionNotCommitted. Повторной записи по одному этому ответу нет. Отказ оставляет операцию в очереди. Сообщения импорта не менялись. Первое получение слоя сохраняет новую локальную строку при её отсутствии на сервере без ложного конфликта. Очередь подтверждает только отправитель. Повторное чтение по найденному ID вынесено в отдельный метод с прежней проверкой состава ответа. Ни один из этих путей не подтверждает объект по неполной выборке и не меняет сообщения импорта. При чтении результата отправки проверены полнота набора полей, соответствие локального ID серверному ID и принадлежность очереди. Ответ без колонок истории не обнуляет их. Проверка сохранения формы и новых строк повторяется в транзакции локального обновления. Первичная отправка не требует чтения объекта. Протокол импорта не менялся.",
       "contract_ids": [
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "eef29d4c25973ddcefa1d21652131d59942130473de8e3ee6ae8713e6ff1d8cb"
+      "sha256": "40390ed6e28795210c83601d76dda94aafdfdb64dcab3934abb088c7760789b4"
     },
     {
       "repository": "maplib",
@@ -8290,7 +8420,7 @@
       "contract_ids": [
         "UI-SYNC-COMPLETION-CLOCK"
       ],
-      "sha256": "791c2be296841d982ff1415b0dfbe14d9e2a2c767fc509466fd0bae0e839f019"
+      "sha256": "d65d63480b404d9448a2c16162a0efd0e984e8e5255d16376987a7f8f7d30212"
     },
     {
       "repository": "maplibui",
@@ -8390,29 +8520,29 @@
     {
       "repository": "maplib",
       "path": "src/main/java/com/nextgis/maplib/util/LisaCatalog.java",
-      "purpose": "Reviewed lisa catalog key and Ref remoteId/displayName/class projection; no proof of global discovery completeness or server ownership.",
+      "purpose": "Reviewed name, path and ID ordering. Duplicate names display the folder and server ID. The selected resource ID stays separate from all presentation strings and identifies the project together with its connection. The keyname helper remains available to callers requesting a particular folder.",
       "contract_ids": [
         "UI-MOBILE-PROJECT-LOAD"
       ],
-      "sha256": "590ab49ea71ffeb6fb9cb6197afd7dd83f1cd161a901c4cb74f8f22ab61256b1"
+      "sha256": "0a6c6594a3749dd8c0f6caad295543bd6109bad8a925145bcb64e3a2a75a6697"
     },
     {
       "repository": "maplibui",
       "path": "src/main/res/values/strings.xml",
-      "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review.",
+      "purpose": "Reviewed existing Load project/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the deferred replacement message with a single layer-name placeholder. The project-load strings match their prior review. 230 review. Regional fallback copy describes a deferred batch after an Android refusal or exhausted download retries. Account and project choices are unchanged. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The WebGIS switch label and repair summary use separate counts for repaired layers, confirmed operations and layers to review. Project selection messages are unchanged.",
       "contract_ids": [
         "UI-MOBILE-PROJECT-LOAD"
       ],
-      "sha256": "cf5bd14cad5491c640961c6654bf7faa0ba7f1b73985fa385595c0f0b8155bc8"
+      "sha256": "79264aaf607448d097e3a3f1710524af518ec5f96e57a9b5796f8b9b93d8da53"
     },
     {
       "repository": "maplibui",
       "path": "src/main/res/values-ru/strings.xml",
-      "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review.",
+      "purpose": "Reviewed existing Загрузить проект/account/catalog/import presentation and eight neutral mobile-project wording edits. Same keys/order/placeholders; no claim every translation or device surface was audited. Reviewed 2026-11-25: added the Russian deferred replacement message with the same layer-name placeholder and preservation guidance as the English copy. The project-load strings match their prior review. 230 review. Russian copy distinguishes an Android service refusal from a deferred Collector repair. The project chooser still uses the connection, selected item and admission checks. Mobile project loading distinguishes an unavailable full list from an empty result for the selected account, without requiring a named root folder. Review 319. The Russian WebGIS switch label and repair summary use the same three ordered counts as the English version. Existing project selection and import keys are unchanged.",
       "contract_ids": [
         "UI-MOBILE-PROJECT-LOAD"
       ],
-      "sha256": "b11810c2cd4fca7f0cb88de43a9efd571c2ff01c53fd42b2952a35715d351963"
+      "sha256": "6231da59f6f3e8dc01edb2b0e3624b495a093d2e79f58212e5eee513befad19f"
     },
     {
       "repository": "root",
@@ -8548,7 +8678,7 @@
       "contract_ids": [
         "UI-CHANGES-CENTRE"
       ],
-      "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+      "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
     },
     {
       "repository": "root",
@@ -8562,11 +8692,11 @@
     {
       "repository": "root",
       "path": "app/src/main/res/values-ru/local_changes.xml",
-      "purpose": "Russian uncertainty/repeat warnings and explicit single-copy choice with source sync pause and data preservation; active work continues. Release229 review2026-11-26: Russian copy explains legacy226 outcome uncertainty, bounded candidate hints, manual ID and explicit never-sent review; similarity/empty result is not identity/absence proof. Link confirmation explicitly preserves current local fields/geometry/photos as a later update and refuses replacing another local target ID. Positive committed proof copy directs the user to finish the known server creation. Existing captions/recovery/permissions messages remain. Copy review does not certify native rendering or Full acceptance. Prior reviewed pin a9d314e73275d693b48788003de7db82d01c149eef01ef6fee47bf68f1e567be is retained here.",
+      "purpose": "Russian uncertainty/repeat warnings and explicit single-copy choice with source sync pause and data preservation; active work continues. Release229 review2026-11-26: Russian copy explains legacy226 outcome uncertainty, bounded candidate hints, manual ID and explicit never-sent review; similarity/empty result is not identity/absence proof. Link confirmation explicitly preserves current local fields/geometry/photos as a later update and refuses replacing another local target ID. Positive committed proof copy directs the user to finish the known server creation. Existing captions/recovery/permissions messages remain. Copy review does not certify native rendering or Full acceptance. Prior reviewed pin a9d314e73275d693b48788003de7db82d01c149eef01ef6fee47bf68f1e567be is retained here. SYNC-03 review 2026-12-13. Prior pin 6c0a9648b42122a6dd8510d0e096e905486360e378397476257558513bad0565. The changes screen distinguishes incomplete reads, occupied local point IDs and conflicting photos. No file contents or network error text enter these messages. The explicit identity review and recovered project hold remain available. 230 review. Additional text distinguishes queued recovery, local remap, absent fields, unreadable source, missing files and retained delete intentions. Recovered archive owner selection is unchanged. Review 2026-12-25. Статусы неопределённого ответа, отсутствия сети, отказа и удержания копии разделены. Экран не запрашивает ввод ID и разрешение повтора. Сохранены счётчики и предупреждение о приостановке передачи. Автоматическая смена устройства ещё не принята.",
       "contract_ids": [
         "UI-CHANGES-CENTRE"
       ],
-      "sha256": "6c0a9648b42122a6dd8510d0e096e905486360e378397476257558513bad0565"
+      "sha256": "514df203507467687a4672bbf314cbc81b88e5eea552440a2658209204e2564e"
     },
     {
       "repository": "root",

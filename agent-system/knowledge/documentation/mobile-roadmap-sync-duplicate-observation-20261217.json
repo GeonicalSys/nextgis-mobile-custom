@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "id": "lisa:mobile:evidence:mobile-roadmap-sync-duplicate-observation-20261217",
+  "kind": "evidence",
+  "owner": "android_projects/android_gisapp",
+  "topic": "documentation",
+  "status": "historical",
+  "execution_permission": false,
+  "applicability": {
+    "review_status": "reviewed",
+    "paths": [],
+    "scope_refs": [
+      "lisa:mobile:resource:mobile-roadmap-layout"
+    ],
+    "conditions": [],
+    "unknown_behavior": "include_with_unknown_reason"
+  },
+  "lifecycle": {
+    "goal": "not_applicable",
+    "implementation": "not_applicable",
+    "source_verification": "NOT_APPLICABLE",
+    "merge": "not_applicable",
+    "runtime_verification": "NOT_APPLICABLE",
+    "release": "not_applicable",
+    "retention": "Разделять наблюдения рабочей БД, синтетический опыт и ожидаемую проверку на устройстве."
+  },
+  "facets": {
+    "view-path": {
+      "role": "published_markdown_path",
+      "value": "docs/roadmap/mobile.md"
+    },
+    "body": {
+      "role": "markdown_body_lines",
+      "value": [
+        "**Основание от 17.12.2026.** После восстановления прав на запись в `dynamic.find_rum` база приняла 20 вставок. Получилось 10 пар с одинаковыми геометрией и рабочими полями. В одной паре фотографии есть у обеих копий. В изолированном опыте на классах сборки 230 сравнение старого запроса и текущего снимка дало 10 ложных изменений на 10 неизменённых объектах. Это воспроизводит условие создания копии. Для подтверждения причины на планшете нужна его очередь операций.",
+        ""
+      ]
+    }
+  },
+  "relations": [],
+  "provenance": {
+    "manifest": "agent-system/provenance/documentation.json",
+    "scopes": [
+      "lisa:mobile:evidence:mobile-roadmap-sync-duplicate-observation-20261217"
+    ]
+  }
+}

@@ -41,10 +41,11 @@
         "requires": [
           "LisaCatalogLookup.loadCollector(",
           "connection, project.remoteId",
-          "startImport(activity, collector)"
+          "startImport(activity, collector)",
+          "if (!finishProgress(activity, progress))"
         ],
         "forbids": [],
-        "sha256": "7051096e28f3de6d951353fc6b7dcc036f030042f5c7e660d7902036c1cc4918"
+        "sha256": "b7143648dc36bcac2f33619d029e07c7500edd9aac037fa284e390cc1e0be44b"
       }
     }
   },

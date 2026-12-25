@@ -122,7 +122,7 @@ public class DiagnosticsBackgroundLocationStartTest {
         }
     }
 
-    @Test public void scopedDeliveryKeepsTheOriginalHandledExceptionAndDoesNotLeakTheWitness() {
+    @Test public void eventKeepsTheOriginalHandledExceptionAndDoesNotLeakTheWitness() {
         AtomicReference<SentryEvent> captured = new AtomicReference<>();
         Sentry.init(options -> {
             options.setDsn("https://technical@example.invalid/1");
@@ -136,10 +136,14 @@ public class DiagnosticsBackgroundLocationStartTest {
         assertNotNull(captured.get()); assertSame(original, captured.get().getThrowable());
         assertEquals("handled", captured.get().getTag("failure_kind"));
         assertEquals("LOCATION", captured.get().getTag("operation"));
+        assertEquals("start_foreground", captured.get().getTag("location_start_stage"));
         assertEquals("start_foreground", ((Map<?, ?>) captured.get().getContexts().get("background_gps_start")).get("stage"));
         AtomicReference<Object> remaining = new AtomicReference<>();
         Sentry.configureScope(scope -> remaining.set(scope.getContexts().get("background_gps_start")));
         assertNull(remaining.get());
+        Sentry.captureEvent(new SentryEvent());
+        assertNull(captured.get().getContexts().get("background_gps_start"));
+        assertNull(captured.get().getTag("location_start_stage"));
     }
 
     @SuppressWarnings("unchecked") private static Map<String, Object> state(Map<String, Object> witness, String key) {

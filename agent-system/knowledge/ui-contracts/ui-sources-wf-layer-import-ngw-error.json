@@ -42,10 +42,11 @@
           "LayerFillErrorMessage.forException(LayerFillService.this, e)",
           "setError(error, progressor)",
           "notifyError(mProgressMessage)",
-          "isPointz = true"
+          "isPointz = true",
+          "SyncWorkspaceSession.observe(mLayer, \"fill_failed\", code, null, attempt, e)"
         ],
         "forbids": [],
-        "sha256": "a411edfe1d3b1df9150b1cd8e66e6cd80bff93fcc8f98b90e0b2f4735c9569c0"
+        "sha256": "d8021a7e2d1a5c1e3d838f25f031c6e7bfffa77be6f6b64316beb068d2f01488"
       }
     }
   },

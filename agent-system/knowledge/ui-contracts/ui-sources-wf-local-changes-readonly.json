@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261220-counts": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 6eea3cf945bc65083f7f56bbb2b1441da5ec7b4ce924d2a461dc4d85c71b0d5c. Queue counts distinguish features and files. The read-only connection groups queue entries independently of page size and lists unqueued rows separately."
+    },
     "registry-section": {
       "role": "incumbent_ui_catalogue_section",
       "value": "sources"
@@ -39,14 +43,20 @@
         "path": "src/main/java/com/nextgis/maplibui/util/LocalChangesRepository.java",
         "marker": "public static Page load(Context context,String uid,int limit,long offset) throws Exception",
         "requires": [
+          "FeatureSaveJournal.unqueuedCandidates(db,layer.table,changes)",
           "project(context,uid)",
           "SQLiteDatabase.OPEN_READONLY",
           "UnderlayFiles.requireChild(workspace,link.directory)",
-          "ProjectRecoveryGuard.isDeliveryBlocked(workspace)"
+          "ProjectRecoveryGuard.isDeliveryBlocked(workspace)",
+          "ProjectSyncState.lastAttempt(context,workspace.getPath(),uid)"
         ],
         "forbids": [],
-        "sha256": "84e43ff7b1686c7d7e917f0671e719ff439d52fa81d44ded56e5e38dcfe720c3"
+        "sha256": "b771f9664d83ffac5461c76cc25ce1826bfdc20fd53f254f195f2a622d03699f"
       }
+    },
+    "review-sync04-ux04-20261220": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Read-only project view still respects the workspace and recovery guards. Pending reviews and unqueued rows remain visible. The summary uses the same project UID and path as the page, independently of its offset."
     }
   },
   "relations": [],

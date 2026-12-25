@@ -4,7 +4,7 @@
   "kind": "task",
   "owner": "android_projects/android_gisapp",
   "topic": "documentation",
-  "status": "planned",
+  "status": "active",
   "execution_permission": false,
   "applicability": {
     "review_status": "reviewed",
@@ -22,17 +22,17 @@
     "merge": "unknown",
     "runtime_verification": "UNKNOWN",
     "release": "unknown",
-    "retention": "Keep the complete full-sync fallback and the original marker counterexamples."
+    "retention": "Сохранить протоколы опытов. Рабочее включение ускорения не подтверждено."
   },
   "facets": {
     "lifecycle-review": {
       "role": "reviewed_lifecycle_scope_and_evidence",
       "value": {
         "goal": "The proposed generation and change marker still depends on REL-01 and the PERF-01 baseline.",
-        "implementation": "The first prototype is one real authorized PostGIS resource with a conservative full-read fallback. The marker must account for deletion, dependencies and source recreation.",
-        "source_verification": "The acceptance oracle must distinguish equal counts, filters, permissions, schema and late commits. The verified prototype remains open.",
+        "implementation": "Owner approved a pass-scoped experiment on two unfiltered read-only layers of test Collector 1403. Default off. General adoption remains open.",
+        "source_verification": "Verify equal counts, filters, permissions, schema and late commits for the actual skip path. Diagnostic comparison alone does not establish acceptance.",
         "merge": "The server marker and consumer need their own delivery record after agreement.",
-        "runtime_verification": "Test concurrent committed changes and independent outbound edits through the actual NGW path under separate authorization.",
+        "runtime_verification": "Direct HTTPS on T40 Plus, 2026-12-12. Eight full runs with diagnostic comparison. Three Collector projects under one login also passed 20 ID set checks with mandatory full reads. Account-specific territorial access was not tested. 2026-12-13: verified SQLite recovery, empty district restart and a committed change followed by restoration during a full download on T40. Separate pilot evidence is required for actual skips.",
         "release": "Release eligibility follows verified prototype and consumer adoption."
       }
     },
@@ -45,13 +45,11 @@
       "value": [
         "## SYNC-01 Пропуск неизменённых PostgreSQL слоёв",
         "",
-        "Приоритет P1. Состояние: Предложена; нужны принятый серверный контракт и проверка на настоящем слое. Зависимости: REL-01 и PERF-01.",
+        "P1. Для проекта 1403 подтвердить связь слоёв 1833 и 1838 с источником отметок 1886. Проверить на обновлённой и чистой карте без фильтра и с районами Collector. Отметка относится ко всему слою. Подтверждение локальных данных должно учитывать проект, вход, права, район, схему, год и поколение источника.",
         "",
-        "Служебный маркер изменения слоя и поколения источника должен учитывать все изменения результата, включая удаления и зависимые таблицы. Проверить возможность чтения служебных данных через обычные разрешённые PostGIS ресурсы и API установленного NGW. Начать с одного настоящего слоя и параллельных транзакций.",
+        "Изменение геометрии или состава при прежнем числе записей, поздняя фиксация и изменение с возвратом значения во время чтения не должны приводить к ложному пропуску. На достоверно неизменённом слое не запрашивать объекты. При сомнении перечитывать разрешённую выборку, при отзыве доступа прекращать показ. Не блокировать отправку своих правок и не включать отключённые слои.",
         "",
-        "Приёмка: неизменённый слой не скачивает объекты; изменённый использует безопасную полную загрузку; исходящие правки отправляются независимо. Изменения атрибута/геометрии при прежнем количестве, delete+insert с прежним количеством, длинная транзакция, смена фильтра/прав/схемы и пересоздание источника не пропускаются. Отсутствие достоверного маркера возвращает к полной проверке.",
-        "",
-        "Количество объектов и время последнего запуска приложения не являются достаточным доказательством актуальности. Протокол отдельно доказывает, что его граница не пропускает поздно завершившиеся транзакции.",
+        "Критерий — ноль ложных пропусков при сравнении с отдельным полным чтением в штатном обмене. Пока это не подтверждено, сохранять обычную загрузку.",
         ""
       ]
     },
@@ -65,7 +63,7 @@
     },
     "lifecycle-basis": {
       "role": "scope_of_independent_lifecycle_at_pinned_roadmap_basis",
-      "value": "Requires the declared server contract prototype."
+      "value": "12.12.2026. Начат пилот, зафиксированы результаты диагностики. Реализация пропуска и его приёмка впереди."
     }
   },
   "relations": [

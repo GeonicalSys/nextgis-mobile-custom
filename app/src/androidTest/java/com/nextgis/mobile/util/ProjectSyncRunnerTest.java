@@ -111,7 +111,11 @@ public class ProjectSyncRunnerTest {
             layer.setName(name);layer.setAccountName(ACCOUNT.name);map.addLayer(layer);layer.beginBulkImport();
             layer.create(GeoConstants.GTPoint,Collections.singletonList(new Field(GeoConstants.FTString,"name","Name")));
             ContentValues row=new ContentValues();row.put(Constants.FIELD_GEOM,new GeoPoint(1,2).toBlob());row.put("name",name);
-            assertTrue(layer.insertAddChanges(row)>=0);layer.endBulkImport();assertTrue(layer.save());assertTrue(map.save());return layer;
+            // A downloaded row has a server ID and no outbox entry. insertAddChanges
+            // would create a genuine unsent field edit even on a disabled layer.
+            row.put("_id", 42);
+            assertEquals(42, map.getDatabase(false).insertOrThrow(LAYER, null, row));
+            layer.endBulkImport();assertTrue(layer.save());assertTrue(map.save());return layer;
         }
         void run(Bundle extras,ProjectSyncRunner.Pass pass,SyncResult result) {
             ProjectSyncRunner.run(app,Collections.singletonList(ACCOUNT),extras,app.getAuthority(),null,result,pass);
@@ -176,6 +180,23 @@ public class ProjectSyncRunnerTest {
             SyncResult result = new SyncResult();
             f.run(new Bundle(), (account,e,u,p,r) -> { }, result);
             assertTrue("Success must include delivery of ready local changes", result.hasError());
+            assertEquals(1234, com.nextgis.maplib.util.ProjectSyncState.lastComplete(f.app, path));
+            assertEquals(1, SyncRecoveryJournal.load(f.app).length());
+        }
+    }
+    @Test public void disabledLayerWithUnqueuedLocalRowPreventsFullSuccess() throws Exception {
+        try (Fixture f = new Fixture()) {
+            f.prefs.edit().putBoolean(AppSettingsConstants.KEY_PREF_SYNC_ALL_PROJECTS, false).commit();
+            f.a.setSyncType(Constants.SYNC_NONE);
+            ContentValues row = new ContentValues();
+            row.put("_id", Constants.MIN_LOCAL_FEATURE_ID);
+            row.put(Constants.FIELD_GEOM, new GeoPoint(3, 4).toBlob());
+            f.active.getDatabase(false).insertOrThrow(LAYER, null, row);
+            String path = f.active.getPath().getCanonicalPath();
+            assertTrue(com.nextgis.maplib.util.ProjectSyncState.markComplete(f.app, path, 1234));
+            SyncResult result = new SyncResult();
+            f.run(new Bundle(), (account, e, u, p, r) -> { }, result);
+            assertTrue(result.hasError());
             assertEquals(1234, com.nextgis.maplib.util.ProjectSyncState.lastComplete(f.app, path));
             assertEquals(1, SyncRecoveryJournal.load(f.app).length());
         }
@@ -327,6 +348,37 @@ public class ProjectSyncRunnerTest {
             assertSame(f.active,f.app.getMap());
         }
     }
+    @Test public void coldUiRetainsExhaustedImportUntilTheMissingTableIsPresent() throws Exception {
+        try (Fixture f = new Fixture()) {
+            assertNull(CollectorImportJournal.load(f.app));
+            CollectorImportJournal.Snapshot s = new CollectorImportJournal.Snapshot();
+            s.groupId = f.active.getId(); s.accountName = ACCOUNT.name;
+            s.remoteIds = s.fullProjectRemoteIds = new long[]{98762};
+            s.names = new String[]{"pending"}; s.configJsons = new String[]{null};
+            s.formIds = new long[]{0}; s.editables = new boolean[]{true};
+            assertTrue(CollectorImportJournal.save(f.app, s));
+            try {
+                var inst = InstrumentationRegistry.getInstrumentation();
+                inst.runOnMainSync(() -> {
+                    f.app.prepareProjectSyncState();
+                    f.app.finalizeCollectorImportVerifyAndRepairIfNeeded();
+                });
+                assertArrayEquals(s.remoteIds, CollectorImportJournal.load(f.app).remoteIds);
+                assertTrue(f.app.hasCollectorImportBatchRegistered());
+                assertFalse(ProjectOperationCoordinator.isBusy());
+                // Simulate a completed replacement returning before the next verification.
+                f.a.setRemoteId(98762);
+                assertTrue(f.a.hasLocalDataTable());
+                inst.runOnMainSync(f.app::finalizeCollectorImportVerifyAndRepairIfNeeded);
+                assertNull(CollectorImportJournal.load(f.app));
+                assertSame(f.active, f.app.getMap());
+                assertTrue(f.a.hasLocalDataTable());
+            } finally {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(f.app::clearCollectorImportBatch);
+            }
+        }
+    }
+
     @Test public void actualFillServiceCreatesLayerInBackgroundWorkspaceOnly() throws Exception {
         try(Fixture f=new Fixture()) {
             File geojson=new File(f.app.getCacheDir(),"sync-fill-"+UUID.randomUUID()+".geojson");

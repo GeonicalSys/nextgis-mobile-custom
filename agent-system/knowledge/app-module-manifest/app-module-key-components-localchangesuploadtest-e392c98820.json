@@ -41,7 +41,7 @@
       "role": "module_manifest_ordered_value",
       "value": {
         "path": "app/src/androidTest/java/com/nextgis/mobile/reliability/LocalChangesUploadTest.java",
-        "responsibility": "Verify real saved line delivery, disabled full schedule, offline/HTTP retry, draft exclusion and background workspace isolation on a loopback emulator."
+        "responsibility": "Verify real saved line delivery, disabled full schedule, offline/HTTP retry, draft exclusion and background workspace isolation on a loopback emulator. The sibling UpgradeRecoveryTest opens an isolated pre-upgrade SQLite workspace and compares server IDs and photo bytes after retries."
       }
     }
   },

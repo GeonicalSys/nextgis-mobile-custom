@@ -39,11 +39,11 @@
       "value": {
         "repository": "maplib",
         "path": "src/main/java/com/nextgis/maplib/util/NgwSyncProgress.java",
-        "purpose": "Reviewed non-method PULL_UNITS10,MAX_PUSH_UNITS30,SCALE1000,FINISH_RESERVE0.05; lifecycle progress is not a durable success ACK.",
+        "purpose": "Reviewed non-method PULL_UNITS10,MAX_PUSH_UNITS30,SCALE1000,FINISH_RESERVE0.05; lifecycle progress is not a durable success ACK. 230 review. The progress snapshot is updated before dispatch. Only an Android system-process death during UI dispatch is recoverable. Accounting, queue acknowledgements and all other exceptions retain their original owners.",
         "contract_ids": [
           "UI-MANUAL-SYNC"
         ],
-        "sha256": "96fd7f65bc72560451030deace99f8e3fa65a9d4b0b441bd59809b64a1e9286d"
+        "sha256": "c35a1a487bfd89aca9b4ede632d2c61ae2971bf6c03ba7771971ad1935310be2"
       }
     }
   },

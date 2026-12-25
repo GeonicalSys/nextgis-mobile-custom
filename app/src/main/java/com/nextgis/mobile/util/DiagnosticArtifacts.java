@@ -167,40 +167,71 @@ final class DiagnosticArtifacts {
         });
         AppDiagnostics.scheduleRetry(context);
     }
+    /** Reserve only the next bounded window. Persist the position, never an acknowledgement.
+     * Rejected or corrupt early files must not indefinitely starve later reports. */
+    private List<File> nextBatch() throws Exception {
+        List<File> archives=queued();
+        if (archives.size() <= 8) return archives;
+        File cursor=file(".retry-cursor");
+        String previous="";
+        if(cursor.isFile() && cursor.length()<=128) {
+            try { previous=UnderlayFiles.readJson(cursor).optString("after",""); }
+            catch(IOException unavailable) { /* A missing hint never acknowledges a ZIP. */ }
+        }
+        int start=0;
+        if(previous.matches("[a-f0-9]{32}\\.zip")) {
+            while(start<archives.size() && archives.get(start).getName().compareTo(previous)<=0) start++;
+        }
+        ArrayList<File> batch=new ArrayList<>(8);
+        for(int offset=0;offset<8;offset++) batch.add(archives.get((start+offset)%archives.size()));
+        try {
+            file(".retry-cursor.pending");
+            UnderlayFiles.writeJson(cursor,new JSONObject().put("after",batch.get(7).getName()));
+        } catch(IOException unavailable) { Log.w("AppDiagnostics","Archive retry position unavailable"); }
+        return batch;
+    }
+
     /** An ACK must match both immutable event UUID and the exact bytes that were sent. */
     boolean retry() throws Exception {
         if(!new NetworkUtil(context).isNetworkAvailable())return false;
-        List<File> archives=locked(this::queued);int sent=0;
+        List<File> archives=locked(this::nextBatch);
         for(File archive:archives) {
-            if(sent++>=8||Thread.currentThread().isInterrupted())break;
-            String id=archive.getName().substring(0,32);
-            String hash=locked(()->{verify(archive,id);return sha256(archive);});
-            String known=locked(()->acknowledged(id));
-            if(known!=null) {
-                locked(()->{if(!known.equals(sha256(archive)))throw new IOException("Acknowledged archive differs");
-                    if(!archive.delete())throw new IOException("Archive cleanup deferred");return null;});continue;
-            }
-            HttpURLConnection connection=(HttpURLConnection)new URL(endpoint+"/api/"+id).openConnection();
+            if(Thread.currentThread().isInterrupted())break;
             try {
-                connection.setRequestMethod("PUT");connection.setDoOutput(true);connection.setUseCaches(false);
-                connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(5000);connection.setReadTimeout(5000);
-                connection.setRequestProperty("Authorization","Bearer "+token);connection.setRequestProperty("Content-Type","application/zip");
-                connection.setRequestProperty("X-Content-SHA256",hash);connection.setFixedLengthStreamingMode(archive.length());
-                try(InputStream input=new FileInputStream(archive);OutputStream output=connection.getOutputStream()) {
-                    byte[] bytes=new byte[65536];int count;while((count=input.read(bytes))!=-1)output.write(bytes,0,count);
-                }
-                int status=connection.getResponseCode();if(status!=200&&status!=201)continue;
-                JSONObject ack;
-                try(InputStream input=connection.getInputStream()) {
-                    ack=new JSONObject(new String(UnderlayFiles.readBounded(input,4096),StandardCharsets.UTF_8));
-                }
-                if(!id.equals(ack.optString("event_id"))||!hash.equals(ack.optString("sha256")))continue;
-                locked(()->{verify(archive,id);if(!hash.equals(sha256(archive)))throw new IOException("Archive changed before ACK");
-                    recordAcknowledgement(id,hash);
-                    if(!archive.delete())throw new IOException("Archive ACK cleanup deferred");return null;});
-            }catch(IOException deferred) {Log.i("AppDiagnostics","Diagnostic archive delivery deferred");}
-            finally {connection.disconnect();}
+                sendOne(archive);
+            } catch (IOException | org.json.JSONException deferred) {
+                Log.i("AppDiagnostics","One archive remains queued");
+            }
         }
         return !pending();
+    }
+
+    private void sendOne(File archive) throws Exception {
+        String id=archive.getName().substring(0,32);
+        String hash=locked(()->{verify(archive,id);return sha256(archive);});
+        String known=locked(()->acknowledged(id));
+        if(known!=null) {
+            locked(()->{if(!known.equals(sha256(archive)))throw new IOException("Acknowledged archive differs");
+                if(!archive.delete())throw new IOException("Archive cleanup deferred");return null;});return;
+        }
+        HttpURLConnection connection=(HttpURLConnection)new URL(endpoint+"/api/"+id).openConnection();
+        try {
+            connection.setRequestMethod("PUT");connection.setDoOutput(true);connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(5000);connection.setReadTimeout(5000);
+            connection.setRequestProperty("Authorization","Bearer "+token);connection.setRequestProperty("Content-Type","application/zip");
+            connection.setRequestProperty("X-Content-SHA256",hash);connection.setFixedLengthStreamingMode(archive.length());
+            try(InputStream input=new FileInputStream(archive);OutputStream output=connection.getOutputStream()) {
+                byte[] bytes=new byte[65536];int count;while((count=input.read(bytes))!=-1)output.write(bytes,0,count);
+            }
+            int status=connection.getResponseCode();if(status!=200&&status!=201)return;
+            JSONObject ack;
+            try(InputStream input=connection.getInputStream()) {
+                ack=new JSONObject(new String(UnderlayFiles.readBounded(input,4096),StandardCharsets.UTF_8));
+            }
+            if(!id.equals(ack.optString("event_id"))||!hash.equals(ack.optString("sha256")))return;
+            locked(()->{verify(archive,id);if(!hash.equals(sha256(archive)))throw new IOException("Archive changed before ACK");
+                recordAcknowledgement(id,hash);
+                if(!archive.delete())throw new IOException("Archive ACK cleanup deferred");return null;});
+        } finally {connection.disconnect();}
     }
 }

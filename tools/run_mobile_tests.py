@@ -22,6 +22,7 @@ from mobile_test_project import (DEFAULT_PROJECT, ProjectSelectionRequired, choo
 from mobile_style_evidence import collect_style_images
 from mobile_sqlite_evidence import SQLITE_CLASS, collect_sqlite_evidence
 from mobile_native_log import start_native_log_capture
+from mobile_full_scope import full_route, check_route
 from mobile_render_acceptance import STRESS_CLASS, STRESS_CASE, STRESS_SEED, record_stress
 from mobile_emulator_safety import (SOFTWARE_GPU, require_software_graphics, require_whpx,
                                     windows_resources, require_windows_resources, require_memory_limit, launch_environment, require_cpu_vulkan, WindowsEmulatorProcess)
@@ -52,6 +53,8 @@ class Verification:
         self.native_log_capture=start_native_log_capture
         self.plan=json.loads((ROOT/'tools/mobile-test-plan.json').read_text(encoding='utf-8'))
         self.catalog=native_catalog(ROOT)
+        if args.scope in ('full', 'check-publication'):
+            self.plan=full_route(ROOT, self.plan, self.catalog)
         self.required=validate_plan(self.plan,self.catalog)
         self.required_phone=frozenset(expand_selectors(self.plan['phone'],self.catalog))
         self.fingerprint=source_fingerprint(ROOT)
@@ -60,6 +63,8 @@ class Verification:
         self.output.mkdir(parents=True,exist_ok=True)
         self.results=[]
         self.checks={}
+        if 'offline_routing' in self.plan:
+            self.checks['offline_routing']=self.plan['offline_routing']
         self.devices={}
         self.owned_emulator=None
         self.emulator_process=None
@@ -164,21 +169,25 @@ class Verification:
             raise ValueError('ANGLE routing is restricted to an owned emulator; PhoneOnly stays unchanged')
         if phone_only and (self.args.scope!='related' or not self.args.phone_serial):
             raise ValueError('Phone-only checks require Related and an explicit phone serial')
-        if not phone_only and not getattr(self.args, 'allow_emulator', False):
+        targets = getattr(self, 'full_targets', {'phone', 'emulator'})
+        if not phone_only and 'emulator' in targets and not getattr(self.args, 'allow_emulator', False):
             raise ValueError('Emulator runs are on hold after host hard hangs. Review the host incident first; '
                              'an explicitly authorized software-only run requires --allow-emulator. '
                              'Related --phone-only does not launch an emulator.')
         listing=self.command([self.adb,'devices'])
         connected=[line.split()[0] for line in listing.splitlines() if re.match(r'^\S+\s+device$',line)]
-        if self.args.scope=='full':
+        if self.args.scope=='full' and 'phone' in targets:
             phones=[serial for serial in connected if not serial.startswith('emulator-')]
             if not self.args.phone_serial and len(phones)!=1:
                 raise ValueError('Full acceptance needs one connected physical device or an explicit --phone-serial')
             self.phone=self.identity(self.args.phone_serial or phones[0],'phone')
             if OFFLINE_TILE_CLASS in self.plan['phone']:
                 self.require_offline_usb_phone()
-            self.select_project()
-        elif self.args.phone_serial:
+            if getattr(self, 'full_retry_project', True):
+                self.select_project()
+            if 'emulator' not in targets:
+                return
+        elif self.args.scope=='related' and self.args.phone_serial:
             self.phone=self.identity(self.args.phone_serial,'phone')
             self.related_phone_cases=sorted({case for area in self.args.area or ['layers']
                 for case in self.plan.get('related_phone_areas',{}).get(area,[])})
@@ -293,7 +302,7 @@ class Verification:
             else:process=subprocess.Popen(argv,stdout=stream,stderr=subprocess.STDOUT,env=environment)
         self.owned_emulator=serial;self.emulator_process=process
         print('Starting isolated read-only emulator '+serial,flush=True)
-        until=time.monotonic()+180
+        until=time.monotonic()+540
         while time.monotonic()<until:
             require_memory_limit((self.output/'emulator-start.log').read_text(encoding='utf-8',errors='replace'),memory_mib)
             if process.poll() is not None:raise RuntimeError('The isolated emulator exited before boot; see emulator-start.log')
@@ -326,6 +335,19 @@ class Verification:
         self.devices['emulator']['fingerprint']=fingerprint
         self.checks['emulator_angle']=proof
         self.devices['emulator']['graphics_mode']='guest-system-angle-over-lavapipe'
+        # sys.boot_completed precedes system service initialization on a fresh
+        # read-only AVD. Do not spend the app's startup budget on boot contention.
+        if getattr(self, 'emulator_transport_bound', False):
+            samples = []
+            print('Waiting for the owned emulator to finish system startup', flush=True)
+            for _ in range(12):
+                time.sleep(10)
+                cpu = self.shell(self.emulator, 'dumpsys', 'cpuinfo')
+                total = re.search(r'(?m)^\s*([\d.]+)% TOTAL:', cpu)
+                samples.append(float(total.group(1)) if total else None)
+                if len(samples) >= 6 and all(n is not None and n < 75 for n in samples[-3:]):
+                    break
+            self.checks['emulator_boot_cpu_percent'] = samples
 
     def build(self):
         if self.args.skip_build and self.args.scope=='full':
@@ -458,6 +480,28 @@ class Verification:
         return directory+'/'+relative
 
     def native(self,serial,selectors,name,*,reset=True,extra=None,fatal=None):
+        from mobile_sync_acceptance import STAND_CLASS, bind_stand, resume_stand
+        if len(selectors) == 1 and selectors[0].partition('#')[0] == STAND_CLASS and extra is None:
+            if selectors != [STAND_CLASS]:
+                raise ValueError('SYNC-06 must run complete process pairs')
+            phases = []
+            with bind_stand(self, serial) as run_id:
+                for role in ('ordinary', 'linked'):
+                    group = role.capitalize()
+                    seed = self.native(serial, [STAND_CLASS+'#commit'+group+'WithoutResult'],
+                                       name+'-'+role+'-commit', extra={'standRun':run_id})
+                    if seed.get('failed') or seed.get('skipped'):
+                        raise NativeCheckFailure('SYNC-06 could not establish the lost-response boundary')
+                    self.shell(serial,'am','force-stop',PACKAGE)
+                    self.shell(serial,'am','force-stop',PACKAGE+'.test')
+                    resume_stand(run_id, role)
+                    cold = self.native(serial, [STAND_CLASS+'#verify'+group+'AfterRestart'],
+                                       name+'-'+role+'-restart', reset=False, extra={'standRun':run_id})
+                    if cold.get('failed') or cold.get('skipped'):
+                        raise NativeCheckFailure('SYNC-06 could not prove automatic delivery on restart')
+                    phases.extend([seed, cold])
+            return {'passed':[case for result in phases for case in result['passed']],
+                    'skipped':[], 'expected_crash':False, 'failed':False}
         reliable='com.nextgis.mobile.reliability.ReliableChangesNativeTest'
         if selectors == [reliable]:
             if serial != self.emulator: raise RuntimeError('Reliable changes fixtures require the isolated emulator')
@@ -517,6 +561,11 @@ class Verification:
         if selectors==['com.nextgis.mobile.util.DiagnosticsNoiseTest']:
             return self.diagnostics_noise(serial,name)
         if reset: self.prepare(serial)
+        if any(s.partition('#')[0] == 'com.nextgis.mobile.reliability.TrackPermissionSettingsTest'
+               for s in selectors):
+            if serial != getattr(self, 'emulator', None) or not reset:
+                raise ValueError('Recording permission setup requires the isolated emulator')
+            self.shell(serial, 'pm', 'revoke', PACKAGE, 'android.permission.ACCESS_BACKGROUND_LOCATION')
         extra=dict(extra or {})
         if any('ProjectLayerSelectionTest' in selector for selector in selectors):
             extra['testProjectFixture']=self.stage_project_fixture(serial)
@@ -542,7 +591,8 @@ class Verification:
         self.write_progress()
         command_error=None
         try:
-            text=self.command(argv+[RUNNER],name=name,allow_failure=bool(fatal),native_startup_timeout=60)
+            startup = 180 if serial == getattr(self, 'emulator', None) else 60
+            text=self.command(argv+[RUNNER],name=name,allow_failure=bool(fatal),native_startup_timeout=startup)
         except Exception as error:
             command_error=error
         finally:
@@ -639,18 +689,19 @@ class Verification:
             self.shell(serial,'pm','revoke',PACKAGE,'android.permission.'+permission)
         self.native(serial,[case],'stakeout-location-denied',reset=False)
 
-    def ui_matrix(self):
+    def ui_matrix(self, *, only=None):
         case='com.nextgis.mobile.reliability.LayerSelectionDialogTest#allChoicesAndCancelRemainTouchableAtLargeScales'
         self.prepare(self.emulator)
         first_result=len(self.results)
         for density,font,theme,orientation in itertools.product((420,540,617),('1.0','1.3','2.0'),('light','dark'),('portrait','landscape')):
+            name=f'chooser-{density}-{font}-{theme}-{orientation}'
+            if only is not None and name not in only: continue
             self.shell(self.emulator,'wm','density',str(density))
             self.shell(self.emulator,'settings','put','system','font_scale',font)
-            name=f'chooser-{density}-{font}-{theme}-{orientation}'
             self.native(self.emulator,[case],name,reset=False,extra={'uiTheme':theme,'uiOrientation':orientation})
         self.checks['ui_matrix']=not any(result.get('failed') for result in self.results[first_result:])
 
-    def real_window_matrix(self):
+    def real_window_matrix(self, *, only=None):
         """Retain the former cloud-only enlarged-window probes on the owned emulator."""
         self.prepare(self.emulator)
         first_result=len(self.results)
@@ -658,16 +709,18 @@ class Verification:
         self.shell(self.emulator,'settings','put','system','font_scale','2.0')
         for orientation in ('portrait','landscape'):
             for style in ('native','compat'):
+                if only is not None and f'real-window-{orientation}-{style}' not in only: continue
                 self.native(self.emulator,[
                     'com.nextgis.mobile.reliability.LargeTextLayoutTest#realMapCloseAndDialogActionsStayReachable'],
                     f'real-window-{orientation}-{style}',reset=False,
                     extra={'uiOrientation':orientation,'dialogStyle':style})
+            if only is not None and f'real-window-{orientation}-settings' not in only: continue
             self.native(self.emulator,[
                 'com.nextgis.mobile.reliability.LargeTextLayoutTest#realSettingsAndSecondaryScreensRetainCompleteLabels'],
                 f'real-window-{orientation}-settings',reset=False,extra={'uiOrientation':orientation})
         self.checks['real_window_matrix']=not any(result.get('failed') for result in self.results[first_result:])
 
-    def diagnostics(self):
+    def diagnostics(self, *, include_http_retry=True):
         serial=self.emulator
         name='com.nextgis.mobile.util.DiagnosticsDeliveryTest'
         captured=[]
@@ -701,7 +754,8 @@ class Verification:
             self.command([self.adb,'-s',serial,'reverse','--remove','tcp:18539'],allow_failure=True)
             server.shutdown(); server.server_close()
             self.shell(serial,'svc','wifi','enable')
-        self.native(serial,[name+'#workerRetriesTemporaryServerFailureWithoutNetworkChange'],'diagnostic-http-retry')
+        if include_http_retry:
+            self.native(serial,[name+'#workerRetriesTemporaryServerFailureWithoutNetworkChange'],'diagnostic-http-retry')
 
     def check_diagnostic_receiver(self,captured):
         import gzip
@@ -814,11 +868,17 @@ class Verification:
                     (self.output/'cleanup.json').write_text(json.dumps(cleanup,indent=2),encoding='utf-8')
 
     def run(self):
+        if getattr(self.args, 'retry_failed_from', None):
+            from mobile_full_retry import retry_after_test_fix
+            return retry_after_test_fix(self, ROOT)
+        if getattr(self.args, 'test_fix_reason', None):
+            raise ValueError('Test fix reason requires --retry-failed-from')
         if self.args.scope=='check-publication':
             receipt=json.loads((ROOT/'build/verification/full-passed.json').read_text(encoding='utf-8'))
+            check_route(self.plan, receipt['checks'])
             check_publication_receipt(receipt, self.fingerprint, self.required,
                                       required_phone=self.required_phone,
-                                      required_emulator=self.required - self.required_phone)
+                                      required_emulator=self.required - self.required_phone, root=ROOT)
             self.discover_verification_apks()
             verify_pair(receipt['build_basis'],self.fingerprint,build_recipe(ROOT),self.apk_pair())
             print('PASS: Full acceptance on the emulator and selected physical device matches the current source',flush=True)
@@ -826,6 +886,7 @@ class Verification:
         if self.args.scope=='list':
             print(json.dumps(self.plan,ensure_ascii=False,indent=2)); return
         primary_error=None
+        retryable=False
         try:
             if self.args.scope=='full':
                 # A failed/interrupted new acceptance must not leave a prior green gate behind.
@@ -846,8 +907,12 @@ class Verification:
                 # Finish independent work before requiring a manually unlocked phone.
                 for test in self.plan['phone']:
                     self.phone_native(test,'phone-'+test.rsplit('.',1)[1])
+                # A completed catalogue may contain a required method which only reported SKIP.
+                retryable = True
                 self.require_native_success()
-                check_publication_receipt(self.receipt('passed'), self.fingerprint, self.required,
+                receipt=self.receipt('passed')
+                check_route(self.plan, receipt.get('checks', {}))
+                check_publication_receipt(receipt, self.fingerprint, self.required,
                                           required_phone=self.required_phone,
                                           required_emulator=self.required - self.required_phone)
             else:
@@ -883,6 +948,15 @@ class Verification:
                 receipt['cleanup_error']=str(error)
                 (self.output/'result.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf-8')
                 if primary_error is None: raise
+            else:
+                if self.args.scope=='full' and primary_error and (
+                        retryable or isinstance(primary_error, NativeStartupTimeout)):
+                    try:
+                        from mobile_full_retry import seal_attempt
+                        seal_attempt(self, ROOT)
+                        print('Preserved failed Full for a test-only repair: '+str(self.output), flush=True)
+                    except Exception as seal_error:
+                        print('Full retry not available: '+str(seal_error),flush=True)
         # A run becomes successful only after its owned resources have been finalized.
         try: self.assert_build_pair()
         except Exception as error:
@@ -909,6 +983,8 @@ def main():
     parser.add_argument('--test-project',help='Explicitly authorized Collector ID, name or workspace directory; default 1403')
     parser.add_argument('--test-project-fixture',help='Explicitly authorized metadata-only policy snapshot with a matching --test-project ID')
     parser.add_argument('--avd'); parser.add_argument('--sdk'); parser.add_argument('--output')
+    parser.add_argument('--retry-failed-from', type=Path, help='Full only: previous failed Full directory')
+    parser.add_argument('--test-fix-reason', help='Explain the test failure and what changed in the test')
     parser.add_argument('--skip-build',action='store_true')
     args=parser.parse_args()
     try: Verification(args).run()

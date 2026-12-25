@@ -40,8 +40,9 @@
       "value": [
         "title: Экосистема ЛИСА — desktop, плагины и Android",
         "type: architecture",
-        "last_verified: 2026-11-02",
+        "last_verified: 2026-12-13",
         "related_code:",
+        "  - maplib/src/main/java/com/nextgis/maplib/util/CollectorCatalog.java",
         "  - app/src/main/java/com/nextgis/mobile/activity/MainActivity.kt",
         "  - app/src/main/java/com/nextgis/mobile/util/AppUpdateManager.java",
         "  - maplib/src/main/java/com/nextgis/maplib/datasource/ngw/ResourceGroup.java",

@@ -56,6 +56,7 @@ public final class AppUpdateWorker extends Worker {
     }
 
     @NonNull @Override public Result doWork() {
+        com.nextgis.maplib.util.FieldTrace.event("update.work","attempt",getRunAttemptCount());
         if (BuildConfig.FIELD_VERIFICATION) return Result.failure();
         try {
             return AppUpdateManager.prepareUpdate(getApplicationContext(), this)
@@ -75,6 +76,7 @@ public final class AppUpdateWorker extends Worker {
     }
 
     @Override public void onStopped() {
+        com.nextgis.maplib.util.FieldTrace.event("update.stopped");
         Call call = activeCall;
         if (call != null) call.cancel();
     }

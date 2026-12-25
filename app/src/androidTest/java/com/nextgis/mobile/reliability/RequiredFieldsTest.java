@@ -268,6 +268,35 @@ public class RequiredFieldsTest {
         }
     }
 
+    @Test public void requiredRadioWithoutDefaultSurvivesRecreationAndBlocksEmptySave() throws Exception {
+        try (Fixture f = new Fixture(true)) {
+            JSONArray form = choice("auditor", "Аудитор");
+            JSONObject radio = form.getJSONObject(1).put("type", "radio_group");
+            radio.getJSONObject("attributes").getJSONArray("values").getJSONObject(0).remove("default");
+            form.put(choice("contractor", "Подрядчик").getJSONObject(1));
+            f.write(form);
+            try (ActivityScenario<FormBuilderModifyAttributesActivity> scenario =
+                         ActivityScenario.launch(f.intent(Constants.NOT_FOUND))) {
+                scenario.onActivity(activity -> assertNull(controls(activity).get("auditor").getValue()));
+                scenario.recreate();
+                scenario.onActivity(activity -> {
+                    assertNull(controls(activity).get("auditor").getValue());
+                    ((Spinner) controls(activity).get("contractor")).setSelection(1);
+                    save(activity);
+                });
+                dismissDialog(f.app, f.app.getString(R.string.form_required_fields_title));
+                assertEquals(0, f.layer.getSqliteTableRowCount());
+                scenario.onActivity(activity -> {
+                    ((android.widget.RadioGroup) controls(activity).get("auditor")).getChildAt(1).performClick();
+                    save(activity);
+                });
+                await(() -> scenario.getState() == androidx.lifecycle.Lifecycle.State.DESTROYED);
+                assertEquals("Chosen", android.database.DatabaseUtils.stringForQuery(
+                        f.map.getDatabase(false), "SELECT auditor FROM " + f.layer.getPath().getName(), null));
+            }
+        }
+    }
+
     @Test public void backSaveRejectsClearedExistingChoiceWithoutUpdatingTheRecord() throws Exception {
         try (Fixture f = new Fixture(true)) {
             ContentValues values = new ContentValues();

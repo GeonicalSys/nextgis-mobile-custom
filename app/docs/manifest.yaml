@@ -83,9 +83,9 @@ key_components:
   responsibility: Verify Android API30/36 cache adapters expose measurement time without coordinates/extras, preserve source
     Location, make denied permission explicit and retain older-platform/background-policy behavior.
 - path: app/src/main/java/com/nextgis/mobile/util/DiagnosticsProcessExitReporter.java
-  responsibility: Persist bounded process ownership before startup; match abnormal OS exits after restart, delegate API/reason
-    trace policy including SIGNALED, keep original/unknown identity and deterministic event IDs, and acknowledge owners only
-    after durable transport storage.
+  responsibility: Match process ownership and preserve identity after restart. Keep trace policy including SIGNALED. Acknowledge
+    only durable SDK reports, matching stored sync interruptions or persisted statistics for quiet cached OTHER and LOW_MEMORY
+    exits. Preserve independent evidence of work at risk.
 - path: app/src/main/java/com/nextgis/mobile/util/DiagnosticsTracePolicy.java
   responsibility: Attempt bounded SIGNALED traces from API30 with automatic native/ANR recognition and may-precede-exit association;
     preserve null, unknown and unavailable evidence without inferring OOM or changing OS reason/status.
@@ -258,7 +258,8 @@ key_components:
     succeed.
 - path: app/src/androidTest/java/com/nextgis/mobile/reliability/LocalChangesUploadTest.java
   responsibility: Verify real saved line delivery, disabled full schedule, offline/HTTP retry, draft exclusion and background
-    workspace isolation on a loopback emulator.
+    workspace isolation on a loopback emulator. The sibling UpgradeRecoveryTest opens an isolated pre-upgrade SQLite workspace
+    and compares server IDs and photo bytes after retries.
 - path: app/src/main/java/com/nextgis/mobile/location/BackgroundLocationController.kt
   responsibility: Keep foreground GPS active on every app Activity even with background disabled; own the separate default-enabled
     service through a two-hour monotonic inactivity timer, disarm both automatic leases on explicit task exit until the next
@@ -473,7 +474,8 @@ key_components:
     streaming and does not schedule shared-catalog migration; create editable local vector layers and keep default OSM at
     internal index zero plus tracks at the top of the reversed layer list for every workspace. Storage move retires only the
     exact captured mMap without factory getMap, and checks cached actual path plus exact owner with rebind under the same
-    application monitor; retirement does not prove renderer read drain.
+    application monitor; retirement does not prove renderer read drain. In the main process, load saved maps off the UI thread
+    before scheduling project jobs and recovery. The first run still creates its initial layers synchronously.
 - path: app/src/main/java/com/nextgis/mobile/fragment/SettingsFragment.java
   responsibility: Admit storage move and confirmed Reset only under an exclusive project lease before default-directory/prefs/task
     effects; defer proposed-path and Reset publication through actual-path worker commit and owned UI completion; distinguish
@@ -548,15 +550,16 @@ key_components:
     run as a dataSync foreground service, delegate all downloaded projects and accounts to the shared scoped queue under one
     lease, start the session-scoped progress ring, and interrupt pending or active manual work on an explicit user request.
 - path: app/src/main/java/com/nextgis/mobile/fragment/MapFragment.kt
-  responsibility: Map screen, complete MapLibre MapView lifecycle, cancellation of pending SDK gestures before native destruction
-    and renderer-reference cleanup across pause/resume/view recreation, bounded post-style continuous-render/presentation
-    recovery and stale loading-foreground removal without full reload, EGL-recoverable SurfaceView on every API with bounded
-    recovery bursts and no permanent old-API FPS limit, MaplibreMapInteraction implementation, opt-in persistent and immediate
-    concurrent pinch/rotate gestures with north-up/location/layer-extent recovery, foreground compass-first Orbit ring pointer
-    with a transparent opening, 5 dp blue dot with a 2 dp white border and moving-course fallback, retained compass uncertainty
-    calculations and camera-scale refresh with all three sector layers hidden by default and controlled by the saved show_compass_accuracy_sector
-    choice on resume, native NMEA HUD for RTK quality/sats/HDOP, hidden local-vector-tile attribute identification, track-mode
-    popup and Start/Starting/Recording/Error button under the ruler with orange recording person and enlarged red dot, immediate
+  responsibility: Map screen, status row entry to CoordinateActions for explicit fresh fix copy and share, complete MapLibre
+    MapView lifecycle, cancellation of pending SDK gestures before native destruction and renderer-reference cleanup across
+    pause/resume/view recreation, bounded post-style continuous-render/presentation recovery and stale loading-foreground
+    removal without full reload, EGL-recoverable SurfaceView on every API with bounded recovery bursts and no permanent old-API
+    FPS limit, MaplibreMapInteraction implementation, opt-in persistent and immediate concurrent pinch/rotate gestures with
+    north-up/location/layer-extent recovery, foreground compass-first Orbit ring pointer with a transparent opening, 5 dp
+    blue dot with a 2 dp white border and moving-course fallback, retained compass uncertainty calculations and camera-scale
+    refresh with all three sector layers hidden by default and controlled by the saved show_compass_accuracy_sector choice
+    on resume, native NMEA HUD for RTK quality/sats/HDOP, hidden local-vector-tile attribute identification, track-mode popup
+    and Start/Starting/Recording/Error button under the ruler with orange recording person and enlarged red dot, immediate
     current-camera-centre tap sketch creation with automatic target visibility, confirmed new-sketch cancellation without
     a duplicate add toolbar action, visible selected-to-successor insertion direction, hectare ruler labels with sketch-equivalent
     Undo/Redo routed to the active MapLibre measurement geometry and saved-instance restoration, selected-node independent
@@ -643,8 +646,9 @@ key_components:
     heavy MapLibre reload until completion, and surface the base NGW result or a plain failure without duplicating layer retry
     state; error notifications bypass default-off optional start/finish notices.
 - path: app/src/main/java/com/nextgis/mobile/datasource/SyncService.java
-  responsibility: Keep system account sync in a low-priority dataSync foreground service through finish/cancel and reject
-    late callbacks after destruction.
+  responsibility: Promote bound account sync to dataSync when allowed. Show a second connection attempt in the existing notification.
+    Keep the current adapter running on a background launch denial, cancel on timeout or quota exhaustion and ignore late
+    callbacks after destruction.
 - path: app/src/main/java/com/nextgis/mobile/util/SyncRecoveryJournal.java
   responsibility: Persist pending_v2 before dispatch; keep a weak exact-preferences-owner process view of the seven known
     typed queue/legacy keys, publish only successful writes and stage the accepted cohort on later ordinary writes. Resolve
@@ -731,6 +735,7 @@ settings_refs:
 - diagnosticDeliveryChecks
 - diagnostic-reports
 - sync_all_projects
+- sync_auto_conflicts
 - track_recording_mode
 - feature_label_field
 - map_show_loc

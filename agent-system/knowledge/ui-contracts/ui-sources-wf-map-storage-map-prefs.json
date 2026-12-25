@@ -46,7 +46,7 @@
           "initializeReset(getActivity(), reset)"
         ],
         "forbids": [],
-        "sha256": "6b57a7e0157f862a155fd16d1f08d65a0830f94552e541a1f604e47a79414e48"
+        "sha256": "a9bd7ba565224711af5db6fd26f7c150ce58b23261f8c3cae3b24e79684cea60"
       }
     }
   },

@@ -88,6 +88,9 @@
         android:largeHeap="true"
         >
 
+        <activity android:name=".diagnostics.DiagnosticActivity" android:exported="false"
+            android:theme="@style/AppTheme" android:label="@string/field_title" />
+
         <service
             android:name=".util.OfflineSyncIntentService"
             android:foregroundServiceType="dataSync"

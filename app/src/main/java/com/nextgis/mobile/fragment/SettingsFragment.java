@@ -125,6 +125,11 @@ public class SettingsFragment
             case SettingsConstantsUI.ACTION_PREFS_GENERAL:
                 //addPreferencesFromResource(R.xml.preferences_general);
                 setPreferencesFromResource(R.xml.preferences_general, null);
+                Preference field = findPreference("field_diagnostics");
+                if (field != null) field.setOnPreferenceClickListener(p -> {
+                    startActivity(new Intent(requireContext(), com.nextgis.mobile.diagnostics.DiagnosticActivity.class));
+                    return true;
+                });
 
                 final ListPreference theme =
                         (ListPreference) findPreference(SettingsConstantsUI.KEY_PREF_THEME);

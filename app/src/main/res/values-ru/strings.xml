@@ -240,6 +240,7 @@
     <string name="clear_layer_backups_message">Удалить сохраненные резервные копии слоев?</string>
     <string name="layer_backups_cleared">Резервные копии очищены</string>
     <string name="layer_backups_share_error">Не удалось подготовить резервные копии к отправке</string>
+    <string name="layer_backups_preparing">Готовим архив резервных копий…</string>
     <string name="layer_backups_clear_error">Не удалось очистить резервные копии</string>
     <string name="collector_projects">Мобильные проекты</string>
     <string name="collector_projects_empty">Нет импортированных мобильных проектов</string>
@@ -406,6 +407,8 @@
     <string name="location_sources_automatic">Автоматически: GPS, Wi-Fi и мобильные сети</string>
     <string name="walk_sampling_settings">Обход: частота сохранения точек</string>
     <string name="sync_scope_title">Синхронизация</string>
+    <string name="sync_auto_conflicts_title">Автоматическое решение конфликтов</string>
+    <string name="sync_auto_conflicts_summary">В проектах с поддержкой сравнения версий независимые правки объединяются, несовместимые сохраняются отдельной копией. При удалении сохраняется изменённый объект. Если отключить, спорные правки останутся на устройстве до повторного включения.</string>
     <string name="sync_all_projects">Синхронизировать все проекты</string>
     <string name="sync_all_projects_summary">Ручная синхронизация и запуск по расписанию охватывают все загруженные проекты. Если выключить, синхронизируется только открытый проект.</string>
     <string name="project_sync_incomplete_title">Синхронизация не завершена</string>
