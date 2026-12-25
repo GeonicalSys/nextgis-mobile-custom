@@ -22,13 +22,13 @@ class ExitReplayTest(unittest.TestCase):
             sample = dict(operation="SYNC", phase="START", checkpoint="SYNC_DONE")
             observed = dict(timestamp_ms=10, reason=13, status=0, importance=400, last_sample=sample)
             item = event("a", process_exit=observed)
-            (root / "128-events.json").write_text(json.dumps([item, item]), encoding="utf8")
+            (root / "128-events.json").write_text(json.dumps([item, item]), encoding="utf8", newline='\n')
             attempt = event("b", sync_attempt=sync)
             path = root / "290-events.json"
-            path.write_text(json.dumps([attempt,attempt]), encoding="utf8")
+            path.write_text(json.dumps([attempt,attempt]), encoding="utf8", newline='\n')
             counts = evaluate([root], [128])[128]
             self.assertEqual((counts["events"], counts["SYNC_REPORT"]), (1,1))
-            path.write_text(json.dumps([attempt,event("c",sync_attempt=sync)]), encoding="utf8")
+            path.write_text(json.dumps([attempt,event("c",sync_attempt=sync)]), encoding="utf8", newline='\n')
             self.assertEqual(list(cases([root],[128]))[0][1][4], 0)
 
     def test_correlation_requires_complete_same_identity_and_timestamp(self):

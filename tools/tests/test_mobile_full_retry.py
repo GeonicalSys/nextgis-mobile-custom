@@ -196,7 +196,7 @@ class ChainedAcceptanceTests(unittest.TestCase):
         self.root=Path(folder.name)
         self.tools=self.root/'tools';self.tools.mkdir()
         (self.root/'app').mkdir()
-        (self.root/'app/build.gradle').write_text('def productionVersionCode = 231', encoding='utf-8')
+        (self.root/'app/build.gradle').write_text('def productionVersionCode = 231', encoding='utf-8', newline='\n')
         phone=[PHONE,retry.CHOOSER,*set(retry.WINDOW_TESTS.values())]
         diagnostic=[DIAGNOSTIC+'#'+name for name in
             ['queueHandledWhileOffline','crashWhileOffline','hardKillWithoutSdkEnvelopeWhileOffline',

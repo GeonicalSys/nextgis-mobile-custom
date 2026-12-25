@@ -16,13 +16,13 @@ class FullScopeTest(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[2]
         cls.catalog = native_catalog(root)
-        cls.plan = json.loads((root / 'tools/mobile-test-plan.json').read_text(encoding='utf-8'))
+        cls.plan = json.loads((root / 'tools/mobile-test-plan.json').read_text(encoding='utf-8', newline=None))
 
     def route(self, code=232, catalog=None):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'app').mkdir()
-            (root / 'app/build.gradle').write_text('def productionVersionCode = '+str(code)+'\n', encoding='utf-8')
+            (root / 'app/build.gradle').write_text('def productionVersionCode = '+str(code)+'\n', encoding='utf-8', newline='\n')
             return full_route(root, self.plan, catalog or self.catalog)
 
     def test_one_case_moves_and_all_other_tests_keep_their_devices(self):
