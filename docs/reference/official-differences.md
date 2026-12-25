@@ -14,6 +14,19 @@ related_code:
 
 # Отличия от официального NextGIS Mobile
 
+## Закреплённые версии библиотек от 25 декабря 2026 года
+
+После [слияния изменений приложения](https://github.com/GeonicalSys/nextgis-mobile-custom/pull/113)
+приложение ссылается на коммиты слияния трёх библиотек в их основных ветках.
+
+| Библиотека | Проверенный коммит | Коммит слияния |
+| --- | --- | --- |
+| [easypicker](https://github.com/GeonicalSys/easypicker/pull/10) | `7a80631990f9` | `e3afecee7eb4` |
+| [maplib](https://github.com/GeonicalSys/android_maplib/pull/76) | `35a981b134d0` | `f3b57c7dbbd0` |
+| [maplibui](https://github.com/GeonicalSys/android_maplibui/pull/58) | `c741865e00dc` | `c68efb5516d5` |
+
+У каждой пары совпадают деревья Git. Смена ссылок сохранила код и ресурсы всех трёх библиотек.
+
 ## Полная диагностика
 
 ЛИСА и БЕЛКА поддерживают ручную запись воспроизведения проблемы без ADB. Она изначально выключена, ограничена получасом и независима от подробного GPS-журнала. Можно сохранить ZIP, а в рабочей сборке отправить его с событием GlitchTip. См. [инструкцию](../guides/bug-reports-user-guide.md).
