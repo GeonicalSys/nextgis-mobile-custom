@@ -128,8 +128,8 @@ class ProjectRecoveryActivity : AppCompatActivity() {
     private fun updateEnabled() {
         if (isDestroyed) return
         val idle = !busy && !loading
-        val allowed = idle && hasProject && !ProjectOperationCoordinator.isBusy() && !activeWork()
-        findViewById<Button>(R.id.recovery_create).isEnabled = allowed
+        val allowed = idle && !ProjectOperationCoordinator.isBusy() && !activeWork()
+        findViewById<Button>(R.id.recovery_create).isEnabled = allowed && hasProject
         findViewById<Button>(R.id.recovery_import).isEnabled = allowed
         findViewById<Button>(R.id.recovery_source_export).isEnabled = idle
         findViewById<Button>(R.id.recovery_cancel).visibility = if (busy) View.VISIBLE else View.GONE
@@ -254,7 +254,7 @@ class ProjectRecoveryActivity : AppCompatActivity() {
 
     private fun confirmRestore(file: File) {
         if (!canChangeProject()) return
-        val project = CollectorProjectRegistry.getActiveProject(this) ?: return
+        val project = CollectorProjectRegistry.getActiveProject(this)
         restoreConfirmationOpen = true
         FittedDialogs.compatBuilder(this).setTitle(R.string.recovery_restore)
             .setMessage(R.string.recovery_restore_confirmation)
@@ -267,7 +267,7 @@ class ProjectRecoveryActivity : AppCompatActivity() {
             .setPositiveButton(android.R.string.ok) { _, _ -> restore(file, project) }.show()
     }
 
-    private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo) {
+    private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo?) {
         var copy: CollectorProjectRegistry.ProjectInfo? = null
         runOperation(true, after = {
             copy?.let { result ->
@@ -279,8 +279,8 @@ class ProjectRecoveryActivity : AppCompatActivity() {
                     }.show()
             }
         }) {
-            copy = ProjectArchiveManager.restore(this, file, project,
-                getString(R.string.recovery_copy_name, project.name), MapContentProviderHelper.getCurrentDatabaseVersion())
+            copy = ProjectArchiveManager.restoreOnDevice(this, file, project,
+                getString(R.string.recovery_copy_name), MapContentProviderHelper.getCurrentDatabaseVersion())
             getString(R.string.recovery_copy_created)
         }
     }
@@ -331,7 +331,7 @@ class ProjectRecoveryActivity : AppCompatActivity() {
         if (isDestroyed || isFinishing) return
         if (loading) { handler.postDelayed({ importArchive(uri) }, 100); return }
         if (!canChangeProject()) return
-        val project = CollectorProjectRegistry.getActiveProject(this) ?: return
+        val project = CollectorProjectRegistry.getActiveProject(this)
         runOperation(true) {
             val directory = File(cacheDir, "recovery-imports")
             if (Files.isSymbolicLink(directory.toPath())) throw IOException("Invalid import directory")
@@ -341,8 +341,8 @@ class ProjectRecoveryActivity : AppCompatActivity() {
                 contentResolver.openInputStream(uri)?.use { input ->
                     temporary.outputStream().use { output -> copyStream(input, output, directory) }
                 } ?: throw IOException("Cannot read archive")
-                val copy = ProjectArchiveManager.restore(this, temporary, project,
-                    getString(R.string.recovery_copy_name, project.name), MapContentProviderHelper.getCurrentDatabaseVersion())
+                val copy = ProjectArchiveManager.restoreOnDevice(this, temporary, project,
+                    getString(R.string.recovery_copy_name), MapContentProviderHelper.getCurrentDatabaseVersion())
                 getString(R.string.recovery_copy_ready, copy.name)
             } finally {
                 if (temporary.exists() && !temporary.delete()) throw IOException("Cannot remove owned import staging file")

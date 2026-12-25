@@ -17,9 +17,7 @@
         <Button android:id="@+id/changes_send" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textAllCaps="false"
             android:text="@string/changes_send" />
-        <Button android:id="@+id/changes_release" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textAllCaps="false" android:visibility="gone"
-            android:text="@string/changes_release" />
+
         <Button android:id="@+id/changes_refresh" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textAllCaps="false" android:text="@string/changes_refresh" />
         <Button android:id="@+id/changes_recovery" android:layout_width="match_parent"

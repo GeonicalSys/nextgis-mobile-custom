@@ -26,7 +26,10 @@ public class StartupMapNativeTest {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var app = (MainApplication) instrumentation.getTargetContext().getApplicationContext();
         VerificationEnvironment.requireIsolated(app);
-        assertTrue(VerificationEnvironment.isEmulator());
+        if (!VerificationEnvironment.isEmulator()) {
+            assertEquals("Saved map startup must use the isolated verification package on a phone",
+                    VerificationEnvironment.PACKAGE, instrumentation.getTargetContext().getPackageName());
+        }
         Handler main = new Handler(Looper.getMainLooper());
         CountDownLatch initial = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> app.startupMap.observe(initial::countDown));

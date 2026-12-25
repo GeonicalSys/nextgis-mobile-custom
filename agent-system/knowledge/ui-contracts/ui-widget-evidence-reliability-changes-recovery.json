@@ -41,8 +41,12 @@
         "repository": "root",
         "path": "app/src/main/res/layout/activity_changes_centre.xml",
         "id": "changes_recovery",
-        "sha256": "8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd"
+        "sha256": "9647cd78775a579847bcdabe280d019d7796f4c67ea43db102659878c94aed14"
       }
+    },
+    "review-20261225-sync": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 8c24e6cffd49a07ea17e269ec5f55493a01f054dfab1437015d5250cdd9e77cd. Проект, статус и команда отправки сохраняют прежнее назначение. Прежнее действие changes_release удалено. Обновление страницы через changes_refresh только читает состояние и не разрешает отправку."
     }
   },
   "relations": [],

@@ -114,13 +114,13 @@
     },
     "docs/registry/ui-contracts.json": {
       "layout_id": "lisa:mobile:metadata:ui-contracts-registry",
-      "sha256_utf8_lf": "6cc2d2676f98404bae31be1f0644628c6e0fa2861c09b09d8b4e0e6c132796b0",
+      "sha256_utf8_lf": "dc2a446a2a43c4e86071dbedf094c53ff44f79f7a8b8a5c20f0ee823ee1783fe",
       "source_fingerprints": {
         "agent-system/provenance/ui-contracts.json": "466c091fc7477ee2e0949e1cb84defa7eaf2f4473aae773aab024d21e512dc7c",
         "docs/scripts/ui_catalogue_knowledge.py": "123673e3984832ec94154f4ad354b47b396782de67fdd544be9edab098ba33f9",
         "docs/scripts/structured_view_proof.py": "bae9d5c0273dbe26bfa4c4467c2c7210cbc75c1677cc25a9a6a4cf347b6bb54c"
       },
-      "ordered_records_sha256": "e664096ae9d761e5d3fadb296cf4c9233ec52228cdaef9f23739e8529554fa25",
+      "ordered_records_sha256": "19e89c96942cba85d18210c8f8c7ea88a42964603b104e7cf273e077f652e56e",
       "ordered_count": 515
     }
   }

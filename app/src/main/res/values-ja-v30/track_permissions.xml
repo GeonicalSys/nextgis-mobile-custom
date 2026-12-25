@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_location_message">バックグラウンドでトラックを記録するには、権限 → 位置情報で「%1$s」を選択し、アプリに戻ってください。許可しない場合はキャンセルをタップしてください。</string>
+</resources>

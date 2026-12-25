@@ -23,6 +23,16 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261225-232": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": {
+        "prior_sha256": "3c3ee8d99ca0c72eabdf8e5a5610957007b28b528997db7f843bedbadc0d04c7",
+        "reviewed_sha256": "f806e4b4c586a15b7a64f68e2e93348c7261e65bb39b4fc02a093e5c8f2f79c5",
+        "review": "Общая библиотека. В Gradle изменено только имя выпускной версии на 3.1.2.38. Версия Debug, JTS, OpenGL и правила выбора объекта сохранены.",
+        "full": "NOT_RUN",
+        "publication": "NOT_AUTHORIZED"
+      }
+    },
     "review-20261220-231": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin 2f3a7a1948c57af94f20785f5790c38780a46d325c75ff86b785b7624df6c391. Only the maplib production version name changed to 3.1.2.37. Debug, JTS, OpenGL and target selection are unchanged."
@@ -49,7 +59,7 @@
           "UI-NAVIGATION-AZIMUTH-CURRENT",
           "UI-NAVIGATION-AZIMUTH-TWO-POINTS"
         ],
-        "sha256": "3c3ee8d99ca0c72eabdf8e5a5610957007b28b528997db7f843bedbadc0d04c7"
+        "sha256": "f806e4b4c586a15b7a64f68e2e93348c7261e65bb39b4fc02a093e5c8f2f79c5"
       }
     },
     "review-20261126": {

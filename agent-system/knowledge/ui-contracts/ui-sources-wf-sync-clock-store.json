@@ -37,20 +37,24 @@
         "id": "WF-SYNC-CLOCK-STORE",
         "repository": "maplib",
         "path": "src/main/java/com/nextgis/maplib/util/ProjectSyncState.java",
-        "marker": "public static long lastComplete(Context context, String path)",
+        "marker": "private static long readClock(Context context, String path, boolean since)",
         "requires": [
           "if (path == null) return 0L",
           "String project = key(path);",
           "OwnerState owner = owner(preferences);",
           "ClockState clock = owner.clocks.get(project);",
-          "if (clock != null) return clock.confirmed;",
-          "long value = preferences.getLong(project, 0L);",
-          "return clock == null ? value : clock.confirmed;",
+          "if (clock != null) return since ? clock.since : clock.confirmed;",
+          "long value = preferences.getLong(since ? project + \".since\" : project, 0L);",
+          "return clock == null ? value : since ? clock.since : clock.confirmed;",
           "catch (IOException error) { return 0L; }"
         ],
         "forbids": [],
-        "sha256": "ca983f34cfc606c0d5258255982c31cec721439980ca135d9591517a1ff9d25b"
+        "sha256": "a776e7e9ec77c082eb87a2a90d38cfc72be0669f555091e887c9b3e26d3e1f9b"
       }
+    },
+    "review-20261225-sync": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin ca983f34cfc606c0d5258255982c31cec721439980ca135d9591517a1ff9d25b. Защита подтверждённого значения сохранена. Новый ключ .since задаёт границу получения данных. Дата завершения и прежний вызов совместимы. Регрессия проверена на конкурентных чтениях и отказах записи."
     }
   },
   "relations": [],

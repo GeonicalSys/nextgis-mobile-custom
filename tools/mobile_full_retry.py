@@ -152,6 +152,14 @@ def work_plan(plan, catalog):
         for c in cases:
             del work[c]
         work[kind] = Work(role, cases, kind)
+    from mobile_sync_acceptance import STAND_CLASS
+    stand = tuple(sorted(catalog.get(STAND_CLASS, ())))
+    if stand:
+        require(len(stand) == 4 and all(work[c].role == 'emulator' for c in stand),
+                'Review SYNC-06 restart pairs')
+        for c in stand:
+            del work[c]
+        work['sync_06'] = Work('emulator', stand, 'sync_06')
     delivery = expand_selectors(plan['diagnostics'], catalog)
     require(len(delivery) == 9 and HTTP_RETRY in delivery, 'Review diagnostic delivery protocol before reusing results')
     work['diagnostics'] = Work('emulator', tuple(sorted(delivery - {HTTP_RETRY})), 'diagnostics')
@@ -306,7 +314,11 @@ def replay(folder, data, work, catalog, pending):
         complete.discard('diagnostics')
     if 'stress' in complete:
         check_stress_matrix(checks['render_stress'], data['source_fingerprint'], devices['phone'])
-    if any(key.startswith(OFFLINE+'#') for key in complete):
+    if 'sync_06' in complete:
+        from mobile_sync_acceptance import check_manifest, check_evidence
+        proof = checks.get('sync_06')
+        check_evidence(check_manifest(proof), proof)
+    if any(key.startswith(OFFLINE+'#') and work[key].role == 'phone' for key in complete):
         offline = checks.get('manual_offline', {})
         require(offline.get('serial') == devices['phone']['serial'] and offline.get('transport') == 'usb'
                 and offline.get('airplane_mode') is True and offline.get('wifi') is False,
@@ -341,6 +353,10 @@ class History:
                 validate_device(role, identity, self.devices.get(role))
                 self.devices.setdefault(role, identity)
             require(self.devices['phone']['serial'] != self.devices['emulator']['serial'], 'Ambiguous device identity')
+            from mobile_full_scope import check_route
+            check_route(plan, data['checks'])
+            if 'offline_routing' in plan:
+                self.checks['offline_routing'] = plan['offline_routing']
             project = data['checks'].get('test_project')
             if project:
                 require(project.get('snapshot_sha256') == record['evidence']['test-project-layers.json'],
@@ -358,7 +374,9 @@ class History:
                 self.credits[key] = len(self.history)
                 if key == 'stress':
                     self.checks['render_stress'] = data['checks']['render_stress']
-                if key.startswith(OFFLINE+'#'):
+                if key == 'sync_06':
+                    self.checks[key] = data['checks'][key]
+                if key.startswith(OFFLINE+'#') and self.work[key].role == 'phone':
                     self.checks['manual_offline'] = data['checks']['manual_offline']
             self.pending.difference_update(cleared)
             self.history.append({'attempt_sha256': sha256(folder/SEAL), 'source': stamp['fingerprint'],
@@ -383,8 +401,9 @@ class History:
 def check_repaired(receipt, root, fingerprint, required, required_phone, required_emulator):
     """A second, independent replay for Check-Publication, including historical failures."""
     from mobile_test_support import native_catalog, validate_plan
-    plan = read(root/'tools/mobile-test-plan.json')
+    from mobile_full_scope import full_route
     catalog = native_catalog(root)
+    plan = full_route(root, read(root/'tools/mobile-test-plan.json'), catalog)
     require(validate_plan(plan, catalog) == set(required), 'Different native catalogue')
     require(set(required_phone) == expand_selectors(plan['phone'], catalog)
             and set(required_emulator) == set(required)-set(required_phone), 'Changed native routing')
@@ -412,6 +431,9 @@ def run_pending(runner, history):
             else:
                 runner.native(serial, [case], label)
         if role == 'emulator':
+            if 'sync_06' in jobs:
+                from mobile_sync_acceptance import STAND_CLASS
+                runner.native(serial, [STAND_CLASS], 'emulator-IsolatedSyncStandTest')
             if 'restart' in jobs:
                 seed = runner.native(serial, [RESTART[0]], 'emulator-ReliableChangesNativeTest-seed')
                 if not seed['failed']:
@@ -434,7 +456,7 @@ def run_pending(runner, history):
                 if not seed['failed']:
                     runner.native(serial, [BACKLOG[1]], 'phone-DiagnosticsNoiseTest-restart', reset=False)
             for key in jobs:
-                if key.startswith(OFFLINE+'#'):
+                if key.startswith(OFFLINE+'#') and jobs[key].role == 'phone':
                     runner.phone_native(key, 'phone-' + key.rsplit('.', 1)[1].replace('#', '-'))
 
 

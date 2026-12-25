@@ -76,6 +76,7 @@
     "com.nextgis.mobile.rendering.DirectVectorTilesOfflineTest"
   ],
   "emulator": [
+    "com.nextgis.mobile.reliability.IsolatedSyncStandTest",
     "com.nextgis.mobile.reliability.CollectorDiscoveryTest",
     "com.nextgis.mobile.diagnostics.FieldDiagnosticsTest",
     "com.nextgis.mobile.reliability.DefaultBasemapStartupTest",
@@ -88,6 +89,7 @@
     "com.nextgis.mobile.usage.UsageDeliveryTest",
     "com.nextgis.mobile.reliability.GpsRecoveryNativeTest",
     "com.nextgis.mobile.reliability.BackgroundGpsNativeTest",
+    "com.nextgis.mobile.reliability.TrackPermissionSettingsTest",
     "com.nextgis.mobile.reliability.BackgroundLocationWarningTest",
     "com.nextgis.mobile.reliability.LocalChangesUploadTest",
     "com.nextgis.mobile.reliability.NgwSyncRepairDeviceTest",
@@ -153,14 +155,29 @@
     "underlay-migration": ["com.nextgis.mobile.util.LegacyUnderlayProgressNativeTest"]
   },
   "areas": {
+    "sync-06": ["com.nextgis.mobile.reliability.IsolatedSyncStandTest"],
+    "track-permission": ["com.nextgis.mobile.reliability.TrackPermissionSettingsTest"],
     "background-startup": [
       "com.nextgis.mobile.reliability.StartupMapNativeTest",
       "com.nextgis.mobile.reliability.SyncNotificationsTest",
       "com.nextgis.mobile.util.SyncRecoveryJournalNativeTest"
     ],
+    "offline-point": ["com.nextgis.mobile.reliability.LocalChangesUploadTest#offlinePointAndPhotoSurviveBothLostRepliesAndTwoMorePasses"],
+    "automatic-recovery": [
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#deniedPointDoesNotBlockAnotherPhotoOrOfficePullOnTheSamePass",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#conflictingPointKeepsOfficeAndRecoversTheSeparateCopyAfterLostReply",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#largeLayerUsesCompleteSpatialMatchAndDoesNotTreatEmptySubsetAsAbsence",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#fieldPointsSameValuesDifferentServerIdsBothHistoriesSurvive",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#fieldPointsNine503ReopenOldQueueAndConfirmAllEighteen",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#fieldPointsNineAcceptedBeforeDisconnectAreRecoveredFromLegacyQueue",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#fieldPointsLostResponsePartialThenConflictDoesNotBlockOthers",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#fieldPointsLegacyPreUuidQueueAndInterruptedPhotoThenLostAssociation",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#missingRemoteGeometryPreservesRowsPendingPhotoAndLaterRecovery"
+    ],
     "attempt-results": [
       "com.nextgis.mobile.reliability.LocalChangesUploadTest#threeOfFivePhotosThenReopenAndSendOnlyTheRemainder",
       "com.nextgis.mobile.reliability.LocalChangesUploadTest#firstCreationUsesTransactionAndRecoversLostReplyAfterReopen",
+      "com.nextgis.mobile.reliability.LocalChangesUploadTest#offlinePointAndPhotoSurviveBothLostRepliesAndTwoMorePasses",
       "com.nextgis.mobile.reliability.LocalChangesUploadTest#offlineAndRejectedRequestKeepLineUntilRetryThenUpdateAndDeleteAreDelivered",
       "com.nextgis.mobile.reliability.LocalChangesUploadTest#temporaryDraftDoesNotUploadUntilSaved",
       "com.nextgis.mobile.reliability.LocalChangesUploadTest#commitDuringRunningDeliveryQueuesAnotherPassAndBothLinesReachServer",
@@ -184,6 +201,11 @@
     "perf01-working-project": ["com.nextgis.mobile.rendering.Perf01WorkingProjectBenchmarkTest"],
     "recovery-cold-sync": ["com.nextgis.mobile.reliability.ProjectRecoveryColdSyncTest"],
     "project-recovery": ["com.nextgis.mobile.reliability.ProjectRecoveryNativeTest"],
+    "automatic-screen": [
+      "com.nextgis.mobile.reliability.ChangesCentreNativeTest#real226QueueIsReadOnlyOnOpenAndSendsWithoutAnOperatorDecision",
+      "com.nextgis.mobile.reliability.ChangesCentreNativeTest#officeEditIsKeptAndTheFieldCopyAppearsWithoutIdEntry",
+      "com.nextgis.mobile.reliability.ChangesCentreNativeTest#lostResponseIsVisibleAndServerReadFinishesWithoutASecondCreation"
+    ],
     "changes-centre": ["com.nextgis.mobile.reliability.ChangesCentreNativeTest"],
     "diagnostic-artifacts": ["com.nextgis.mobile.util.DiagnosticArtifactsNativeTest"],
     "form-save-recovery": ["com.nextgis.mobile.reliability.FormSaveRecoveryTest"],

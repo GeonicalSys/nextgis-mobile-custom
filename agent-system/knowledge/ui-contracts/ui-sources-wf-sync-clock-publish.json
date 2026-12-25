@@ -37,14 +37,17 @@
         "id": "WF-SYNC-CLOCK-PUBLISH",
         "repository": "maplib",
         "path": "src/main/java/com/nextgis/maplib/util/ProjectSyncState.java",
-        "marker": "public static boolean markComplete(Context context, String path, long time)",
+        "marker": "public static boolean markComplete(Context context, String path, long time, long started)",
         "requires": [
           "if (path == null || time <= 0) return false;",
           "synchronized (owner.writer)",
           "long previous = preferences.getLong(project, 0L);",
           "owner.clocks.put(project, clock);",
           "invocation = ++clock.nextInvocation;",
-          "boolean committed = preferences.edit().putLong(project, time).commit();",
+          "SharedPreferences.Editor editor = preferences.edit().putLong(project, time);",
+          "if (started > 0) editor.putLong(project + \".since\", started);",
+          "boolean committed = editor.commit();",
+          "clock.since = started;",
           "if (committed)",
           "if (invocation > clock.confirmedInvocation)",
           "clock.confirmed = time;",
@@ -53,8 +56,12 @@
           "catch (IOException error) { return false; }"
         ],
         "forbids": [],
-        "sha256": "bb2de53c78db5ce819fffad66868bf457be85ccc584af543b0adf959fb859fb0"
+        "sha256": "67c61183049cc149d9235eeadc986403101f5e8bd0f60b4f949c6018bd879da1"
       }
+    },
+    "review-20261225-sync": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin bb2de53c78db5ce819fffad66868bf457be85ccc584af543b0adf959fb859fb0. Защита подтверждённого значения сохранена. Новый ключ .since задаёт границу получения данных. Дата завершения и прежний вызов совместимы. Регрессия проверена на конкурентных чтениях и отказах записи."
     }
   },
   "relations": [],

@@ -51,11 +51,11 @@
       "value": {
         "repository": "root",
         "path": "app/src/main/res/values-ru/local_changes.xml",
-        "purpose": "Russian uncertainty/repeat warnings and explicit single-copy choice with source sync pause and data preservation; active work continues. Release229 review2026-11-26: Russian copy explains legacy226 outcome uncertainty, bounded candidate hints, manual ID and explicit never-sent review; similarity/empty result is not identity/absence proof. Link confirmation explicitly preserves current local fields/geometry/photos as a later update and refuses replacing another local target ID. Positive committed proof copy directs the user to finish the known server creation. Existing captions/recovery/permissions messages remain. Copy review does not certify native rendering or Full acceptance. Prior reviewed pin a9d314e73275d693b48788003de7db82d01c149eef01ef6fee47bf68f1e567be is retained here. SYNC-03 review 2026-12-13. Prior pin 6c0a9648b42122a6dd8510d0e096e905486360e378397476257558513bad0565. The changes screen distinguishes incomplete reads, occupied local point IDs and conflicting photos. No file contents or network error text enter these messages. The explicit identity review and recovered project hold remain available. 230 review. Additional text distinguishes queued recovery, local remap, absent fields, unreadable source, missing files and retained delete intentions. Recovered archive owner selection is unchanged.",
+        "purpose": "Russian uncertainty/repeat warnings and explicit single-copy choice with source sync pause and data preservation; active work continues. Release229 review2026-11-26: Russian copy explains legacy226 outcome uncertainty, bounded candidate hints, manual ID and explicit never-sent review; similarity/empty result is not identity/absence proof. Link confirmation explicitly preserves current local fields/geometry/photos as a later update and refuses replacing another local target ID. Positive committed proof copy directs the user to finish the known server creation. Existing captions/recovery/permissions messages remain. Copy review does not certify native rendering or Full acceptance. Prior reviewed pin a9d314e73275d693b48788003de7db82d01c149eef01ef6fee47bf68f1e567be is retained here. SYNC-03 review 2026-12-13. Prior pin 6c0a9648b42122a6dd8510d0e096e905486360e378397476257558513bad0565. The changes screen distinguishes incomplete reads, occupied local point IDs and conflicting photos. No file contents or network error text enter these messages. The explicit identity review and recovered project hold remain available. 230 review. Additional text distinguishes queued recovery, local remap, absent fields, unreadable source, missing files and retained delete intentions. Recovered archive owner selection is unchanged. Review 2026-12-25. Статусы неопределённого ответа, отсутствия сети, отказа и удержания копии разделены. Экран не запрашивает ввод ID и разрешение повтора. Сохранены счётчики и предупреждение о приостановке передачи. Автоматическая смена устройства ещё не принята.",
         "contract_ids": [
           "UI-CHANGES-CENTRE"
         ],
-        "sha256": "744d95a422a3937dce14e781ac01d169910b605835dd167db845d2f131b1712f"
+        "sha256": "514df203507467687a4672bbf314cbc81b88e5eea552440a2658209204e2564e"
       }
     },
     "review-20261126-release229": {
@@ -72,6 +72,10 @@
     "review-sync04-ux04-20261220": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "The Russian attempt copy distinguishes upload, cancellation, partial, layer and full results. Attachment confirmations and layer repairs are separate. No claim of complete delivery follows solely from an empty ready queue."
+    },
+    "review-20261225-auto": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 744d95a422a3937dce14e781ac01d169910b605835dd167db845d2f131b1712f. Статусы неопределённого ответа, отсутствия сети, отказа и удержания копии разделены. Экран не запрашивает ввод ID и разрешение повтора. Сохранены счётчики и предупреждение о приостановке передачи. Автоматическая смена устройства ещё не принята."
     }
   },
   "relations": [],

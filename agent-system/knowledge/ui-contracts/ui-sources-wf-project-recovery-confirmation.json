@@ -40,7 +40,7 @@
         "marker": "private fun confirmRestore(file: File)",
         "requires": [
           "if (!canChangeProject()) return",
-          "CollectorProjectRegistry.getActiveProject(this)",
+          "val project = CollectorProjectRegistry.getActiveProject(this)",
           "restoreConfirmationOpen = true",
           ".setOnDismissListener",
           "restoreConfirmationOpen = false",
@@ -48,8 +48,8 @@
           "!isDestroyed && !isFinishing",
           ".setPositiveButton(android.R.string.ok) { _, _ -> restore(file, project) }"
         ],
-        "forbids": [],
-        "sha256": "336e411777dc9c2a0fba2f539dbfd19e48108f6bc165a3fdc7e04be38fddb95d"
+        "forbids": ["getActiveProject(this) ?: return"],
+        "sha256": "90f02817ad9489b7b03903356c355a1ab4176bc6837f9b4a25d81eac0ef3448f"
       }
     },
     "review-20261126-confirmation": {

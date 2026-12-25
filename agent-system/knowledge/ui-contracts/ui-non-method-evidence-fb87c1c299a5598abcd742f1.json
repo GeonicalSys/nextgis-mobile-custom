@@ -23,6 +23,16 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261225-232": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": {
+        "prior_sha256": "b27c141b5e674089a5f932744cdb827a24b4a28f661bb22279c4a5ae51f3cacd",
+        "reviewed_sha256": "89f7ea5752c4e3499b422c2158a28843f670599633019e91b23c4930843f6bd2",
+        "review": "Приложение. В Gradle изменены только код 232 и имя 3.1.2.38 для выпуска. Идентификаторы, поставщик данных, выбор ресурсов и версия Debug сохранены.",
+        "full": "NOT_RUN",
+        "publication": "NOT_AUTHORIZED"
+      }
+    },
     "review-20261220-231": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin d6f2cc813c1833487495e47d3f8a8b9c1d211fa658ef50c035c5cf1265cf6252. Only production version 3.1.2.37 and code 231 changed. Signing, Debug, flavors and package IDs are preserved."
@@ -47,7 +57,7 @@
         "contract_ids": [
           "UI-SETTINGS-MAP-STORAGE-MOVE"
         ],
-        "sha256": "b27c141b5e674089a5f932744cdb827a24b4a28f661bb22279c4a5ae51f3cacd"
+        "sha256": "89f7ea5752c4e3499b422c2158a28843f670599633019e91b23c4930843f6bd2"
       }
     },
     "review-20261114": {

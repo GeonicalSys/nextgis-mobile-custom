@@ -147,6 +147,33 @@ class PerMethodTests(unittest.TestCase):
                 data['checks']['manual_offline']=bad
                 with self.assertRaisesRegex(ValueError,'USB'):replay()
 
+    def test_offline_on_emulator_requires_original_emulator_log_and_never_calls_the_phone(self):
+        c=retry.OFFLINE+'#one'
+        job=retry.Work('emulator',(c,))
+        with TemporaryDirectory() as root:
+            path=Path(root)
+            data={'devices':DEVICES,'checks':dict(CHECKS),'status':'passed',
+                  'runs':[record(path,'offline','emulator',[c])]}
+            def replay():return retry.replay(path,data,{c:job},{retry.OFFLINE:{c}},{c})
+            self.assertEqual({c}, replay())
+            data['runs']=[record(path,'offline','phone',[c])]
+            with self.assertRaises(ValueError):replay()
+            runner=Mock(devices=DEVICES, full_targets={'phone','emulator'})
+            retry.run_pending(runner,SimpleNamespace(work={c:job},pending={c}))
+            runner.native.assert_called_once()
+            runner.phone_native.assert_not_called()
+
+    def test_all_stand_methods_without_server_proof_are_rejected(self):
+        from mobile_sync_acceptance import STAND_CLASS
+        cases=tuple(STAND_CLASS+'#'+name for name in ('commitA','resumeA','commitB','resumeB'))
+        with TemporaryDirectory() as root:
+            path=Path(root)
+            data={'devices':DEVICES,'checks':dict(CHECKS),'status':'passed',
+                  'runs':[record(path,'stand','emulator',list(cases))]}
+            job=retry.Work('emulator',cases,'sync_06')
+            with self.assertRaisesRegex(ValueError,'SYNC-06'):
+                retry.replay(path,data,{'sync_06':job},{STAND_CLASS:set(cases)},{'sync_06'})
+
     def test_stress_uses_the_original_device_and_original_fingerprint(self):
         cases=(retry.STRESS_SEED,retry.STRESS_CASE)
         with TemporaryDirectory() as root:
@@ -168,6 +195,8 @@ class ChainedAcceptanceTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root=Path(folder.name)
         self.tools=self.root/'tools';self.tools.mkdir()
+        (self.root/'app').mkdir()
+        (self.root/'app/build.gradle').write_text('def productionVersionCode = 231', encoding='utf-8')
         phone=[PHONE,retry.CHOOSER,*set(retry.WINDOW_TESTS.values())]
         diagnostic=[DIAGNOSTIC+'#'+name for name in
             ['queueHandledWhileOffline','crashWhileOffline','hardKillWithoutSdkEnvelopeWhileOffline',

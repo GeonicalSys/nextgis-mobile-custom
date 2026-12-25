@@ -30,6 +30,26 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(application = android.app.Application.class, sdk = 34)
 public class SyncAttemptDiagnosticsTest {
+    @Test public void immediateUploadKeepsBothConfirmationsAndFirstLayerFailure() throws Exception {
+        JSONObject record = new JSONObject();
+        SyncAttemptDiagnostics.countConfirmation(record,"feature_confirmed");
+        SyncAttemptDiagnostics.countConfirmation(record,"upload_incomplete");
+        SyncAttemptDiagnostics.countConfirmation(record,"attachment_confirmed");
+        SyncAttemptDiagnostics.countConfirmation(record,"feature_confirmed");
+        assertEquals(2, record.getLong("features_confirmed"));
+        assertEquals(1, record.getLong("attachments_confirmed"));
+        android.content.SyncResult total = new android.content.SyncResult();
+        android.content.SyncResult first = new android.content.SyncResult();
+        first.stats.numAuthExceptions = 1;
+        ProjectSyncRunner.aggregate(total,first);
+        android.content.SyncResult next = new android.content.SyncResult();
+        next.stats.numInserts = 1;
+        ProjectSyncRunner.aggregate(total,next);
+        assertEquals(1,total.stats.numAuthExceptions);
+        assertEquals(1,total.stats.numInserts);
+        assertEquals("partial",SyncAttemptDiagnostics.outcome(false,total.hasError(),total.stats.numInserts > 0));
+    }
+
     @Test public void resultSeparatesNoWorkPartialFailureAndInterruption() {
         assertEquals("success", SyncAttemptDiagnostics.outcome(false, false, false));
         assertEquals("failed", SyncAttemptDiagnostics.outcome(false, true, false));
@@ -61,7 +81,12 @@ public class SyncAttemptDiagnosticsTest {
         SentryEvent replay = AppDiagnostics.prepareCachedForSend(SyncAttemptDiagnostics.event(
                 new JSONObject(record.toString()), "partial"));
         assertEquals(event.getEventId(), replay.getEventId());
-        assertNotEquals(event.getEventId(), SyncAttemptDiagnostics.event(record, "stalled").getEventId());
+        assertEquals(event.getEventId(), SyncAttemptDiagnostics.event(record, "stalled").getEventId());
+        assertFalse(SyncAttemptDiagnostics.reportable(new JSONObject(), "success"));
+        assertTrue(SyncAttemptDiagnostics.reportable(new JSONObject().put("warnings",1), "success"));
+        assertTrue(SyncAttemptDiagnostics.reportable(new JSONObject().put("stall_observed",true), "success"));
+        assertEquals(io.sentry.SentryLevel.WARNING,SyncAttemptDiagnostics.event(record, "success").getLevel());
+        assertEquals(event.getEventId(),SyncAttemptDiagnostics.event(record, "success").getEventId());
         assertEquals("com.nextgis.mobile@3.1.2.99+231", replay.getRelease());
         assertEquals("original_revision", replay.getTag("source_revision"));
         Map<?, ?> context = (Map<?, ?>) replay.getContexts().get("sync_attempt");

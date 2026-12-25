@@ -170,6 +170,8 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     protected var mBackPressed: Long = 0
     protected var mTrackItem: MenuItem? = null
     private var mapTrackTogglePending = false
+    // null means no settings visit. Only an explicit start may resume recording.
+    private var trackSettingsStart: Boolean? = null
     private var trackModeMenu: PopupMenu? = null
     private val ngwUrlExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "NGWResourceUrl").apply { isDaemon = true }
@@ -240,6 +242,9 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         super.onCreate(savedInstanceState)
         if (savedInstanceState?.getInt("background_location_warning_process") == android.os.Process.myPid()) {
             backgroundLocationWarning.shownState = savedInstanceState.getInt("background_location_warning_state")
+            if (savedInstanceState.containsKey("track_settings_start")) {
+                trackSettingsStart = savedInstanceState.getBoolean("track_settings_start")
+            }
         }
         // initialize the default settings
         PreferenceManager.setDefaultValues(this, R.xml.preferences_general, false)
@@ -519,12 +524,14 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
                         controlTrack(mTrackItem)
                     else
                         checkBatteryOptimize()
-                } else if (locationReady) {
+                } else if (locationReady && Manifest.permission.ACCESS_BACKGROUND_LOCATION !in permissions) {
+                    // Only the foreground grant advances to the next permission step.
                     askBackgroundPerm(mTrackItem)
                     return
                 }
                 mTrackItem = null
                 mapTrackTogglePending = false
+                mapFragment?.refreshTrackStatusButton()
             }
 
             else -> super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -730,6 +737,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
     }
 
     public fun askBackgroundPerm(item: MenuItem?) {
+        if (trackSettingsStart != null) return
         if ((item != null || mapTrackTogglePending) && TrackerService.hasRecordingSession(this)) {
             controlTrack(item)
             mTrackItem = null
@@ -794,8 +802,18 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             @RequiresApi(api = Build.VERSION_CODES.Q)
             override fun afterAndroid10(hasBackgroundPermission: Boolean) {
                 if (!hasBackgroundPermission) {
-                    mTrackItem = item
-                    requestbackgroundLocationPermissions()
+                    // A repeated runtime request may close immediately on some devices.
+                    trackSettingsStart = toggleTrack
+                    mTrackItem = null
+                    mapTrackTogglePending = false
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null)))
+                    } catch (error: android.content.ActivityNotFoundException) {
+                        trackSettingsUnavailable()
+                    } catch (error: SecurityException) {
+                        trackSettingsUnavailable()
+                    }
                 } else {
                     if (toggleTrack) controlTrack(item)
                     else
@@ -811,6 +829,23 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
                 mapFragment?.refreshTrackStatusButton()
             }
         })
+    }
+
+    private fun trackSettingsUnavailable() {
+        trackSettingsStart = null
+        mapFragment?.refreshTrackStatusButton()
+        Toast.makeText(this, com.nextgis.maplibui.R.string.no_activity_found, Toast.LENGTH_LONG).show()
+    }
+
+    private fun resumeTrackSettings() {
+        val start = trackSettingsStart ?: return
+        trackSettingsStart = null
+        mapFragment?.refreshTrackStatusButton()
+        if (TrackerService.hasRecordingSession(this) ||
+            !TrackerService.isSystemLocationEnabled(this) ||
+            !com.nextgis.maplib.util.PermissionUtil.hasLocationPermissions(this) ||
+            !com.nextgis.maplib.util.PermissionUtil.hasBackgroundLocationPermissions(this)) return
+        if (start) controlTrack(null) else checkBatteryOptimize()
     }
 
     public fun checkBatteryOptimize(){
@@ -1791,6 +1826,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
             }
             return
         }
+        resumeTrackSettings()
         if (recheckPermissionsOnResume) {
             recheckPermissionsOnResume = false
             Handler(Looper.getMainLooper()).postDelayed({
@@ -2068,6 +2104,7 @@ class MainActivity : NGActivity(), GpsEventListener, IChooseLayerResult {
         outState.putBoolean("startup_update_completed", startupUpdateCheck.isComplete)
         outState.putInt("background_location_warning_state", backgroundLocationWarning.shownState)
         outState.putInt("background_location_warning_process", android.os.Process.myPid())
+        trackSettingsStart?.let { outState.putBoolean("track_settings_start", it) }
         super.onSaveInstanceState(outState)
     }
 

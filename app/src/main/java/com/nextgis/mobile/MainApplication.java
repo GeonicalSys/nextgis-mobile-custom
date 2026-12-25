@@ -89,8 +89,12 @@ import org.maplibre.android.WellKnownTileServer;
  * Main application class
  * The initial layers create here. Also upgrade db from previous version is here too.
  */
-public class MainApplication extends GISApplication
+public class MainApplication extends GISApplication implements com.nextgis.maplibui.mapui.LocalChangesWorker.AttemptOwner
 {
+    @Override public com.nextgis.maplibui.mapui.LocalChangesWorker.UploadTally startUploadAttempt() {
+        return com.nextgis.mobile.util.SyncAttemptDiagnostics.immediateUpload(this);
+    }
+
     public static final String LAYER_OSM = "osm";
     public static final String LAYER_TRACKS = "tracks";
     private com.nextgis.mobile.location.BackgroundLocationController backgroundLocationController;

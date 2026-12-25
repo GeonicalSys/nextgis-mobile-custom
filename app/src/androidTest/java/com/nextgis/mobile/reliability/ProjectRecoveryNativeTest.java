@@ -194,7 +194,9 @@ public class ProjectRecoveryNativeTest {
                 final String uid=copy.getProjectUid();
                 LocalChangesRepository.Row row=LocalChangesRepository.load(app,uid,50,0).rows.stream()
                         .filter(item->item.queued&&item.featureId==id).findFirst().get();
-                assertEquals(LocalChangesRepository.Action.FORM,row.action);assertFalse(LocalChangesRepository.releaseReviewedCopy(app,uid));
+                assertEquals(LocalChangesRepository.Action.FORM,row.action);
+                assertFalse(com.nextgis.maplibui.mapui.LocalChangesWorker.uploadProject(app,copy.getMapPath()));
+                assertTrue(endpoint.mutations.isEmpty());
                 try {LocalChangesRepository.withLayer(app,uid,row.layerPath,vector->vector.prepareChangeReview(row.changeId,row.identity,id,-1,row.operation));
                     fail("An archived partial form was treated as ready");}catch(android.database.sqlite.SQLiteException expected) { }
                 LocalChangesRepository.withLayer(app,uid,row.layerPath,vector->{
@@ -213,13 +215,15 @@ public class ProjectRecoveryNativeTest {
                     assertTrue("The new form owns its checkpoint until it clears",FeatureSaveJournal.isUploadHeld(db,layer,id));
                     FeatureSaveJournal.releaseUpload(db,layer,"new-copy-form");assertFalse(FeatureSaveJournal.isUploadHeld(db,layer,id));return null;
                 });
-                String operation=LocalChangesRepository.withLayer(app,uid,row.layerPath,
-                        vector->vector.prepareChangeReview(row.changeId,row.identity,id,-1,row.operation));
-                assertTrue(LocalChangesRepository.withLayer(app,uid,row.layerPath,vector->vector.authorizeUploadRetry(operation)));
-                assertTrue(LocalChangesRepository.releaseReviewedCopy(app,uid));
-                assertTrue(com.nextgis.maplibui.mapui.LocalChangesWorker.uploadProject(app,copy.getMapPath()));
+                assertFalse(com.nextgis.maplibui.mapui.LocalChangesWorker.uploadProject(app,copy.getMapPath()));
                 assertTrue(FeatureSaveJournal.isUploadHeld(originalDb,layer,id));assertNotNull(f.layer.getFeature(id));
                 assertEquals(1,number(originalDb,"SELECT count(*) FROM \""+f.layer.getChangeTableName()+"\""));
+                assertTrue(endpoint.mutations.isEmpty());
+                endpoint.serveFeatures=true;
+                FeatureSaveJournal.releaseUpload(originalDb,layer,"archived-partial-form");
+                assertTrue(f.send());
+                assertTrue(com.nextgis.maplibui.mapui.LocalChangesWorker.uploadProject(app,copy.getMapPath()));
+                assertFalse(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));
                 assertEquals(1,endpoint.mutations.size());assertSame(f.map,MapBase.getActiveInstance());
             }finally {
                 FeatureSaveJournal.releaseUpload(originalDb,layer,"archived-partial-form");

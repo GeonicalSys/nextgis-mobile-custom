@@ -68,6 +68,10 @@ public final class ProjectSyncRunner {
         int confirmed;
         RepairSummary(SyncAttemptDiagnostics diagnostics) { this.diagnostics = diagnostics; }
 
+        @Override public void recovery(SyncWorkspaceSession.Recovery step) {
+            if (diagnostics != null) diagnostics.recovery(step);
+        }
+
         @Override public synchronized void observe(com.nextgis.maplib.api.ILayer layer, String phase,
                 int status, String request, int attempt, Throwable error) {
             super.observe(layer, phase, status, request, attempt, error);
@@ -185,6 +189,7 @@ public final class ProjectSyncRunner {
             ownsProgress = NgwSyncProgress.ensureSession(context, Math.max(1, targets.size() * accounts.size()));
             for (Target target : targets) {
                 if (Thread.currentThread().isInterrupted() || generation != NgwSyncIo.captureGeneration()) break;
+                final long started = System.currentTimeMillis();
                 if (diagnostics != null) diagnostics.project(target);
                 RepairSummary repairs = new RepairSummary(diagnostics);
                 MapContentProviderHelper map = null;
@@ -336,7 +341,7 @@ public final class ProjectSyncRunner {
                         && generation == NgwSyncIo.captureGeneration()) {
                     if (diagnostics != null) diagnostics.completingProject();
                     long now = System.currentTimeMillis();
-                    if (!com.nextgis.maplib.util.ProjectSyncState.markComplete(context, target.path, now))
+                    if (!com.nextgis.maplib.util.ProjectSyncState.markComplete(context, target.path, now, started))
                         throw new IOException("Cannot persist full project sync completion");
                     android.content.SharedPreferences.Editor clock = context.getSharedPreferences(
                             Constants.PREFERENCES, Context.MODE_PRIVATE).edit();
@@ -446,7 +451,7 @@ public final class ProjectSyncRunner {
         return true;
     }
 
-    private static void aggregate(SyncResult total, SyncResult part) {
+    static void aggregate(SyncResult total, SyncResult part) {
         total.stats.numIoExceptions += part.stats.numIoExceptions;
         total.stats.numAuthExceptions += part.stats.numAuthExceptions;
         total.stats.numParseExceptions += part.stats.numParseExceptions;

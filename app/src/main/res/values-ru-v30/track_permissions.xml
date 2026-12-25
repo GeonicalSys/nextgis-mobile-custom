@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_location_message">Чтобы записывать трек в фоне, откройте «Разрешения» → «Местоположение», выберите «%1$s» и вернитесь в приложение. Чтобы отказаться, нажмите «Отмена».</string>
+</resources>

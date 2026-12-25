@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -70,7 +69,6 @@ class ChangesCentreActivity : AppCompatActivity() {
         findViewById<Button>(R.id.changes_refresh).setOnClickListener { refresh() }
         findViewById<Button>(R.id.changes_send).setOnClickListener { requestDelivery(selected) }
         findViewById<Button>(R.id.changes_recovery).setOnClickListener { openRecovery() }
-        findViewById<Button>(R.id.changes_release).setOnClickListener { releaseCopy() }
         findViewById<Button>(R.id.changes_previous).setOnClickListener { offset = (offset - 50).coerceAtLeast(0); refresh() }
         findViewById<Button>(R.id.changes_next).setOnClickListener { offset += 50; refresh() }
     }
@@ -94,7 +92,6 @@ class ChangesCentreActivity : AppCompatActivity() {
         findViewById<Spinner>(R.id.changes_project).isEnabled = idle
         findViewById<Button>(R.id.changes_refresh).isEnabled = idle
         findViewById<Button>(R.id.changes_send).isEnabled = idle && page != null && page?.recoveryHeld != true && page?.deliveryBlocked != true
-        findViewById<Button>(R.id.changes_release).isEnabled = idle && !ProjectOperationCoordinator.isBusy() && !activeWork()
         findViewById<Button>(R.id.changes_previous).isEnabled = idle && offset > 0
         findViewById<Button>(R.id.changes_next).isEnabled = idle && page?.hasMore() == true
         actions.forEach { (button, review) -> button.isEnabled = idle && (!review || (!ProjectOperationCoordinator.isBusy() && !activeWork())) }
@@ -155,7 +152,7 @@ class ChangesCentreActivity : AppCompatActivity() {
             visibility = if (data.recoveryHeld || data.deliveryBlocked) View.VISIBLE else View.GONE
             setText(if (data.deliveryBlocked) R.string.changes_source_paused else R.string.changes_recovery_hold)
         }
-        findViewById<View>(R.id.changes_release).visibility = if (data.recoveryHeld && !data.deliveryBlocked) View.VISIBLE else View.GONE
+
         val rows = findViewById<LinearLayout>(R.id.changes_rows); rows.removeAllViews(); actions.clear()
         if (data.rows.isEmpty()) text(rows, getString(R.string.changes_empty))
         val activeUid = CollectorProjectRegistry.getActiveProject(this)?.projectUid
@@ -184,14 +181,12 @@ class ChangesCentreActivity : AppCompatActivity() {
                 text(block, getString(R.string.changes_received, format(row.updated)))
             when (row.action) {
                 LocalChangesRepository.Action.SEND -> button(block, R.string.changes_send, false) { requestDelivery(row.projectUid) }
-                LocalChangesRepository.Action.REVIEW -> button(block, R.string.changes_action_review, true) { prepareReview(row) }
-                LocalChangesRepository.Action.FINISH -> button(block, R.string.changes_action_finish, true) { verify(row, row.identity, row.remoteId) }
+                // The uploader owns recovery, including the local half of an accepted write.
+                LocalChangesRepository.Action.REVIEW, LocalChangesRepository.Action.FINISH -> Unit
                 LocalChangesRepository.Action.RECOVERY -> button(block, R.string.project_recovery, false) { openRecovery() }
                 LocalChangesRepository.Action.FORM -> button(block, R.string.changes_action_form, false) { continueForm(row) }
                 else -> Unit
             }
-            if (row.operation == "create" && row.reason == "transaction_rejected" && row.action == LocalChangesRepository.Action.SEND)
-                button(block, R.string.changes_action_review, true) { prepareReview(row) }
             if (attention || row.queued && row.state != LocalChangesRepository.State.SENDING)
                 button(block, R.string.changes_operation_report, false) { showOperationReport(row, operation) }
             if (row.queued && row.layerPath != null && row.featureId >= 0 && row.state != LocalChangesRepository.State.MISSING &&
@@ -353,125 +348,6 @@ class ChangesCentreActivity : AppCompatActivity() {
                 updateEnabled()
             }
         }
-    }
-    private fun prepareReview(row: LocalChangesRepository.Row) {
-        reviewWork({ LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
-            layer.prepareChangeReview(row.changeId, row.identity, row.featureId, row.attachmentId, row.operation)
-        } }, false) { identity ->
-            if (row.operation == "create") findCreationCandidates(row, identity) else showReview(row, identity)
-        }
-    }
-    private fun findCreationCandidates(row: LocalChangesRepository.Row, identity: String) {
-        reviewWork({ runCatching {
-            LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
-                layer.findCreationCandidates(identity)
-            }
-        } }, false) { result -> showCreationReview(row, identity, result.getOrNull()) }
-    }
-    private fun showCreationReview(row: LocalChangesRepository.Row, identity: String,
-                                   candidates: NGWVectorLayer.CreationReviewCandidates?) {
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-        text(content, getString(if (row.reason == "legacy_creation_outcome_unknown")
-            R.string.changes_legacy_review_message else R.string.changes_creation_review_message))
-        text(content, row.layerName + " · " + getString(R.string.changes_object, row.featureId) +
-                if (row.label.isNotEmpty()) " · ${row.label}" else "")
-        var dialog: androidx.appcompat.app.AlertDialog? = null
-        if (candidates == null) text(content, getString(R.string.changes_candidates_unavailable))
-        else {
-            if (candidates.creationConfirmed) text(content, getString(R.string.changes_server_commit_known))
-            else text(content, getString(if (candidates.serverIds.isEmpty()) R.string.changes_candidates_empty
-                else R.string.changes_candidates_found))
-            if (candidates.lookupUnavailable) text(content, getString(R.string.changes_candidates_unavailable))
-            candidates.serverIds.forEach { id ->
-                button(content, R.string.changes_verify_candidate, true) {
-                    if (canReview()) { dialog?.dismiss(); verify(row, identity, id) }
-                }
-                (content.getChildAt(content.childCount - 1) as Button).text =
-                    getString(R.string.changes_candidate_id, id)
-            }
-            if (candidates.truncated) text(content, getString(R.string.changes_candidates_truncated))
-        }
-        val scroll = ScrollView(this).apply { addView(content) }
-        val builder = FittedDialogs.compatBuilder(this).setTitle(R.string.changes_action_review).setView(scroll)
-            .setNegativeButton(android.R.string.cancel) { _, _ -> refresh() }
-            .setNeutralButton(R.string.changes_manual_id) { _, _ -> showReview(row, identity, candidates?.creationConfirmed == true) }
-        if (candidates?.creationConfirmed != true)
-            builder.setPositiveButton(R.string.changes_confirm_never_sent) { _, _ -> allowRepeat(row, identity) }
-        dialog = builder.create()
-        dialog?.show()
-    }
-    private fun showReview(row: LocalChangesRepository.Row, identity: String, creationConfirmed: Boolean = false) {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER; hint = getString(R.string.changes_id_hint)
-            val candidate = if (row.remoteId >= 0) row.remoteId else if (row.operation.endsWith("create")) -1
-                else if (row.attachmentId >= 0) row.attachmentId else row.featureId
-            if (candidate >= 0) setText(candidate.toString())
-        }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-        text(content, getString(R.string.changes_review_message)); content.addView(input, LinearLayout.LayoutParams(-1, -2))
-        var actionSelected = false
-        val builder = FittedDialogs.compatBuilder(this).setTitle(R.string.changes_action_review).setView(content)
-            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.changes_verify, null)
-        if (!creationConfirmed) builder.setNeutralButton(if (row.operation.endsWith("create")) R.string.changes_not_found else R.string.changes_review_retry) { _, _ ->
-                actionSelected = true; allowRepeat(row, identity)
-            }
-        val dialog = builder.create()
-        dialog.setOnShowListener {
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val id = input.text.toString().trim().toLongOrNull()
-                if (id == null || id < 0) { input.error = getString(R.string.changes_id_invalid); return@setOnClickListener }
-                if (canReview()) { actionSelected = true; dialog.dismiss(); verify(row, identity, id) }
-            }
-        }
-        dialog.setOnDismissListener { if (!actionSelected) refresh() }; dialog.show()
-    }
-    private fun verify(row: LocalChangesRepository.Row, identity: String?, id: Long) {
-        if (identity == null) { prepareReview(row); return }
-        reviewWork({ LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
-            layer.reconcileUpload(identity, id)
-        } }, false) { matched ->
-            status.setText(if (matched) R.string.changes_verified else R.string.changes_review_changed)
-            if (matched) refresh()
-            else if (row.operation == "create") confirmExistingIdentity(row, identity, id)
-            else refresh()
-        }
-    }
-    private fun confirmExistingIdentity(row: LocalChangesRepository.Row, identity: String, id: Long) {
-        FittedDialogs.compatBuilder(this).setTitle(R.string.changes_link_existing)
-            .setMessage(getString(R.string.changes_link_existing_message, id))
-            .setNegativeButton(android.R.string.cancel) { _, _ -> refresh() }
-            .setPositiveButton(R.string.changes_link_keep_local) { _, _ ->
-                reviewWork({ LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
-                    layer.linkReviewedCreation(identity, id)
-                } }) { linked ->
-                    status.setText(if (linked) R.string.changes_linked_keep_local else R.string.changes_review_changed)
-                    if (linked && page?.recoveryHeld != true) LocalChangesRepository.request(this, row.projectUid)
-                }
-            }.show()
-    }
-    private fun allowRepeat(row: LocalChangesRepository.Row, identity: String) {
-        val creation = row.operation.endsWith("create")
-        FittedDialogs.compatBuilder(this).setTitle(R.string.changes_action_review)
-            .setMessage(if (creation) R.string.changes_repeat_warning else R.string.changes_retry_warning)
-            .setNegativeButton(android.R.string.cancel) { _, _ -> refresh() }
-            .setPositiveButton(if (creation) R.string.changes_allow_repeat else R.string.changes_review_retry) { _, _ ->
-                reviewWork({ LocalChangesRepository.withLayer(this, row.projectUid, row.layerPath) { layer ->
-                    layer.authorizeUploadRetry(identity)
-                } }) { allowed ->
-                    status.setText(if (allowed) R.string.changes_retry_allowed else R.string.changes_review_changed)
-                    if (allowed && page?.recoveryHeld != true) LocalChangesRepository.request(this, row.projectUid)
-                }
-            }.show()
-    }
-    private fun releaseCopy() {
-        if (!canReview()) return
-        FittedDialogs.compatBuilder(this).setTitle(R.string.changes_release).setMessage(R.string.changes_release_warning)
-            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
-                reviewWork({ LocalChangesRepository.releaseReviewedCopy(this, selected) }) { released ->
-                    status.setText(if (released) R.string.changes_release_done else R.string.changes_review_changed)
-                    if (released) LocalChangesRepository.request(this, selected)
-                }
-            }.show()
     }
     private fun continueForm(row: LocalChangesRepository.Row) {
         val current = CollectorProjectRegistry.getActiveProject(this)

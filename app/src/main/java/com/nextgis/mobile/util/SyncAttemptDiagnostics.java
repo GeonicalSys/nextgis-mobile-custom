@@ -52,10 +52,10 @@ import io.sentry.protocol.SentryId;
 import io.sentry.util.HintUtils;
 
 /** Records the runner's observed result independently of the queue that owns user edits. */
-final class SyncAttemptDiagnostics {
+public final class SyncAttemptDiagnostics {
     private static final String TAG = "SyncAttemptDiagnostics";
     private static final int EXAMPLES = 5;
-    private static final int MAX_RECORDS = 128;
+    private static final java.util.Map<String,Long> submitting = new java.util.HashMap<>();
     private static final long STALL_MS = TimeUnit.MINUTES.toMillis(15);
     private static final ScheduledThreadPoolExecutor IO = new ScheduledThreadPoolExecutor(1, task -> {
         Thread thread = new Thread(task, "sync-diagnostics");
@@ -122,6 +122,31 @@ final class SyncAttemptDiagnostics {
         stage("prepare_queue");
         DiagnosticsExitStats.started(context);
         watchdog = IO.scheduleWithFixedDelay(this::watch, 30, 30, TimeUnit.SECONDS);
+    }
+
+    public static com.nextgis.maplibui.mapui.LocalChangesWorker.UploadTally immediateUpload(Context context) {
+        SyncAttemptDiagnostics diagnostic = start(context, java.util.Collections.emptyList(),
+                "pending_changes", "project_upload");
+        return new com.nextgis.maplibui.mapui.LocalChangesWorker.UploadTally() {
+            @Override public synchronized void observe(ILayer layer, String phase, int status, String request,
+                    int attempt, Throwable error) {
+                super.observe(layer, phase, status, request, attempt, error);
+                if (diagnostic != null) diagnostic.observeLayer(layer,phase,status,request,attempt,error);
+            }
+
+            @Override public void recovery(com.nextgis.maplib.util.SyncWorkspaceSession.Recovery step) {
+                if (diagnostic != null) diagnostic.recovery(step);
+            }
+
+            private final SyncResult total = new SyncResult();
+            @Override public synchronized void layerResult(SyncResult part) {
+                ProjectSyncRunner.aggregate(total,part);
+            }
+
+            @Override public synchronized void finishUpload(boolean complete, boolean interrupted) {
+                if (diagnostic != null) diagnostic.finish(total, !complete || total.hasError(), interrupted);
+            }
+        };
     }
 
     static SyncAttemptDiagnostics start(Context context, List<Account> accounts, String source, String scope) {
@@ -215,6 +240,48 @@ final class SyncAttemptDiagnostics {
         stage("exchange");
     }
 
+    static boolean reportable(JSONObject record, String outcome) {
+        return !"success".equals(outcome) || record.optBoolean("stall_observed")
+                || record.optInt("warnings") > 0 || record.has("fill_failure") || record.has("exception_type");
+    }
+
+    private void warning(JSONObject observation) {
+        int count = record.optInt("warnings") + 1;
+        put(record, "warnings", count);
+        if (count == 1) put(record, "first_warning", observation);
+        put(record, "last_warning", observation);
+    }
+
+    synchronized void recovery(com.nextgis.maplib.util.SyncWorkspaceSession.Recovery step) {
+        if (finished) return;
+        JSONObject data = new JSONObject();
+        put(data,"operation_id",step.operationId);
+        put(data,"operation",step.operation);
+        put(data,"resource_id",step.resource);
+        put(data,"feature_id",step.feature);
+        if (step.file >= 0) put(data,"attachment_id",step.file);
+        put(data,"decision",step.decision);
+        if (step.remote >= 0) put(data,"server_id",step.remote);
+        if (step.fields >= 0) put(data,"equal_fields",step.fields);
+        if (step.files >= 0) put(data,"equal_files",step.files);
+        JSONArray decisions = record.optJSONArray("recovery_decisions");
+        if (decisions == null) {
+            decisions = new JSONArray();
+            put(record,"recovery_decisions", decisions);
+        }
+        decisions.put(data);
+        warning(data);
+        save();
+    }
+
+    static void countConfirmation(JSONObject record, String phase) {
+        String key;
+        if ("feature_confirmed".equals(phase)) key = "features_confirmed";
+        else if ("attachment_confirmed".equals(phase)) key = "attachments_confirmed";
+        else return;
+        put(record, key, record.optLong(key) + 1);
+    }
+
     synchronized void observeLayer(ILayer layer, String phase, int status, String requestId,
                                    int attempt, Throwable error) {
         if (finished) return;
@@ -228,6 +295,7 @@ final class SyncAttemptDiagnostics {
         if ("feature_confirmed".equals(phase) || "attachment_confirmed".equals(phase)) {
             if ("feature_confirmed".equals(phase)) featuresConfirmed++;
             else attachmentsConfirmed++;
+            countConfirmation(record, phase);
             if (pair != null) setConfirmed(pair);
             exchanged = true;
             progressed = SystemClock.elapsedRealtime();
@@ -252,6 +320,11 @@ final class SyncAttemptDiagnostics {
             put(observation, "exception_type", error.getClass().getName());
             put(observation, "stack", stack(error));
         }
+        boolean problem = error != null || status >= 400 || status >= 0 && status < 100
+                || status == 206 || attempt > 1 || "deferred_retry".equals(phase)
+                || "upload_incomplete".equals(phase) || "review_required".equals(phase)
+                || "policy_repaired".equals(phase) || phase != null && phase.startsWith("fill_");
+        if (problem) warning(observation);
         put(record, "current_layer", observation);
         // A later layer or a generic "unfinished import" must not erase the refusal's origin.
         if (phase != null && phase.startsWith("fill_")) {
@@ -273,7 +346,7 @@ final class SyncAttemptDiagnostics {
         progressed = now;
         put(record, "stage", phase);
         put(record, "elapsed_ms", now - started);
-        if (status >= 0 || error != null || System.currentTimeMillis() - record.optLong("checkpoint_ms") >= 2000)
+        if (problem || status >= 0 || System.currentTimeMillis() - record.optLong("checkpoint_ms") >= 2000)
             save();
     }
 
@@ -334,6 +407,7 @@ final class SyncAttemptDiagnostics {
     }
 
     synchronized void finish(SyncResult result, boolean failure, boolean interrupted) {
+        if (finished) return;
         finished = true;
         watchdog.cancel(false);
         String outcome = outcome(interrupted, failure || failed > 0 || completed < planned,
@@ -349,7 +423,7 @@ final class SyncAttemptDiagnostics {
         put(record, "network_available_at_end", networkAvailable(context));
         rememberPrevious(context, record);
         HyperLog.i(Constants.TAG, "NGW sync attempt=" + id + " outcome=" + outcome);
-        if ("success".equals(outcome)) {
+        if (!reportable(record, outcome)) {
             save(); // A crash before deleting a successful record must not create an incident.
             synchronized (FILE_LOCK) { file.delete(); }
             return;
@@ -384,7 +458,7 @@ final class SyncAttemptDiagnostics {
                 stalled = true;
                 put(record, "stall_observed", true);
                 save();
-                capture(record, "stalled", () -> {});
+                // Keep the stall in this attempt. Finish or process recovery submits the sole event.
             }
         } catch (RuntimeException error) {
             Log.w(TAG, "Cannot checkpoint sync progress", error);
@@ -413,7 +487,7 @@ final class SyncAttemptDiagnostics {
         try {
             JSONObject previous = read(file);
             String outcome = previous.optString("outcome");
-            if ("success".equals(outcome)) {
+            if (!reportable(previous, outcome)) {
                 file.delete();
             } else if (!outcome.isEmpty()) {
                 capture(previous, outcome, file::delete);
@@ -512,7 +586,20 @@ final class SyncAttemptDiagnostics {
     private static void capture(JSONObject record, String outcome, Runnable ack) {
         try {
             SentryEvent event = event(record, outcome);
-            Sentry.captureEvent(event, HintUtils.createWithTypeCheckHint(new Persisted(event.getEventId(), ack)));
+            String key = event.getEventId().toString();
+            long now = SystemClock.elapsedRealtime();
+            synchronized (FILE_LOCK) {
+                submitting.entrySet().removeIf(item -> now - item.getValue() >= 60000);
+                if (submitting.containsKey(key)) return;
+                submitting.put(key, now);
+            }
+            Runnable persisted = () -> {
+                synchronized (FILE_LOCK) {
+                    ack.run();
+                    submitting.remove(key);
+                }
+            };
+            Sentry.captureEvent(event, HintUtils.createWithTypeCheckHint(new Persisted(event.getEventId(), persisted)));
         } catch (RuntimeException error) {
             Log.w(TAG, "Cannot submit sync diagnostic event", error);
         }
@@ -521,10 +608,10 @@ final class SyncAttemptDiagnostics {
     static SentryEvent event(JSONObject record, String outcome) {
         SentryEvent event = new SentryEvent();
         String attempt = record.optString("attempt_id");
-        UUID eventId = "stalled".equals(outcome) ? pairId(attempt, outcome) : UUID.fromString(attempt);
+        UUID eventId = UUID.fromString(attempt);
         event.setEventId(new SentryId(eventId));
         event.setTimestamp(new Date(record.optLong("ended_ms", record.optLong("checkpoint_ms"))));
-        event.setLevel("stalled".equals(outcome) ? SentryLevel.WARNING : SentryLevel.ERROR);
+        event.setLevel("stalled".equals(outcome) || "success".equals(outcome) ? SentryLevel.WARNING : SentryLevel.ERROR);
         event.setTag("operation", "SYNC");
         event.setTag("failure_kind", "sync_attempt");
         event.setTag("sync_outcome", outcome);
@@ -677,8 +764,6 @@ final class SyncAttemptDiagnostics {
         put(record, "checkpoint_ms", System.currentTimeMillis());
         try {
             synchronized (FILE_LOCK) {
-                File[] existing = directory(context).listFiles((dir, name) -> name.endsWith(".json"));
-                if (!file.getBaseFile().exists() && existing != null && existing.length >= MAX_RECORDS) return false;
                 write(file, record);
                 return true;
             }

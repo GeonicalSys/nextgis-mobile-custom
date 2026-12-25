@@ -78,7 +78,7 @@ public class ChangesCentreNativeTest {
         return clicked.get();
     }
 
-    @Test public void real226QueueCanBeReviewedAndSentFromTheScreenWithoutDeletingItsPoint() throws Exception {
+    @Test public void real226QueueIsReadOnlyOnOpenAndSendsWithoutAnOperatorDecision() throws Exception {
         try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint();
              LocalChangesUploadTest.Fixture f = new LocalChangesUploadTest.Fixture(endpoint, true, true)) {
             endpoint.resourceMetadata = LocalChangesUploadTest.lisaResourceMetadata(false).toString();
@@ -99,18 +99,20 @@ public class ChangesCentreNativeTest {
                 assertFalse(FeatureChanges.hasOperationIdentity(db, f.layer.getChangeTableName()));
                 scenario.onActivity(activity -> {
                     assertTrue(hasText(activity.findViewById(R.id.changes_rows), activity.getString(R.string.changes_reason_legacy)));
-                    Button review = button(activity.findViewById(R.id.changes_rows), activity.getString(R.string.changes_action_review));
-                    assertNotNull(review); assertTrue(review.performClick());
+                    assertNull(input(activity.findViewById(R.id.changes_rows)));
                 });
-                await(() -> clickDialog(app.getString(R.string.changes_confirm_never_sent)));
-                assertTrue("Candidate lookup and opening confirmation must never POST a point", endpoint.mutations.isEmpty());
+                assertTrue(endpoint.mutations.isEmpty());
                 try (Cursor retained = db.rawQuery("SELECT " + Constants.FIELD_GEOM + " FROM "
                         + f.layer.getPath().getName() + " WHERE " + Constants.FIELD_ID + "=?",
                         new String[]{Long.toString(local)})) {
                     assertTrue("The original saved point must still exist", retained.moveToFirst());
                     assertArrayEquals(before, retained.getBlob(0));
                 }
-                await(() -> clickDialog(app.getString(R.string.changes_allow_repeat)));
+                boolean delivered = f.send();
+                assertTrue("226 delivery failed. Mutations " + endpoint.mutations.size() + ", pending "
+                        + f.pending(f.layer) + ", receipts " + UploadOperationJournal.entries(db,
+                        f.layer.getPath().getName()).stream().map(e -> e.reason).collect(java.util.stream.Collectors.toList()),
+                        delivered);
                 await(() -> f.pending(f.layer) == 0);
             }
             assertEquals(1, endpoint.mutations.size());
@@ -151,98 +153,53 @@ public class ChangesCentreNativeTest {
             assertNotNull(f.layer.getFeature(42));assertEquals(fullBefore,ProjectSyncState.lastComplete(app,f.path));assertSame(f.map,MapBase.getActiveInstance());
         }
     }
-    @Test public void old226PointEditedAfterItsOldUploadCanBeLinkedFromTheScreenAndUpdatedWithoutPost() throws Exception {
-        try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint();
-             LocalChangesUploadTest.Fixture f = new LocalChangesUploadTest.Fixture(endpoint, true, true)) {
-            endpoint.resourceMetadata = LocalChangesUploadTest.lisaResourceMetadata(false).toString();
-            endpoint.serveFeatures = true;
-            endpoint.remoteFeatures.put(42, LocalChangesUploadTest.accepted226Line(42, "old server values"));
-            long local = f.raw226Line("newest local values"); f.reopenLayerFromSaved226Config();
-            String uid = CollectorProjectRegistry.getActiveProject(app).getProjectUid();
-            try (ActivityScenario<ChangesCentreActivity> scenario = ActivityScenario.launch(new Intent(app, ChangesCentreActivity.class)
-                    .putExtra(ChangesCentreActivity.EXTRA_PROJECT_UID, uid))) {
-                ready(scenario);
-                scenario.onActivity(activity -> {
-                    Button review = button(activity.findViewById(R.id.changes_rows), activity.getString(R.string.changes_action_review));
-                    assertNotNull(review); assertTrue(review.performClick());
-                });
-                await(() -> clickDialog(app.getString(R.string.changes_manual_id)));
-                await(() -> {
-                    AtomicBoolean submitted = new AtomicBoolean();
-                    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-                        for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                            EditText id = input(root); View verify = root.findViewById(android.R.id.button1);
-                            if (id != null && verify != null && verify.isShown() && root.hasWindowFocus()) {
-                                id.setText("42"); assertTrue(verify.performClick()); submitted.set(true); break;
-                            }
-                        }
-                    });
-                    return submitted.get();
-                });
-                await(() -> {
-                    AtomicBoolean shown = new AtomicBoolean();
-                    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-                        for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                            Button link = button(root, app.getString(R.string.changes_link_keep_local));
-                            if (link != null && link.isShown() && root.hasWindowFocus()) shown.set(true);
-                        }
-                    });
-                    return shown.get();
-                });
-                assertEquals("Looking up and comparing an existing point must never mutate the server", 0, endpoint.mutations.size());
-                try (Cursor retained = DatabaseContext.getDatabaseForLayer(f.layer, false).rawQuery(
-                        "SELECT name FROM " + f.layer.getPath().getName() + " WHERE " + Constants.FIELD_ID + "=?",
-                        new String[]{Long.toString(local)})) {
-                    assertTrue(retained.moveToFirst()); assertEquals("newest local values", retained.getString(0));
-                }
-                await(() -> clickDialog(app.getString(R.string.changes_link_keep_local)));
-                await(() -> f.pending(f.layer) == 0);
-            }
-            assertEquals(1, endpoint.mutations.size()); assertTrue(endpoint.mutations.get(0).startsWith("PUT "));
-            assertEquals("newest local values", new org.json.JSONObject(endpoint.remoteFeatures.get(42)).getJSONObject("fields").getString("name"));
-            try (Cursor retained = DatabaseContext.getDatabaseForLayer(f.layer, false).rawQuery(
-                    "SELECT name FROM " + f.layer.getPath().getName() + " WHERE " + Constants.FIELD_ID + "=42", null)) {
-                assertTrue(retained.moveToFirst()); assertEquals("newest local values", retained.getString(0));
-            }
-        }
+    @Test public void officeEditIsKeptAndTheFieldCopyAppearsWithoutIdEntry() throws Exception {
+        checkAutomaticPoint(true);
     }
+
     @Test public void lostResponseIsVisibleAndServerReadFinishesWithoutASecondCreation() throws Exception {
-        try(LocalChangesUploadTest.Endpoint endpoint=new LocalChangesUploadTest.Endpoint();
-            LocalChangesUploadTest.Fixture f=new LocalChangesUploadTest.Fixture(endpoint)) {
-            f.savedLine(f.layer,false);endpoint.dropCreationResponse=true;assertFalse(f.send());endpoint.serveFeatures=true;
-            String uid=CollectorProjectRegistry.getActiveProject(app).getProjectUid();
-            LocalChangesRepository.Page pending=LocalChangesRepository.load(app,uid,50,0);
-            LocalChangesRepository.Row row=pending.rows.stream().filter(item->item.action==LocalChangesRepository.Action.REVIEW).findFirst().get();
-            assertEquals(LocalChangesRepository.State.REVIEW,row.state);assertEquals(1,endpoint.mutations.size());
-            try(ActivityScenario<ChangesCentreActivity> scenario=ActivityScenario.launch(new Intent(app,ChangesCentreActivity.class))) {
-                ready(scenario);scenario.onActivity(activity->{
-                    Button review=button(activity.findViewById(R.id.changes_rows),activity.getString(R.string.changes_action_review));
-                    assertNotNull(review);assertTrue(review.performClick());
-                });
-                await(()->{
-                    AtomicBoolean clicked=new AtomicBoolean();
-                    InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
-                        for(View root:android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                            Button candidate=button(root,app.getString(R.string.changes_candidate_id,42L));
-                            if(candidate!=null&&candidate.isShown()&&root.hasWindowFocus()) {
-                                assertTrue(candidate.performClick());clicked.set(true);break;
-                            }
-                            View confirm=root.findViewById(android.R.id.button1);EditText id=input(root);
-                            if(id!=null&&confirm!=null&&confirm.isShown()&&root.hasWindowFocus()) {
-                                id.setText("42");assertTrue(confirm.performClick());clicked.set(true);break;
-                            }
-                            Button manual=button(root,app.getString(R.string.changes_manual_id));
-                            if(manual!=null&&manual.isShown()&&root.hasWindowFocus()) {manual.performClick();break;}
-                        }
-                    });
-                    return clicked.get();
-                });
-                await(()->f.pending(f.layer)==0);
+        checkAutomaticPoint(false);
+    }
+
+    private void checkAutomaticPoint(boolean conflict) throws Exception {
+        try (LocalChangesUploadTest.Endpoint endpoint = new LocalChangesUploadTest.Endpoint()) {
+            endpoint.pointServer();
+            try (LocalChangesUploadTest.Fixture f = new LocalChangesUploadTest.Fixture(endpoint,true,false)) {
+                LocalChangesUploadTest.seedPoints(f,1,false);
+                endpoint.dropCreationResponse = true;
+                assertFalse(f.send());
+                endpoint.dropCreationResponse = false;
+                if (conflict) {
+                    org.json.JSONObject row = new org.json.JSONObject(endpoint.remoteFeatures.get(42));
+                    row.getJSONObject("fields").put("name","office");
+                    endpoint.remoteFeatures.put(42,row.toString());
+                }
+                String saved = endpoint.remoteFeatures.get(42);
+                String uid = CollectorProjectRegistry.getActiveProject(app).getProjectUid();
+                long full = ProjectSyncState.lastComplete(app,f.path);
+                assertEquals(2,LocalChangesRepository.load(app,uid,50,0).queueCount);
+                try (ActivityScenario<ChangesCentreActivity> screen = ActivityScenario.launch(
+                        new Intent(app,ChangesCentreActivity.class).putExtra(ChangesCentreActivity.EXTRA_PROJECT_UID,uid))) {
+                    ready(screen);
+                    screen.onActivity(activity -> assertNull(input(activity.findViewById(R.id.changes_rows))));
+                    assertEquals(1,endpoint.featureWrites.get());
+                    assertTrue(f.send());
+                    assertTrue(f.send());
+                    screen.onActivity(activity -> activity.findViewById(R.id.changes_refresh).performClick());
+                    ready(screen);
+                    screen.onActivity(activity -> assertTrue(hasText(activity.findViewById(R.id.changes_rows),
+                            activity.getString(R.string.changes_confirmed))));
+                }
+                assertEquals(0,LocalChangesRepository.load(app,uid,50,0).queueCount);
+                assertEquals(conflict ? 2 : 1,endpoint.featureWrites.get());
+                assertEquals(saved,endpoint.remoteFeatures.get(42));
+                assertEquals(1,endpoint.associations);
+                assertEquals(full,ProjectSyncState.lastComplete(app,f.path));
+                assertSame(f.map,MapBase.getActiveInstance());
             }
-            assertEquals(1,endpoint.mutations.size());assertEquals(0,f.pending(f.layer));assertNotNull(f.layer.getFeature(42));assertSame(f.map,MapBase.getActiveInstance());
         }
     }
-    @Test public void recoveredCopyRequiresEveryPendingOperationToBeReviewedAndSendsOnlyItsOwnDatabase() throws Exception {
+    @Test public void recoveredCopyWaitsForOriginalAndConsumesItsVerifiedReceipt() throws Exception {
         try(LocalChangesUploadTest.Endpoint endpoint=new LocalChangesUploadTest.Endpoint();
             LocalChangesUploadTest.Fixture f=new LocalChangesUploadTest.Fixture(endpoint)) {
             long originalId=f.savedLine(f.layer,false);CollectorProjectRegistry.ProjectInfo original=CollectorProjectRegistry.getActiveProject(app);
@@ -250,26 +207,24 @@ public class ChangesCentreNativeTest {
             try {
                 archive=ProjectArchiveManager.create(app,f.map,original);
                 copy=ProjectArchiveManager.restore(app,archive,original,"Reviewed copy fixture",MapContentProviderHelper.getCurrentDatabaseVersion());
-                String uid=copy.getProjectUid();assertFalse(LocalChangesRepository.releaseReviewedCopy(app,uid));
+                String uid=copy.getProjectUid();endpoint.serveFeatures=true;
                 LocalChangesRepository.Page page=LocalChangesRepository.load(app,uid,50,0);assertTrue(page.recoveryHeld);
                 LocalChangesRepository.Row row=page.rows.stream().filter(item->item.featureId==originalId&&item.queued).findFirst().get();
                 assertFalse(upload(copy.getMapPath()));assertTrue(endpoint.mutations.isEmpty());
-                String identity=LocalChangesRepository.withLayer(app,uid,row.layerPath,layer->layer.prepareChangeReview(
-                        row.changeId,row.identity,row.featureId,row.attachmentId,row.operation));
-                assertFalse(LocalChangesRepository.releaseReviewedCopy(app,uid));
-                assertTrue(LocalChangesRepository.withLayer(app,uid,row.layerPath,layer->layer.authorizeUploadRetry(identity)));
-                assertTrue(LocalChangesRepository.releaseReviewedCopy(app,uid));assertFalse(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));
-                assertTrue(ProjectRecoveryGuard.isRecoveryCopy(new File(copy.getMapPath())));
+                assertNotNull(row.identity);
+                assertFalse(ProjectRecoveryGuard.isDeliveryBlocked(f.map.getPath()));
+                assertTrue(f.send());
+                assertEquals(0,f.pending(f.layer));
+                assertNotNull(f.layer.getFeature(42));
                 assertTrue(upload(copy.getMapPath()));assertEquals(1,endpoint.mutations.size());
-                assertEquals(1,f.pending(f.layer));assertNotNull(f.layer.getFeature(originalId));assertSame(f.map,MapBase.getActiveInstance());
-                assertTrue(ProjectRecoveryGuard.isDeliveryBlocked(f.map.getPath()));
+                assertFalse(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));
+                assertTrue(ProjectRecoveryGuard.isRecoveryCopy(new File(copy.getMapPath())));
+                assertSame(f.map,MapBase.getActiveInstance());
                 long lastSync=ProjectSyncState.lastComplete(app,f.path);
-                assertTrue(f.send());assertEquals("The original must not repeat the copy's POST",1,endpoint.mutations.size());
-                android.content.SyncResult sync=new android.content.SyncResult();assertFalse(f.layer.sendLocalChanges(sync));
-                assertTrue(sync.hasError());assertEquals(1,f.pending(f.layer));assertNotNull(f.layer.getFeature(originalId));
+                assertTrue(f.send());assertTrue(upload(copy.getMapPath()));
+                assertEquals(1,endpoint.mutations.size());
                 assertEquals(lastSync,ProjectSyncState.lastComplete(app,f.path));
-                LocalChangesRepository.Page paused=LocalChangesRepository.load(app,original.getProjectUid(),50,0);
-                assertTrue(paused.deliveryBlocked);assertFalse(LocalChangesRepository.request(app,original.getProjectUid()));
+                assertFalse(LocalChangesRepository.load(app,original.getProjectUid(),50,0).deliveryBlocked);
                 try(SQLiteDatabase db=SQLiteDatabase.openDatabase(new File(copy.getMapPath(),"layers.db").getPath(),null,SQLiteDatabase.OPEN_READONLY);
                     Cursor c=db.rawQuery("SELECT name FROM \""+f.layer.getPath().getName()+"\" WHERE _id=42",null)) {assertTrue(c.moveToFirst());assertEquals("field-line",c.getString(0));}
             }finally {
@@ -290,16 +245,17 @@ public class ChangesCentreNativeTest {
                 copy=ProjectArchiveManager.restore(app,archive,original,"Acknowledged source fixture",MapContentProviderHelper.getCurrentDatabaseVersion());
                 String uid=copy.getProjectUid();LocalChangesRepository.Row row=LocalChangesRepository.load(app,uid,50,0).rows.stream()
                         .filter(item->item.featureId==id&&item.queued).findFirst().get();
-                String operation=LocalChangesRepository.withLayer(app,uid,row.layerPath,layer->layer.prepareChangeReview(
-                        row.changeId,row.identity,row.featureId,row.attachmentId,row.operation));
-                assertTrue(LocalChangesRepository.withLayer(app,uid,row.layerPath,layer->layer.authorizeUploadRetry(operation)));
+                assertNotNull(row.identity);
                 assertTrue(f.send());assertEquals(1,endpoint.mutations.size());assertEquals(0,f.pending(f.layer));
-                try {LocalChangesRepository.releaseReviewedCopy(app,uid);fail("A stale retry must not ignore the sibling ACK");}
-                catch(LocalChangesRepository.SiblingAcknowledgementException expected) { }
-                assertTrue(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));assertFalse(ProjectRecoveryGuard.isDeliveryBlocked(f.map.getPath()));
-                assertTrue(LocalChangesRepository.withLayer(app,uid,row.layerPath,layer->layer.reconcileUpload(operation,42)));
-                assertEquals("Server reconciliation must only read",1,endpoint.mutations.size());
-                assertTrue(LocalChangesRepository.releaseReviewedCopy(app,uid));assertTrue(upload(copy.getMapPath()));
+                endpoint.serveFeatures=false;
+                assertFalse(upload(copy.getMapPath()));
+                assertEquals(1,endpoint.mutations.size());
+                assertTrue(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));
+                assertFalse(ProjectRecoveryGuard.isDeliveryBlocked(f.map.getPath()));
+                endpoint.serveFeatures=true;
+                assertTrue(upload(copy.getMapPath()));
+                assertFalse(ProjectRecoveryGuard.isHeld(new File(copy.getMapPath())));
+                assertEquals("Recovery must only read",1,endpoint.mutations.size());
                 assertTrue(f.send());assertEquals(1,endpoint.mutations.size());assertNotNull(f.layer.getFeature(42));
             }finally {
                 if(copy!=null)UnderlayFiles.deleteChildTree(new File(copy.getMapPath()).getParentFile(),new File(copy.getMapPath()));

@@ -55,6 +55,7 @@ public class LocalChangesUploadTest {
         volatile Throwable error;
         volatile boolean holdRead = false;
         volatile boolean dropCreationResponse = false, serveFeatures = false;
+        volatile String allocationBody;
         volatile boolean txMode, dropTransactionCommitResponse, transactionNotCommitted;
         final java.util.concurrent.atomic.AtomicInteger unavailableTransactionResults = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicInteger transactionAllocations = new java.util.concurrent.atomic.AtomicInteger();
@@ -67,6 +68,7 @@ public class LocalChangesUploadTest {
         final java.util.Map<Integer,JSONObject> stagedTransactions = new ConcurrentHashMap<>();
         volatile JSONObject stagedOperation;
         volatile String creationReply;
+        volatile String serverFilledName;
         volatile String resourceMetadata;
         final java.util.concurrent.atomic.AtomicInteger resourceReads = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicInteger versionReads = new java.util.concurrent.atomic.AtomicInteger();
@@ -74,7 +76,10 @@ public class LocalChangesUploadTest {
         final CountDownLatch readEntered = new CountDownLatch(1), releaseRead = new CountDownLatch(1);
         final java.util.concurrent.atomic.AtomicInteger remoteId = new java.util.concurrent.atomic.AtomicInteger(42);
         // Synthetic field_points resource. Keep the server alive across saved-layer reloads.
-        volatile boolean points, partial, cutFile, losePhotoAck, missingPhotoList;
+        volatile boolean rejectFirstPoint;
+        final java.util.concurrent.atomic.AtomicInteger denials = new java.util.concurrent.atomic.AtomicInteger();
+        volatile boolean points, partial, cutFile, losePhotoAck, missingPhotoList, largeLayer;
+        final java.util.concurrent.atomic.AtomicInteger spatialRequests = new java.util.concurrent.atomic.AtomicInteger();
         volatile int stopAfterAssociations = Integer.MAX_VALUE;
         final Map<Integer, byte[]> photos = new ConcurrentHashMap<>();
         final Map<Integer, JSONObject> photoInfo = new ConcurrentHashMap<>();
@@ -170,6 +175,13 @@ public class LocalChangesUploadTest {
                     if (mutation) mutations.add(request + "\n" + new String(body, 0, read,StandardCharsets.UTF_8));
                     if (!mutation && holdRead) { readEntered.countDown(); assertTrue(releaseRead.await(30, TimeUnit.SECONDS)); }
                     int code = mutation ? status : 404;
+                        if (rejectFirstPoint && request.startsWith("POST ")
+                                && "/api/resource/1329/feature/".equals(URI.create(request.split(" ",3)[1]).getPath())
+                                && "sample-0".equals(new JSONObject(new String(body,0,read,StandardCharsets.UTF_8))
+                                        .getJSONObject("fields").getString("name"))) {
+                            code = 403;
+                            denials.incrementAndGet();
+                        }
                     String response = "{}";
                     if(!mutation&&request.startsWith("GET /api/component/pyramid/pkg_version ")) {
                         versionReads.incrementAndGet();code=200;
@@ -182,6 +194,7 @@ public class LocalChangesUploadTest {
                         String[] parts=request.split(" ",3);String method=parts[0],path=URI.create(parts[1]).getPath();
                         String collection="/api/resource/1329/feature/transaction/";
                         if(method.equals("POST")&&path.equals(collection)) {
+                            allocationBody = new String(body, 0, read, StandardCharsets.UTF_8);
                             int tid=500+transactionAllocations.incrementAndGet();code=200;
                             response=new JSONObject().put("id",tid).toString();
                         } else {
@@ -199,8 +212,17 @@ public class LocalChangesUploadTest {
                                 // A repeated commit would really duplicate the external PostGIS write in this fixture.
                                 featureWrites.incrementAndGet();int fid=remoteId.getAndIncrement();
                                 byte[] wkb=android.util.Base64.decode(operation.getString("geom"),android.util.Base64.DEFAULT);
-                                double[] xy=transactionLineCoordinates(wkb);
-                                String wkt="LINESTRING ("+xy[0]+" "+xy[1]+", "+xy[2]+" "+xy[3]+")";
+                                String wkt;
+                                if (points) {
+                                    java.nio.ByteBuffer input = java.nio.ByteBuffer.wrap(wkb).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                                    assertEquals(1, input.get());
+                                    assertEquals(1, input.getInt());
+                                    wkt = "POINT (" + input.getDouble() + " " + input.getDouble() + ")";
+                                    assertEquals(0, input.remaining());
+                                } else {
+                                    double[] xy=transactionLineCoordinates(wkb);
+                                    wkt="LINESTRING ("+xy[0]+" "+xy[1]+", "+xy[2]+" "+xy[3]+")";
+                                }
                                 remoteFeatures.put(fid,new JSONObject().put("id",fid).put("geom",wkt)
                                         .put("fields",new JSONObject(operation.getJSONObject("fields").toString())).toString());
                                 if(dropTransactionCommitResponse) {dropTransactionCommitResponse=false;continue;}
@@ -239,12 +261,19 @@ public class LocalChangesUploadTest {
                     } else if (request.startsWith("POST ") && code == 200) {
                         plainFeaturePosts.incrementAndGet();featureWrites.incrementAndGet();
                         int id = remoteId.getAndIncrement();
-                        remoteFeatures.put(id, new JSONObject(new String(body,0,read,StandardCharsets.UTF_8)).put("id",id).toString());
+                        JSONObject saved = new JSONObject(new String(body,0,read,StandardCharsets.UTF_8)).put("id",id);
+                        if (serverFilledName != null) saved.getJSONObject("fields").put("name",serverFilledName);
+                        remoteFeatures.put(id,saved.toString());
                         if (dropCreationResponse) continue;
                         response = creationReply != null ? creationReply : "{\"id\":" + id + "}";
-                    } else if (points && request.startsWith("GET /api/resource/1329/feature_count")) {
+                    } else if (serveFeatures && request.startsWith("GET /api/resource/1329/feature_count")) {
                         code = 200;
-                        response = new JSONObject().put("total_count",remoteFeatures.size()).toString();
+                        JSONObject counts = new JSONObject().put("total_count",largeLayer ? 5001 : remoteFeatures.size());
+                        if (largeLayer && request.contains("intersects=")) {
+                            spatialRequests.incrementAndGet();
+                            counts.put("filtered_count",remoteFeatures.size());
+                        }
+                        response = counts.toString();
                     } else if (!mutation && serveFeatures) {
                         java.util.regex.Matcher match = java.util.regex.Pattern.compile("/feature/(\\d+)").matcher(request);
                         boolean item=match.find();
@@ -279,6 +308,9 @@ public class LocalChangesUploadTest {
                 catch (Throwable failed) { error = failed; }
             }, "isolated-local-ngw"); thread.start();
         }
+        List<Field> ordinaryFields() {
+            return Collections.singletonList(new Field(GeoConstants.FTString, "name", "Name"));
+        }
         String url() { return "http://127.0.0.1:" + server.getLocalPort(); }
         @Override public void close() throws Exception { server.close(); thread.join(10000); assertNull(error); }
     }
@@ -296,6 +328,7 @@ public class LocalChangesUploadTest {
         final boolean lisaHistory;
         final boolean legacyHistory;
         final boolean points;
+        final List<Field> ordinaryFields;
         Fixture(Endpoint endpoint) throws Exception {
             this(endpoint, false);
         }
@@ -304,9 +337,10 @@ public class LocalChangesUploadTest {
         }
         Fixture(Endpoint endpoint, boolean lisaHistory, boolean legacyHistory) throws Exception {
             points = endpoint.points;
+            ordinaryFields = endpoint.ordinaryFields();
             this.lisaHistory = lisaHistory;
             this.legacyHistory = legacyHistory;
-            this.layerBasename = legacyHistory
+            this.layerBasename = legacyHistory || points
                     ? "local_delivery_line_" + UUID.randomUUID().toString().replace("-", "") : "local_delivery_line";
             assertTrue("Isolated emulator only", "ranchu".equals(android.os.Build.HARDWARE) || "goldfish".equals(android.os.Build.HARDWARE));
             cancelJobs();
@@ -320,7 +354,7 @@ public class LocalChangesUploadTest {
             NGWVectorLayerUI vector = new NGWVectorLayerUI(app, new File(owner.getPath(), layerBasename));
             owner.addLayer(vector); vector.setName("Saved line"); vector.beginBulkImport();
             vector.create(points ? GeoConstants.GTPoint : GeoConstants.GTLineString, lisaHistory ? lisaHistoryFields(legacyHistory)
-                    : Collections.singletonList(new Field(GeoConstants.FTString, "name", "Name")));
+                    : ordinaryFields);
             vector.endBulkImport(); vector.setAccountName(account.name); vector.setRemoteId(1329);
             JSONObject config = vector.toJSON(); config.put("ngw_layer_type", Connection.NGWResourceTypePostgisLayer); vector.fromJSON(config);
             assertTrue(vector.save()); assertTrue(owner.save()); return vector;
@@ -372,10 +406,10 @@ public class LocalChangesUploadTest {
             assertTrue("The saved old layer must reopen",reopened.load());
             map.insertLayer(index,reopened);layer=reopened;
         }
-        void enableReviewedTransactions() throws Exception {
-            enableReviewedTransactions(5);
+        void setCachedServerVersion() throws Exception {
+            setCachedServerVersion(5);
         }
-        void enableReviewedTransactions(int cachedServerMajor) throws Exception {
+        void setCachedServerVersion(int cachedServerMajor) throws Exception {
             JSONObject config=layer.toJSON();config.put("ngw_version_major",cachedServerMajor);
             config.put(GeoConstants.GEOJSON_CRS,GeoConstants.CRS_WEB_MERCATOR);layer.fromJSON(config);
             layer.setSyncDirection(3);assertTrue(layer.save());assertTrue(map.save());
@@ -386,10 +420,7 @@ public class LocalChangesUploadTest {
                 if("create".equals(entry.operation))return entry;
             throw new AssertionError("The legacy creation receipt is missing");
         }
-        String reviewLegacyCreation(long feature) {
-            UploadOperationJournal.Entry receipt=creationReceipt();
-            return layer.prepareChangeReview(receipt.changeId,receipt.id,feature,-1,"create");
-        }
+
         void cancelJobs() throws Exception { WorkManager.getInstance(app).cancelAllWorkByTag("local-changes-upload").getResult().get(10, TimeUnit.SECONDS); }
         long pending(NGWVectorLayer vector) { return FeatureChanges.getChangeCount(DatabaseContext.getDatabaseForLayer(vector, true), vector.getChangeTableName()); }
         boolean send() { return LocalChangesWorker.uploadProject(app, path); }
@@ -528,7 +559,7 @@ public class LocalChangesUploadTest {
         } finally { bitmap.recycle(); }
     }
 
-    private static void seedPoints(Fixture f, int count, boolean legacy) throws Exception {
+    static void seedPoints(Fixture f, int count, boolean legacy) throws Exception {
         f.layer.setSyncType(Constants.SYNC_ALL);
         f.layer.setSyncDirection(3);
         SQLiteDatabase db = DatabaseContext.getDatabaseForLayer(f.layer, false);
@@ -567,34 +598,6 @@ public class LocalChangesUploadTest {
         assertEquals(count*2, f.pending(f.layer));
     }
 
-    private static void reviewPoints(Endpoint endpoint, Fixture f, int count, boolean recorded, int skip) throws Exception {
-        int checked = 0;
-        for (UploadOperationJournal.Entry receipt : UploadOperationJournal.entries(
-                DatabaseContext.getDatabaseForLayer(f.layer,false),f.layerBasename)) {
-            if (!"create".equals(receipt.operation) || !receipt.needsReconciliation()) continue;
-            int index = Math.toIntExact(receipt.featureId - 10000001);
-            if (index == skip) continue;
-            // The fixture observed the actual POST, independently of the Android client.
-            int id = 42 + index;
-            assertEquals(recorded, endpoint.remoteFeatures.containsKey(id));
-            assertTrue(recorded ? f.layer.reconcileCreatedFeature(receipt.id,id)
-                    : f.layer.authorizeCreationRetry(receipt.id));
-            checked++;
-        }
-        assertEquals(count,checked);
-    }
-
-    private static void reviewOldPhotos(Endpoint endpoint, Fixture f, int count) {
-        int checked = 0;
-        for (UploadOperationJournal.Entry receipt : UploadOperationJournal.entries(
-                DatabaseContext.getDatabaseForLayer(f.layer,false),f.layerBasename)) {
-            if (!"attachment_create".equals(receipt.operation) || !receipt.needsReconciliation()) continue;
-            assertFalse(endpoint.photos.containsKey((int)receipt.featureId));
-            assertTrue(f.layer.authorizeUploadRetry(receipt.id));
-            checked++;
-        }
-        assertEquals(count,checked);
-    }
 
     private static void assertPairs(Endpoint endpoint, Fixture f, int count) throws Exception {
         assertEquals(0, f.pending(f.layer));
@@ -679,11 +682,8 @@ public class LocalChangesUploadTest {
                 f.reopenSavedLayer();
                 endpoint.pointServer();
                 endpoint.status = 200;
-                assertFalse(f.send());
-                assertEquals(0,endpoint.featureWrites.get());
                 assertEquals(frozen,UploadOperationJournal.find(DatabaseContext.getDatabaseForLayer(f.layer,false),
                         f.layerBasename,identity).payload);
-                reviewPoints(endpoint,f,9,false,-1);
                 assertTrue(f.send());
                 assertPairs(endpoint,f,9);
                 assertEquals(UploadOperationJournal.CONFIRMED, UploadOperationJournal.find(
@@ -698,9 +698,7 @@ public class LocalChangesUploadTest {
             try (Fixture f = new Fixture(endpoint,true,true)) {
                 seedPoints(f,9,true);
                 f.reopenSavedLayer();
-                assertFalse(f.send());
-                assertEquals(0,endpoint.featureWrites.get());
-                reviewPoints(endpoint,f,9,false,-1);
+
                 endpoint.dropCreationResponse = true;
                 assertFalse(f.send());
                 assertEquals(9,endpoint.featureWrites.get());
@@ -708,14 +706,64 @@ public class LocalChangesUploadTest {
                 assertEquals(18,f.pending(f.layer));
                 endpoint.dropCreationResponse = false;
                 f.reopenSavedLayer();
-                assertFalse(f.send());
-                assertEquals(0,endpoint.associations);
-                reviewPoints(endpoint,f,9,true,-1);
-                assertFalse(f.send());
-                reviewOldPhotos(endpoint,f,9);
+
                 assertTrue(f.send());
                 assertPairs(endpoint,f,9);
                 assertEquals(9,endpoint.plainFeaturePosts.get());
+            }
+        }
+    }
+
+    @Test public void deniedPointDoesNotBlockAnotherPhotoOrOfficePullOnTheSamePass() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            endpoint.rejectFirstPoint = true;
+            try (Fixture f = new Fixture(endpoint,true,false)) {
+                seedPoints(f,2,false);
+                SQLiteDatabase db = DatabaseContext.getDatabaseForLayer(f.layer,false);
+                long last=ProjectSyncState.lastComplete(f.app,f.path);
+                ContentValues previous=new ContentValues();
+                previous.put("_id",80);previous.put("name","previous");
+                previous.put(Constants.FIELD_GEOM,new GeoPoint(51,61).toBlob());
+                db.insertOrThrow(f.layerBasename,null,previous);
+                endpoint.remoteFeatures.put(80,new JSONObject().put("id",80).put("geom","POINT (51 61)")
+                        .put("fields",new JSONObject().put("name","office").put("business_integer",8)).toString());
+                SyncResult partial=new SyncResult();
+                try (SyncWorkspaceSession session=new SyncWorkspaceSession(f.map);
+                     SyncWorkspaceSession.Scope ignored=session.enter()) {
+                    f.layer.sync(f.app.getAuthority(),android.util.Pair.create(4,0),partial);
+                    long end=android.os.SystemClock.elapsedRealtime()+60000;
+                    while(!session.isQuiet() && android.os.SystemClock.elapsedRealtime()<end) {
+                        session.expireUndelivered();
+                        session.waitForProgress();
+                    }
+                    assertTrue("Unfinished callbacks after mixed pass",session.isQuiet());
+                }
+                assertEquals("Refused the first feature",1,endpoint.denials.get());
+                assertTrue("A refused operation cannot yield full success",partial.hasError());
+                assertEquals(1,endpoint.featureWrites.get());
+                assertEquals(2,f.pending(f.layer));
+                assertEquals("sample-1",new JSONObject(endpoint.remoteFeatures.get(42))
+                        .getJSONObject("fields").getString("name"));
+                assertEquals(1,endpoint.associations);
+                assertArrayEquals(testJpeg(1),endpoint.photos.get(42));
+                try(Cursor c=db.query(f.layerBasename,new String[]{"_id","name"},"_id IN (80,10000001)",
+                        null,null,null,"_id")) {
+                    assertEquals(2,c.getCount());
+                    assertTrue(c.moveToFirst());assertEquals("office",c.getString(1));
+                    assertTrue(c.moveToNext());assertEquals("sample-0",c.getString(1));
+                }
+                assertArrayEquals(testJpeg(0),Files.readAllBytes(new File(f.layer.getPath(),"10000001/10000050").toPath()));
+                assertEquals(last,ProjectSyncState.lastComplete(f.app,f.path));
+                endpoint.rejectFirstPoint=false;
+                f.reopenSavedLayer();
+                assertTrue(f.send());assertTrue(f.send());
+                assertEquals(0,f.pending(f.layer));
+                assertEquals(2,endpoint.featureWrites.get());assertEquals(2,endpoint.associations);
+                assertEquals(3,endpoint.remoteFeatures.size());
+                assertArrayEquals(testJpeg(0),endpoint.photos.get(43));
+                assertArrayEquals(testJpeg(1),endpoint.photos.get(42));
+                assertEquals(last,ProjectSyncState.lastComplete(f.app,f.path));
             }
         }
     }
@@ -743,36 +791,78 @@ public class LocalChangesUploadTest {
                 existing.put("name","unrelated");
                 existing.put(Constants.FIELD_GEOM,new GeoPoint(80,90).toBlob());
                 db.insertOrThrow(f.layerBasename,null,existing);
-                assertFalse(f.send());
-                assertEquals(0,endpoint.associations);
-                assertEquals(18,f.pending(f.layer));
-                reviewPoints(endpoint,f,8,true,0);
-                assertFalse(f.send());
-                assertEquals(2, f.pending(f.layer));
-                assertEquals(8,endpoint.associations);
-                assertArrayEquals(testJpeg(0),Files.readAllBytes(new File(f.layer.getPath(),"10000001/10000050").toPath()));
-                try (Cursor queue = FeatureChanges.getChanges(db,f.layer.getChangeTableName(),10000001)) {
-                    assertTrue(queue.moveToFirst());
-                    UploadOperationJournal.Entry pending = UploadOperationJournal.queued(db, f.layerBasename,
-                            f.layer.getChangeTableName(),queue.getLong(queue.getColumnIndexOrThrow("_id")));
-                    assertEquals("upgrade_creation_review",pending.reason);
-                    assertEquals(10000001,pending.featureId);
-                }
-                assertFalse(f.send());
+                assertTrue(f.send());
+                f.reopenSavedLayer();
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertArrayEquals(testJpeg(0),endpoint.photos.get(42));
                 try (Cursor local = db.query(f.layerBasename,new String[]{"name"},"_id=42",null,null,null,null)) {
                     assertTrue(local.moveToFirst());
                     assertEquals("unrelated",local.getString(0));
                 }
                 assertEquals(9,endpoint.remoteFeatures.size());
                 assertEquals(9,endpoint.featureWrites.get());
-                assertEquals(8,endpoint.associations);
-                assertEquals(2, f.pending(f.layer));
+                assertEquals(9,endpoint.associations);
+                assertEquals(0, f.pending(f.layer));
             }
         }
     }
 
-    // Matching values never authorize choosing either ID for the outstanding photo.
+    // Resolve an indistinguishable pair without changing either server history.
     // Neither server record may be changed, merged or discarded on the full pull.
+    @Test public void conflictingPointKeepsOfficeAndRecoversTheSeparateCopyAfterLostReply() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            try (Fixture f = new Fixture(endpoint,true,false)) {
+                seedPoints(f,1,false);
+                endpoint.dropCreationResponse = true;
+                assertFalse(f.send());
+                JSONObject office = new JSONObject(endpoint.remoteFeatures.get(42));
+                office.getJSONObject("fields").put("name","office").put("updated_by","trigger");
+                endpoint.remoteFeatures.put(42,office.toString());
+                f.reopenSavedLayer();
+                assertFalse(f.send());
+                assertEquals(2,endpoint.remoteFeatures.size());
+                assertEquals("sample-0",new JSONObject(endpoint.remoteFeatures.get(43))
+                        .getJSONObject("fields").getString("name"));
+                endpoint.dropCreationResponse = false;
+                f.reopenSavedLayer();
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertEquals(office.toString(),endpoint.remoteFeatures.get(42));
+                assertFalse(endpoint.photos.containsKey(42));
+                assertEquals(2,endpoint.featureWrites.get());
+                assertEquals(2,endpoint.remoteFeatures.size());
+                assertArrayEquals(testJpeg(0),endpoint.photos.get(43));
+                assertEquals(1,endpoint.associations);
+                assertEquals(0,f.pending(f.layer));
+            }
+        }
+    }
+
+    @Test public void largeLayerUsesCompleteSpatialMatchAndDoesNotTreatEmptySubsetAsAbsence() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            try (Fixture f = new Fixture(endpoint,true,false)) {
+                seedPoints(f,1,false);
+                endpoint.dropCreationResponse = true;
+                assertFalse(f.send());
+                endpoint.largeLayer = true;
+                endpoint.dropCreationResponse = false;
+                String point = endpoint.remoteFeatures.remove(42);
+                assertFalse(f.send());
+                assertEquals(1,endpoint.featureWrites.get());
+                endpoint.remoteFeatures.put(42,point);
+                f.reopenSavedLayer();
+                assertTrue(f.send());
+                assertTrue(f.send());
+                assertTrue(endpoint.spatialRequests.get() >= 2);
+                assertPairs(endpoint,f,1);
+            }
+        }
+    }
+
     @Test public void fieldPointsSameValuesDifferentServerIdsBothHistoriesSurvive() throws Exception {
         try (Endpoint endpoint = new Endpoint()) {
             endpoint.pointServer();
@@ -787,13 +877,14 @@ public class LocalChangesUploadTest {
                 second.getJSONObject("fields").put("created_by","history-B");
                 endpoint.remoteFeatures.put(42, first.toString());
                 endpoint.remoteFeatures.put(99, second.toString());
+                endpoint.losePhotoAck = true;
                 assertFalse(f.send());
                 assertEquals(2,endpoint.remoteFeatures.size());
-                assertFalse(f.send());
-                assertEquals(2,f.pending(f.layer));
-                assertEquals(0,endpoint.associations);
-                assertArrayEquals(testJpeg(0), Files.readAllBytes(new File(f.layer.getPath(),"10000001/10000050").toPath()));
-                assertTrue(f.layer.reconcileCreatedFeature(f.creationReceipt().id,42));
+                assertEquals(1,f.pending(f.layer));
+                assertEquals(1,endpoint.associations);
+                f.reopenSavedLayer();
+                endpoint.losePhotoAck = false;
+                assertTrue(f.send());
                 assertTrue(f.send());
                 assertEquals(0,f.pending(f.layer));
                 assertEquals(1,endpoint.featureWrites.get());
@@ -837,7 +928,7 @@ public class LocalChangesUploadTest {
                 endpoint.remoteFeatures.put(42, row.toString());
                 endpoint.remoteFeatures.put(43, row.put("id", 43).toString());
                 endpoint.remoteFeatures.put(44, row.put("id", 44).put("geom", "POINT (12 34)").toString());
-                assertTrue(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
+                assertFalse(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
                 try (Cursor cursor = db.query(f.layerBasename, null, "_id < 10000000", null, null, null, "_id")) {
                     assertEquals(2, cursor.getCount());
                     assertTrue(cursor.moveToFirst());
@@ -848,7 +939,7 @@ public class LocalChangesUploadTest {
                     assertEquals(44, cursor.getLong(cursor.getColumnIndexOrThrow("_id")));
                 }
                 endpoint.remoteFeatures.put(43, row.put("id", 43).put("geom", "POINT (15 16)").toString());
-                assertTrue(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
+                assertFalse(f.layer.getChangesFromServer(f.app.getAuthority(), new SyncResult()));
                 try (Cursor cursor = db.query(f.layerBasename, null, "_id = 43", null, null, null, null)) {
                     assertTrue(cursor.moveToFirst());
                     assertEquals("remote", cursor.getString(cursor.getColumnIndexOrThrow("name")));
@@ -866,11 +957,7 @@ public class LocalChangesUploadTest {
             try (Fixture f = new Fixture(endpoint,true,true)) {
                 seedPoints(f,1,true);
                 f.reopenSavedLayer();
-                assertFalse(f.send());
-                assertEquals(0,endpoint.featureWrites.get());
-                reviewPoints(endpoint,f,1,false,-1);
-                assertFalse(f.send());
-                reviewOldPhotos(endpoint,f,1);
+
                 endpoint.cutFile = true;
                 assertFalse(f.send());
                 assertEquals(1,endpoint.featureWrites.get());
@@ -887,19 +974,14 @@ public class LocalChangesUploadTest {
                 endpoint.missingPhotoList = true;
                 assertFalse(f.send());
                 endpoint.missingPhotoList = false;
-                endpoint.photos.put(42,testJpeg(1));
-                assertFalse(f.send());
-                assertEquals(1,endpoint.associations);
-                assertEquals(1,f.pending(f.layer));
-                assertArrayEquals(testJpeg(0), Files.readAllBytes(new File(f.layer.getPath(),"42/10000050").toPath()));
-                endpoint.photos.put(42,testJpeg(0));
+
                 assertTrue(f.send());
                 assertPairs(endpoint,f,1);
             }
         }
     }
 
-    @Test public void real226QueueReopensUnknownAndOnlyAnExplicitRetryCanSendBeforeReplacement() throws Exception {
+    @Test public void real226QueueReopensUnknownAndWaitsForCompleteSearchBeforeReplacement() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.resourceMetadata=lisaResourceMetadata().toString();
             long local=f.raw226Line("raw-226-line");f.reopenLayerFromSaved226Config();
@@ -908,53 +990,54 @@ public class LocalChangesUploadTest {
             assertTrue(endpoint.mutations.isEmpty());assertEquals(1,f.pending(f.layer));
             UploadOperationJournal.Entry unknown=f.creationReceipt();
             assertEquals(UploadOperationJournal.UNCERTAIN,unknown.state);
-            assertEquals("legacy_creation_outcome_unknown",unknown.reason);
+            assertEquals("upgrade_creation_review", unknown.reason);
             assertLegacyRow(f,local,geometry,"raw-226-line");
-            String reviewed=f.reviewLegacyCreation(local);assertEquals(unknown.id,reviewed);
-            assertTrue(f.layer.authorizeCreationRetry(reviewed));
-            assertTrue("Only the reviewed retry may drain the old queue",flushBeforeReplacement(f));
+            endpoint.serveFeatures = true;
+            assertTrue("The next complete search proves absence", flushBeforeReplacement(f));
             assertEquals(0,f.pending(f.layer));assertEquals(1,endpoint.mutations.size());
             assertTrue(endpoint.mutations.get(0).startsWith("POST "));
-            assertHistoryFreeDurablePayload(f,endpoint.mutations.get(0),reviewed,"create","raw-226-line");
+            assertHistoryFreeDurablePayload(f,endpoint.mutations.get(0),unknown.id,"create","raw-226-line");
             assertLegacyRow(f,42,geometry,"raw-226-line");
         }
     }
-    @Test public void real226AcceptedPostWithTwoIdenticalCandidatesNeedsOperatorSelectedIdAndNeverReposts() throws Exception {
+    @Test public void real226AcceptedPostWithTwoIdenticalCandidatesPicksStableIdAndNeverReposts() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.resourceMetadata=lisaResourceMetadata().toString();endpoint.serveFeatures=true;
             long local=f.raw226Line("same-content-is-not-identity");f.reopenLayerFromSaved226Config();
             endpoint.remoteFeatures.put(91,accepted226Line(91,"same-content-is-not-identity"));
             endpoint.remoteFeatures.put(92,accepted226Line(92,"same-content-is-not-identity"));
-            assertFalse(f.send());assertFalse(f.send());
+            endpoint.partial = true;
+            assertFalse(f.send()); assertFalse(f.send());
             assertTrue(endpoint.mutations.isEmpty());assertEquals(1,f.pending(f.layer));
             assertEquals(2,endpoint.remoteFeatures.size());
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
             assertLegacyRow(f,local,geometry,"same-content-is-not-identity");
-            String reviewed=f.reviewLegacyCreation(local),frozen=f.creationReceipt().payload;
-            var candidates=f.layer.findCreationCandidates(reviewed);
-            assertEquals(new HashSet<>(Arrays.asList(91L,92L)),new HashSet<>(candidates.serverIds));
-            assertFalse(candidates.truncated);assertTrue(endpoint.mutations.isEmpty());
-            assertEquals(1,f.pending(f.layer));assertLegacyRow(f,local,geometry,"same-content-is-not-identity");
-            assertTrue(f.layer.reconcileCreatedFeature(reviewed,91));
+            String frozen=f.creationReceipt().payload;
+            endpoint.partial = false;
+            assertTrue(f.send()); assertTrue(f.send());
+            assertTrue(endpoint.remoteFeatures.containsKey(91));
+            assertTrue(endpoint.remoteFeatures.containsKey(92));
             assertTrue(endpoint.mutations.isEmpty());assertEquals(0,f.pending(f.layer));
             assertEquals(frozen,f.creationReceipt().payload);assertEquals(2,endpoint.remoteFeatures.size());
             assertEquals(UploadOperationJournal.CONFIRMED,f.creationReceipt().state);
             assertLegacyRow(f,91,geometry,"same-content-is-not-identity");
         }
     }
-    @Test public void real226ReviewAckPreservesAnEditMadeAfterTheFrozenReview() throws Exception {
+    @Test public void real226AutomaticAckPreservesAnEditMadeAfterTheFrozenRequest() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.resourceMetadata=lisaResourceMetadata().toString();endpoint.serveFeatures=true;
             long local=f.raw226Line("frozen-before-review");f.reopenLayerFromSaved226Config();
             endpoint.remoteFeatures.put(91,accepted226Line(91,"frozen-before-review"));
-            assertFalse(f.send());String reviewed=f.reviewLegacyCreation(local),frozen=f.creationReceipt().payload;
+            endpoint.partial = true;
+            assertFalse(f.send()); String frozen=f.creationReceipt().payload;
+            assertTrue(endpoint.mutations.isEmpty());
             f.layer.setSyncDirection(2);ContentValues later=new ContentValues();later.put("name","later-edit-kept");
             assertEquals(1,f.layer.updateAddChanges(later,local));f.layer.setSyncDirection(3);
-            assertEquals(2,f.pending(f.layer));assertTrue(f.layer.reconcileCreatedFeature(reviewed,91));
-            assertEquals(frozen,f.creationReceipt().payload);assertEquals(1,f.pending(f.layer));assertTrue(endpoint.mutations.isEmpty());
+            assertEquals(2,f.pending(f.layer)); endpoint.partial = false;
+            assertTrue(f.send()); assertEquals(frozen,f.creationReceipt().payload);
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
             assertLegacyRow(f,91,geometry,"later-edit-kept");
-            endpoint.serveFeatures=false;
+
             assertTrue(f.send());assertEquals(0,f.pending(f.layer));assertEquals(1,endpoint.mutations.size());
             assertTrue(endpoint.mutations.get(0).startsWith("PUT "));
             assertEquals("later-edit-kept",new JSONObject(endpoint.mutations.get(0)
@@ -969,8 +1052,7 @@ public class LocalChangesUploadTest {
             byte[] original={2,2,6,0,1};Files.write(new File(photos,"10").toPath(),original);
             f.raw226Change(local,Constants.CHANGE_OPERATION_ATTACH,10,Constants.CHANGE_OPERATION_NEW);
             endpoint.remoteFeatures.put(91,accepted226Line(91,"old-point-with-photo"));
-            assertFalse(f.send());assertEquals(2,f.pending(f.layer));assertTrue(endpoint.mutations.isEmpty());
-            String reviewed=f.reviewLegacyCreation(local);assertTrue(f.layer.reconcileCreatedFeature(reviewed,91));
+            assertFalse("Unresolved photo cannot be acknowledged", f.send());
             assertEquals(1,f.pending(f.layer));assertTrue(endpoint.mutations.isEmpty());
             assertArrayEquals(original,Files.readAllBytes(new File(f.layer.getPath(),"91/10").toPath()));
             try(Cursor queued=DatabaseContext.getDatabaseForLayer(f.layer,false).query(
@@ -981,7 +1063,7 @@ public class LocalChangesUploadTest {
             assertEquals(UploadOperationJournal.CONFIRMED,f.creationReceipt().state);
         }
     }
-    @Test public void explicitlyLinked226IdentityKeepsDifferentLocalValuesAndPhotosUntilOnePutDeliversThem() throws Exception {
+    @Test public void real226DifferentOfficeValuesAreUntouchedAndLocalPhotoFollowsSeparateCopy() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.resourceMetadata=lisaResourceMetadata().toString();endpoint.serveFeatures=true;
             long local=f.raw226Line("retained local offline edit");f.reopenLayerFromSaved226Config();
@@ -989,36 +1071,62 @@ public class LocalChangesUploadTest {
             byte[] photo={2,2,6,5,9};Files.write(new File(folder,"10").toPath(),photo);
             f.raw226Change(local,Constants.CHANGE_OPERATION_ATTACH,10,Constants.CHANGE_OPERATION_NEW);
             endpoint.remoteFeatures.put(91,accepted226Line(91,"older server value"));
-            assertFalse(f.send());String reviewed=f.reviewLegacyCreation(local);
-            assertTrue("Identity comes from the operator, not matching business values",f.layer.linkReviewedCreation(reviewed,91));
-            assertEquals(2,f.pending(f.layer));assertTrue(endpoint.mutations.isEmpty());
+            assertFalse("The original photo lacks metadata", f.send());
+            assertEquals(1, f.pending(f.layer));
+            assertEquals(1, endpoint.mutations.size());
+            assertEquals(accepted226Line(91, "older server value"), endpoint.remoteFeatures.get(91));
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
-            assertLegacyRow(f,91,geometry,"retained local offline edit");
-            assertArrayEquals(photo,Files.readAllBytes(new File(f.layer.getPath(),"91/10").toPath()));
+            assertLegacyRow(f,42,geometry,"retained local offline edit");
+            assertArrayEquals(photo,Files.readAllBytes(new File(f.layer.getPath(),"42/10").toPath()));
             SQLiteDatabase db=DatabaseContext.getDatabaseForLayer(f.layer,false);
             try(Cursor count=db.rawQuery("SELECT count(*) FROM "+f.layer.getPath().getName(),null)) {
                 assertTrue(count.moveToFirst());assertEquals(1,count.getInt(0));
             }
-            int changed=0;
-            try(Cursor queue=db.query(f.layer.getChangeTableName(),null,null,null,null,null,null)) {
-                while(queue.moveToNext())if(queue.getInt(queue.getColumnIndexOrThrow(Constants.FIELD_OPERATION))
-                        ==Constants.CHANGE_OPERATION_CHANGED) {
-                    changed++;assertEquals(91,queue.getLong(queue.getColumnIndexOrThrow(Constants.FIELD_FEATURE_ID)));
-                    assertNotNull(queue.getString(queue.getColumnIndexOrThrow(FeatureChanges.OPERATION_UUID)));
-                }
+            try (Cursor queue = db.query(f.layer.getChangeTableName(),null,null,null,null,null,null)) {
+                assertTrue(queue.moveToFirst());
+                assertEquals(Constants.CHANGE_OPERATION_ATTACH,queue.getInt(queue.getColumnIndexOrThrow(Constants.FIELD_OPERATION)));
+                assertEquals(42,queue.getLong(queue.getColumnIndexOrThrow(Constants.FIELD_FEATURE_ID)));
+                assertEquals(10,queue.getLong(queue.getColumnIndexOrThrow(Constants.FIELD_ATTACH_ID)));
+                assertFalse(queue.moveToNext());
             }
-            assertEquals(1,changed);endpoint.serveFeatures=false;
-            assertFalse("The photo still needs its own review",f.send());
+            assertFalse("A pending photo must not cause another copy", f.send());
             assertEquals(1,f.pending(f.layer));assertEquals(1,endpoint.mutations.size());
-            assertTrue(endpoint.mutations.get(0).startsWith("PUT "));
+            assertTrue(endpoint.mutations.get(0).startsWith("POST "));
             assertEquals("retained local offline edit",new JSONObject(endpoint.mutations.get(0)
                     .substring(endpoint.mutations.get(0).indexOf('\n')+1)).getJSONObject("fields").getString("name"));
-            assertEquals(0,endpoint.plainFeaturePosts.get());assertEquals(0,endpoint.featureWrites.get());
-            assertLegacyRow(f,91,geometry,"retained local offline edit");
-            assertArrayEquals(photo,Files.readAllBytes(new File(f.layer.getPath(),"91/10").toPath()));
+            assertEquals(1,endpoint.plainFeaturePosts.get());assertEquals(1,endpoint.featureWrites.get());
+            assertLegacyRow(f,42,geometry,"retained local offline edit");
+            assertArrayEquals(photo,Files.readAllBytes(new File(f.layer.getPath(),"42/10").toPath()));
+            assertEquals(2, endpoint.remoteFeatures.size());
+            assertEquals(accepted226Line(91, "older server value"), endpoint.remoteFeatures.get(91));
         }
     }
-    @Test public void explicitlyLinked226IdentityRejectsAnExistingLocalTargetWithoutMergingRows() throws Exception {
+    @Test public void postPushRefreshUsesLocalLinkWhenRemoteIdIsOccupied() throws Exception {
+        try (Endpoint endpoint = new Endpoint(); Fixture f = new Fixture(endpoint)) {
+            endpoint.serveFeatures = true;
+            endpoint.serverFilledName = "server-added-name";
+            long local = f.savedLine(f.layer, false);
+            SQLiteDatabase db = DatabaseContext.getDatabaseForLayer(f.layer, false);
+            ContentValues occupied = new ContentValues();
+            occupied.put("_id",42);
+            occupied.put("name","unrelated cached object");
+            occupied.put(Constants.FIELD_GEOM,GeoGeometryFactory.fromWKT(
+                    "LINESTRING (8 9, 10 11)",GeoConstants.CRS_WEB_MERCATOR).toBlob());
+            db.insertOrThrow(f.layerBasename,null,occupied);
+            assertTrue(f.send());
+            assertEquals(1,endpoint.featureWrites.get());
+            assertEquals(0,f.pending(f.layer));
+            try (Cursor row = db.query(f.layerBasename,new String[]{"_id","name"},null,null,null,null,"_id")) {
+                assertTrue(row.moveToFirst()); assertEquals(42,row.getLong(0));
+                assertEquals("unrelated cached object",row.getString(1));
+                assertTrue(row.moveToNext()); assertEquals(local,row.getLong(0));
+                assertEquals("server-added-name",row.getString(1));
+                assertFalse(row.moveToNext());
+            }
+        }
+    }
+
+    @Test public void real226DifferentLocalTargetCannotBeMergedIntoTheNewCopy() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.resourceMetadata=lisaResourceMetadata().toString();endpoint.serveFeatures=true;
             long local=f.raw226Line("local offline row");f.reopenLayerFromSaved226Config();
@@ -1029,12 +1137,13 @@ public class LocalChangesUploadTest {
             SQLiteDatabase db=DatabaseContext.getDatabaseForLayer(f.layer,false);
             assertEquals(91,db.insertOrThrow(f.layer.getPath().getName(),null,existing));
             endpoint.remoteFeatures.put(91,accepted226Line(91,"server target"));
-            assertFalse(f.send());String reviewed=f.reviewLegacyCreation(local),frozen=f.creationReceipt().payload;
-            assertFalse(f.layer.linkReviewedCreation(reviewed,91));
-            assertTrue(endpoint.mutations.isEmpty());assertEquals(1,f.pending(f.layer));assertEquals(frozen,f.creationReceipt().payload);
-            assertEquals(UploadOperationJournal.UNCERTAIN,f.creationReceipt().state);
+            assertTrue(f.send()); assertTrue(f.send());
+            assertEquals(1,endpoint.mutations.size()); assertEquals(1,endpoint.plainFeaturePosts.get());
+            assertEquals(0,f.pending(f.layer));
+            assertEquals(UploadOperationJournal.CONFIRMED,f.creationReceipt().state);
+            assertEquals(accepted226Line(91, "server target"), endpoint.remoteFeatures.get(91));
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
-            assertLegacyRow(f,local,geometry,"local offline row");
+            assertLegacyRow(f,42,geometry,"local offline row");
             assertLegacyRow(f,91,otherGeometry,"already cached server row");
             try(Cursor count=db.rawQuery("SELECT count(*) FROM "+f.layer.getPath().getName(),null)) {
                 assertTrue(count.moveToFirst());assertEquals(2,count.getInt(0));
@@ -1059,6 +1168,52 @@ public class LocalChangesUploadTest {
         double[] xy=transactionLineCoordinates(bytes);
         assertEquals(1d,xy[0],0d);assertEquals(2d,xy[1],0d);assertEquals(3d,xy[2],0d);assertEquals(4d,xy[3],0d);
     }
+    @Test public void offlinePointAndPhotoSurviveBothLostRepliesAndTwoMorePasses() throws Exception {
+        try (Endpoint endpoint = new Endpoint()) {
+            endpoint.pointServer();
+            endpoint.txMode = true;
+            JSONObject meta = new JSONObject(endpoint.resourceMetadata);
+            meta.getJSONObject("feature_layer").put("versioning",
+                    new JSONObject().put("enabled", true).put("epoch", 4321));
+            endpoint.resourceMetadata = meta.toString();
+            try (Fixture f = new Fixture(endpoint, true, true)) {
+                f.layer.fromJSON(f.layer.toJSON().put("ngw_version_major", 5).put("ngw_version_minor", 7)
+                        .put(GeoConstants.GEOJSON_CRS, GeoConstants.CRS_WEB_MERCATOR));
+                network.connected(false);
+                seedPoints(f, 1, false);
+                long last = ProjectSyncState.lastComplete(f.app, f.path);
+                assertFalse(f.send());
+                assertEquals(2, f.pending(f.layer));
+                assertTrue(endpoint.transactionRequests.isEmpty());
+                endpoint.dropTransactionCommitResponse = endpoint.losePhotoAck = true;
+                endpoint.unavailableTransactionResults.set(1);
+                network.connected(true);
+                assertFalse(f.send());
+                assertEquals(4321, new JSONObject(endpoint.allocationBody).getLong("epoch"));
+                assertEquals(1, endpoint.transactionCommits.get());
+                assertEquals(1, endpoint.remoteFeatures.size());
+                assertEquals(2, f.pending(f.layer));
+                f.reopenSavedLayer();
+                assertFalse(f.send());
+                assertEquals(1, endpoint.associations);
+                assertEquals(1, f.pending(f.layer));
+                f.reopenSavedLayer();
+                endpoint.losePhotoAck = false;
+                assertTrue(f.send());
+                assertPairs(endpoint, f, 1);
+                assertTrue(f.send());
+                assertEquals(1, endpoint.transactionAllocations.get());
+                assertEquals(1, endpoint.transactionCommits.get());
+                assertEquals(0, endpoint.plainFeaturePosts.get());
+                assertEquals(1, endpoint.associations);
+                assertEquals(1, endpoint.remoteFeatures.size());
+                assertArrayEquals(testJpeg(0), endpoint.photos.get(42));
+                assertEquals(0, f.pending(f.layer));
+                assertEquals(last, ProjectSyncState.lastComplete(f.app, f.path));
+            }
+        }
+    }
+
     @Test public void firstCreationUsesTransactionAndRecoversLostReplyAfterReopen() throws Exception {
         for (boolean postgis : new boolean[]{true,false}) {
             try (Endpoint endpoint = new Endpoint(); Fixture f = new Fixture(endpoint)) {
@@ -1108,11 +1263,11 @@ public class LocalChangesUploadTest {
                 assertEquals(1,endpoint.associations);
                 f.reopenSavedLayer();
                 endpoint.losePhotoAck = false;
-                endpoint.photos.put(42,testJpeg(4));
+                endpoint.missingPhotoList = true;
                 assertFalse(f.send());
                 assertEquals(1,f.pending(f.layer));
                 assertArrayEquals(bytes,Files.readAllBytes(new File(dir,"10000050").toPath()));
-                endpoint.photos.put(42,bytes);
+                endpoint.missingPhotoList = false;
                 assertTrue(f.send());
                 assertTrue(f.send());
                 assertEquals(1,endpoint.associations);
@@ -1122,14 +1277,14 @@ public class LocalChangesUploadTest {
         }
     }
 
-    @Test public void reviewed226TransactionRecoversLostCommitAndFirstResultAfterLayerReloadWithGetOnly() throws Exception {
+    @Test public void automatic226TransactionRecoversLostCommitAndFirstResultAfterLayerReloadWithGetOnly() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
             endpoint.txMode=true;endpoint.resourceMetadata=lisaResourceMetadata().toString();
             long local=f.raw226Line("226 transaction lost responses");f.reopenLayerFromSaved226Config();
             assertFalse(f.send());assertTrue(endpoint.mutations.isEmpty());assertEquals(1,f.pending(f.layer));
-            assertEquals("legacy_creation_outcome_unknown",f.creationReceipt().reason);
-            String reviewed=f.reviewLegacyCreation(local);f.enableReviewedTransactions(4);
-            assertTrue(f.layer.authorizeCreationRetry(reviewed));
+            assertEquals("upgrade_creation_review", f.creationReceipt().reason);
+            String operationId = f.creationReceipt().id; f.setCachedServerVersion(4);
+            endpoint.serveFeatures = true;
             endpoint.dropTransactionCommitResponse=true;endpoint.unavailableTransactionResults.set(1);
             assertFalse("An unknown result keeps the local creation pending",f.send());
             assertEquals(1,f.pending(f.layer));assertEquals(1,endpoint.featureWrites.get());
@@ -1141,7 +1296,7 @@ public class LocalChangesUploadTest {
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
             assertLegacyRow(f,local,geometry,"226 transaction lost responses");
             UploadTransactionJournal.Entry uncertain=UploadTransactionJournal.find(
-                    DatabaseContext.getDatabaseForLayer(f.layer,false),f.layer.getPath().getName(),reviewed);
+                    DatabaseContext.getDatabaseForLayer(f.layer,false),f.layer.getPath().getName(),operationId);
             assertNotNull(uncertain);assertTrue(uncertain.commitStarted);assertEquals(501,uncertain.transactionId);
             assertEquals(UploadTransactionJournal.COMMIT_STARTED,uncertain.phase);
             String frozen=f.creationReceipt().payload;int requestsBeforeReload=endpoint.transactionRequests.size();
@@ -1157,18 +1312,19 @@ public class LocalChangesUploadTest {
             assertLegacyRow(f,42,geometry,"226 transaction lost responses");
         }
     }
-    @Test public void reviewed226ExternalPostgisWriteWithNotCommittedResultNeverReplaysAndNeedsExplicitFidAck() throws Exception {
+    @Test public void automatic226ExternalPostgisWriteWithNotCommittedResultMatchesByReadAndNeverReplays() throws Exception {
         try(Endpoint endpoint=new Endpoint();Fixture f=new Fixture(endpoint,true,true)) {
-            endpoint.txMode=true;endpoint.transactionNotCommitted=true;endpoint.serveFeatures=true;
+            endpoint.txMode=true;endpoint.transactionNotCommitted=true;endpoint.serveFeatures=false;
             endpoint.resourceMetadata=lisaResourceMetadata().toString();
             long local=f.raw226Line("external PostGIS accepted once");f.reopenLayerFromSaved226Config();
             assertFalse(f.send());assertTrue(endpoint.mutations.isEmpty());
-            String reviewed=f.reviewLegacyCreation(local);f.enableReviewedTransactions();
-            assertTrue(f.layer.authorizeCreationRetry(reviewed));assertFalse(f.send());
+            f.setCachedServerVersion(); endpoint.serveFeatures=true;
+            assertFalse(f.send());
             assertEquals(1,f.pending(f.layer));assertEquals(1,endpoint.featureWrites.get());
             assertEquals(1,endpoint.transactionCommits.get());assertEquals(1,endpoint.remoteFeatures.size());
             assertTransactionFeatureData(endpoint,"external PostGIS accepted once");
             String frozen=f.creationReceipt().payload;int requestsBeforeReload=endpoint.transactionRequests.size();
+            endpoint.partial=true;
             f.reopenSavedLayer();assertFalse(f.send());
             assertEquals(1,f.pending(f.layer));assertEquals(1,endpoint.featureWrites.get());
             assertEquals(1,endpoint.transactionAllocations.get());assertEquals(1,endpoint.transactionStages.get());
@@ -1178,10 +1334,11 @@ public class LocalChangesUploadTest {
                 assertTrue("NotCommitted is not permission to repeat an external write",request.startsWith("GET "));
             byte[] geometry=GeoGeometryFactory.fromWKT("LINESTRING (1 2, 3 4)",GeoConstants.CRS_WEB_MERCATOR).toBlob();
             assertLegacyRow(f,local,geometry,"external PostGIS accepted once");
-            assertEquals(reviewed,f.reviewLegacyCreation(local));
-            int mutationsBeforeReview=endpoint.mutations.size();
-            assertTrue(f.layer.reconcileCreatedFeature(reviewed,42));
-            assertEquals(0,f.pending(f.layer));assertEquals(mutationsBeforeReview,endpoint.mutations.size());
+            int mutationsBeforeSearch=endpoint.mutations.size();
+            endpoint.partial=false;
+            assertTrue(f.send()); assertTrue(f.send());
+            assertEquals(3,endpoint.transactionResultReads.get());
+            assertEquals(0,f.pending(f.layer));assertEquals(mutationsBeforeSearch,endpoint.mutations.size());
             assertEquals(1,endpoint.featureWrites.get());assertEquals(1,endpoint.transactionCommits.get());
             assertEquals(frozen,f.creationReceipt().payload);assertEquals(UploadOperationJournal.CONFIRMED,f.creationReceipt().state);
             assertLegacyRow(f,42,geometry,"external PostGIS accepted once");

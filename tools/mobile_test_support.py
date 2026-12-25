@@ -137,6 +137,10 @@ def check_publication_receipt(receipt: dict, fingerprint: str, required: set[str
         return
     if any(result.get('failed') for result in receipt.get('runs', [])):
         raise ValueError('The full run contains a failed native attempt, even if a repeat passed')
+    from mobile_sync_acceptance import STAND_CLASS, check_evidence, check_manifest
+    if any(case.partition('#')[0] == STAND_CLASS for case in required):
+        proof = receipt.get('checks', {}).get('sync_06')
+        check_evidence(check_manifest(proof), proof)
     if not required <= set(receipt.get('passed_cases', [])):
         raise ValueError('The full run did not execute every native case successfully')
     if not all(receipt.get('checks', {}).get(key) for key in ('units', 'docs', 'versions', 'ui_matrix', 'real_window_matrix', 'test_project')):

@@ -51,12 +51,16 @@
         "contract_ids": [
           "UI-SYNC-COMPLETION-CLOCK"
         ],
-        "sha256": "7ccbe879eb8d028c4081e7563b291ee764278b1456537cc55ce1733dcea0adae"
+        "sha256": "b71ad8a1497d692606e462b8668b2f1bc6279a87c4bbfcabc0a251ca9fce012b"
       }
     },
     "review-sync04-ux04-20261220": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "The attempt store is keyed by canonical workspace and project UID. Only aggregate counts and outcome persist. The full clock retains the previous commit shielding, separate from all partial attempts."
+    },
+    "review-20261225-sync": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 7ccbe879eb8d028c4081e7563b291ee764278b1456537cc55ce1733dcea0adae. Защита подтверждённого значения сохранена. Новый ключ .since задаёт границу получения данных. Дата завершения и прежний вызов совместимы. Регрессия проверена на конкурентных чтениях и отказах записи."
     }
   },
   "relations": [

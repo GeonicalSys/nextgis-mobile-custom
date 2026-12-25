@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_location_message">To record a track in the background, open Permissions → Location, choose “%1$s” and return to the app. To decline, tap Cancel.</string>
+</resources>

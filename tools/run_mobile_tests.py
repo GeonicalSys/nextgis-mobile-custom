@@ -22,6 +22,7 @@ from mobile_test_project import (DEFAULT_PROJECT, ProjectSelectionRequired, choo
 from mobile_style_evidence import collect_style_images
 from mobile_sqlite_evidence import SQLITE_CLASS, collect_sqlite_evidence
 from mobile_native_log import start_native_log_capture
+from mobile_full_scope import full_route, check_route
 from mobile_render_acceptance import STRESS_CLASS, STRESS_CASE, STRESS_SEED, record_stress
 from mobile_emulator_safety import (SOFTWARE_GPU, require_software_graphics, require_whpx,
                                     windows_resources, require_windows_resources, require_memory_limit, launch_environment, require_cpu_vulkan, WindowsEmulatorProcess)
@@ -52,6 +53,8 @@ class Verification:
         self.native_log_capture=start_native_log_capture
         self.plan=json.loads((ROOT/'tools/mobile-test-plan.json').read_text(encoding='utf-8'))
         self.catalog=native_catalog(ROOT)
+        if args.scope in ('full', 'check-publication'):
+            self.plan=full_route(ROOT, self.plan, self.catalog)
         self.required=validate_plan(self.plan,self.catalog)
         self.required_phone=frozenset(expand_selectors(self.plan['phone'],self.catalog))
         self.fingerprint=source_fingerprint(ROOT)
@@ -60,6 +63,8 @@ class Verification:
         self.output.mkdir(parents=True,exist_ok=True)
         self.results=[]
         self.checks={}
+        if 'offline_routing' in self.plan:
+            self.checks['offline_routing']=self.plan['offline_routing']
         self.devices={}
         self.owned_emulator=None
         self.emulator_process=None
@@ -330,6 +335,19 @@ class Verification:
         self.devices['emulator']['fingerprint']=fingerprint
         self.checks['emulator_angle']=proof
         self.devices['emulator']['graphics_mode']='guest-system-angle-over-lavapipe'
+        # sys.boot_completed precedes system service initialization on a fresh
+        # read-only AVD. Do not spend the app's startup budget on boot contention.
+        if getattr(self, 'emulator_transport_bound', False):
+            samples = []
+            print('Waiting for the owned emulator to finish system startup', flush=True)
+            for _ in range(12):
+                time.sleep(10)
+                cpu = self.shell(self.emulator, 'dumpsys', 'cpuinfo')
+                total = re.search(r'(?m)^\s*([\d.]+)% TOTAL:', cpu)
+                samples.append(float(total.group(1)) if total else None)
+                if len(samples) >= 6 and all(n is not None and n < 75 for n in samples[-3:]):
+                    break
+            self.checks['emulator_boot_cpu_percent'] = samples
 
     def build(self):
         if self.args.skip_build and self.args.scope=='full':
@@ -462,6 +480,28 @@ class Verification:
         return directory+'/'+relative
 
     def native(self,serial,selectors,name,*,reset=True,extra=None,fatal=None):
+        from mobile_sync_acceptance import STAND_CLASS, bind_stand, resume_stand
+        if len(selectors) == 1 and selectors[0].partition('#')[0] == STAND_CLASS and extra is None:
+            if selectors != [STAND_CLASS]:
+                raise ValueError('SYNC-06 must run complete process pairs')
+            phases = []
+            with bind_stand(self, serial) as run_id:
+                for role in ('ordinary', 'linked'):
+                    group = role.capitalize()
+                    seed = self.native(serial, [STAND_CLASS+'#commit'+group+'WithoutResult'],
+                                       name+'-'+role+'-commit', extra={'standRun':run_id})
+                    if seed.get('failed') or seed.get('skipped'):
+                        raise NativeCheckFailure('SYNC-06 could not establish the lost-response boundary')
+                    self.shell(serial,'am','force-stop',PACKAGE)
+                    self.shell(serial,'am','force-stop',PACKAGE+'.test')
+                    resume_stand(run_id, role)
+                    cold = self.native(serial, [STAND_CLASS+'#verify'+group+'AfterRestart'],
+                                       name+'-'+role+'-restart', reset=False, extra={'standRun':run_id})
+                    if cold.get('failed') or cold.get('skipped'):
+                        raise NativeCheckFailure('SYNC-06 could not prove automatic delivery on restart')
+                    phases.extend([seed, cold])
+            return {'passed':[case for result in phases for case in result['passed']],
+                    'skipped':[], 'expected_crash':False, 'failed':False}
         reliable='com.nextgis.mobile.reliability.ReliableChangesNativeTest'
         if selectors == [reliable]:
             if serial != self.emulator: raise RuntimeError('Reliable changes fixtures require the isolated emulator')
@@ -521,6 +561,11 @@ class Verification:
         if selectors==['com.nextgis.mobile.util.DiagnosticsNoiseTest']:
             return self.diagnostics_noise(serial,name)
         if reset: self.prepare(serial)
+        if any(s.partition('#')[0] == 'com.nextgis.mobile.reliability.TrackPermissionSettingsTest'
+               for s in selectors):
+            if serial != getattr(self, 'emulator', None) or not reset:
+                raise ValueError('Recording permission setup requires the isolated emulator')
+            self.shell(serial, 'pm', 'revoke', PACKAGE, 'android.permission.ACCESS_BACKGROUND_LOCATION')
         extra=dict(extra or {})
         if any('ProjectLayerSelectionTest' in selector for selector in selectors):
             extra['testProjectFixture']=self.stage_project_fixture(serial)
@@ -830,6 +875,7 @@ class Verification:
             raise ValueError('Test fix reason requires --retry-failed-from')
         if self.args.scope=='check-publication':
             receipt=json.loads((ROOT/'build/verification/full-passed.json').read_text(encoding='utf-8'))
+            check_route(self.plan, receipt['checks'])
             check_publication_receipt(receipt, self.fingerprint, self.required,
                                       required_phone=self.required_phone,
                                       required_emulator=self.required - self.required_phone, root=ROOT)
@@ -864,7 +910,9 @@ class Verification:
                 # A completed catalogue may contain a required method which only reported SKIP.
                 retryable = True
                 self.require_native_success()
-                check_publication_receipt(self.receipt('passed'), self.fingerprint, self.required,
+                receipt=self.receipt('passed')
+                check_route(self.plan, receipt.get('checks', {}))
+                check_publication_receipt(receipt, self.fingerprint, self.required,
                                           required_phone=self.required_phone,
                                           required_emulator=self.required - self.required_phone)
             else:

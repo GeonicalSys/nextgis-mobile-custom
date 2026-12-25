@@ -37,15 +37,15 @@
         "id": "WF-PROJECT-RECOVERY-RESTORE",
         "repository": "root",
         "path": "app/src/main/java/com/nextgis/mobile/activity/ProjectRecoveryActivity.kt",
-        "marker": "private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo)",
+        "marker": "private fun restore(file: File, project: CollectorProjectRegistry.ProjectInfo?)",
         "requires": [
           "runOperation(true, after =",
-          "ProjectArchiveManager.restore(this, file, project,",
+          "ProjectArchiveManager.restoreOnDevice(this, file, project,",
           "R.string.recovery_open_copy",
           "openCopy(result)"
         ],
-        "forbids": [],
-        "sha256": "2c2ec5b50b610b51426884e3d919d9844e9b9a927f78b0f52ff365b49ce3e911"
+        "forbids": ["CollectorProjectRegistry.activateProject("],
+        "sha256": "44b8989ce7bec6dbad44bd98b8dec8ba2f38e1cd1704fd6ba6adb9841dd98491"
       }
     }
   },

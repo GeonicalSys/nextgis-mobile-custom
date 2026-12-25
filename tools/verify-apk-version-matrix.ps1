@@ -147,15 +147,15 @@ $matrix = @(
         Name = 'Lisa Release'
         Directory = 'app\build\outputs\apk\lisa\release'
         ApplicationId = 'com.nextgis.mobile.geonical'
-        VersionCode = 231
-        VersionName = '3.1.2.37'
+        VersionCode = 232
+        VersionName = '3.1.2.38'
     },
     [pscustomobject]@{
         Name = 'Belka Release'
         Directory = 'app\build\outputs\apk\belka\release'
         ApplicationId = 'com.nextgis.mobile.geonical'
-        VersionCode = 231
-        VersionName = '3.1.2.37'
+        VersionCode = 232
+        VersionName = '3.1.2.38'
     }
 )
 
@@ -176,7 +176,7 @@ foreach ($entry in $matrix) {
 
 $maplibVersions = @{
     debug = '3.1.2.23'
-    release = '3.1.2.37'
+    release = '3.1.2.38'
 }
 
 foreach ($buildType in $maplibVersions.Keys) {

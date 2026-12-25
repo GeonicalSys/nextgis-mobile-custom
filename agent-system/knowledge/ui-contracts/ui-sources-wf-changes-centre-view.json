@@ -61,7 +61,7 @@
           "attempt.repaired"
         ],
         "forbids": [],
-        "sha256": "73a7e3009216c2f9cb51b90bc9af39bde584d6ddaf136de75ddfdf1a43b8ee05"
+        "sha256": "165a0481f0dd9b438ebdc0b80c6824b7c76c760d12c98e1cb8e50293bac59f7c"
       }
     },
     "review-20261126-release229": {
@@ -78,6 +78,10 @@
     "review-sync04-ux04-20261220": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "The latest attempt is localized separately from the full clock and history. Upload-only, single-layer, incomplete and cancelled runs never claim a full exchange. Existing item actions and project holds remain visible."
+    },
+    "review-20261225-auto": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 73a7e3009216c2f9cb51b90bc9af39bde584d6ddaf136de75ddfdf1a43b8ee05. Экран показывает операции, время успеха, числа подтверждений и состояние копии без ввода ID и разрешения повтора."
     }
   },
   "relations": [],

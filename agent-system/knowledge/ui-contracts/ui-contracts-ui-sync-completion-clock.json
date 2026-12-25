@@ -70,7 +70,7 @@
         "widgets": [
           "info"
         ],
-        "meaning": "Показано время полного обмена видимого workspace из ProjectSyncState. Для точного SharedPreferences owner и canonical project key текущий процесс сохраняет подтверждённое значение; новая попытка публикуется через API только после commit=true. Эта process-view защита не доказывает состояние physical XML/backup или fresh-process reload.",
+        "meaning": "Показано время полного обмена видимого workspace из ProjectSyncState. Для точного SharedPreferences owner и canonical project key текущий процесс сохраняет подтверждённое значение; новая попытка публикуется через API только после commit=true. Эта process-view защита не доказывает состояние physical XML/backup или fresh-process reload. Отдельная граница следующего чтения сохраняется по времени начала прохода. Она не изменяет подпись последнего успешного обмена.",
         "value_origin": "Visible MapBase.getActiveInstance path → ProjectSyncState.lastComplete canonical-path UUID key → confirmed owner.clocks; при первом чтении без shield — raw getLong с повторной проверкой shield. Sole production writer ProjectSyncRunner.markComplete находится после full-project, pair-ACK, final-child-drain, cleanup и final generation/interruption gates.",
         "units": "Хранимое время — Unix milliseconds; ControlHelper форматирует dd MMM и HH:mm с Locale.getDefault и default timezone, без года/секунд и без относительной давности.",
         "updates": [
