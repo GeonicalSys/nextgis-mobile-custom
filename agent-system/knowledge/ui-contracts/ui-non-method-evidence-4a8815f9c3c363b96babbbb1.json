@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261225-checks16": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin 5bd9ff638680be46def48ea7b55c06cb5d27e18d08ab392169815699cffce209. Для числовых и текстовых полей проверены явный JSON null, ноль, пустая строка и отсутствие поля. Старое преобразование используется только при чтении сохранённой операции. Импорт слоя, различение источника ошибки HTTP, разрешение первой отправки, защита очереди и фильтр района сохраняют прежние условия. На изолированном слое Azimuth проверены тело отправки и чтение с сервера, а в PostGIS проверена история."
+    },
     "review-20261220-attempt": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin 1e9fb6003a6517788e73d69b130aed7058589b441e4171fe21ecd6dfcd99bda1. The only new observer snapshots nonempty ready queues before HTTP. No change to feature identity, permissions, server writes or local acknowledgement."
@@ -52,7 +56,7 @@
           "UI-SYNC-FAILURE-MESSAGES",
           "UI-LAYER-IMPORT-ERROR-MESSAGES"
         ],
-        "sha256": "5bd9ff638680be46def48ea7b55c06cb5d27e18d08ab392169815699cffce209"
+        "sha256": "40390ed6e28795210c83601d76dda94aafdfdb64dcab3934abb088c7760789b4"
       }
     },
     "review-20261220-photo": {

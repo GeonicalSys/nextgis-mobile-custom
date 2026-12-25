@@ -23,6 +23,7 @@ public final class DiagnosticsRetryWorker extends Worker {
             boolean complete=artifacts==null||artifacts.retry();
             if(ProductionTelemetry.enabled()&&artifacts==null)complete=false;
             if(Sentry.isEnabled()) {
+                SyncAttemptDiagnostics.replay(getApplicationContext());
                 SentryOptions options=Sentry.getCurrentScopes().getOptions();
                 if(AppDiagnostics.hasPendingReports(options))AppDiagnostics.retryPendingReports(options);
                 complete&=!AppDiagnostics.hasPendingReports(options);

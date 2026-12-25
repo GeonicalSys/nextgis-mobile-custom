@@ -8321,7 +8321,7 @@
         "UI-SYNC-FAILURE-MESSAGES",
         "UI-LAYER-IMPORT-ERROR-MESSAGES"
       ],
-      "sha256": "5bd9ff638680be46def48ea7b55c06cb5d27e18d08ab392169815699cffce209"
+      "sha256": "40390ed6e28795210c83601d76dda94aafdfdb64dcab3934abb088c7760789b4"
     },
     {
       "repository": "maplib",
@@ -8420,7 +8420,7 @@
       "contract_ids": [
         "UI-SYNC-COMPLETION-CLOCK"
       ],
-      "sha256": "b71ad8a1497d692606e462b8668b2f1bc6279a87c4bbfcabc0a251ca9fce012b"
+      "sha256": "d65d63480b404d9448a2c16162a0efd0e984e8e5255d16376987a7f8f7d30212"
     },
     {
       "repository": "maplibui",

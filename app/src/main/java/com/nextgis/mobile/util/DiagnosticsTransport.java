@@ -54,7 +54,8 @@ final class DiagnosticsTransport implements ITransport {
 
     @Override public void send(SentryEnvelope envelope, Hint hint) {
         boolean cached = HintUtils.hasType(hint, Cached.class);
-        if (!cached) {
+        boolean journaled = HintUtils.hasType(hint, SyncAttemptDiagnostics.PendingAttempt.class);
+        if (!cached && !journaled) {
             // This is an error path, not a per-frame/GPS path. SDK envelope persistence is bounded
             // and completes before capture returns, even if the process dies before HTTP starts.
             boolean stored = cache.storeEnvelope(envelope, hint);
@@ -129,7 +130,12 @@ final class DiagnosticsTransport implements ITransport {
         } finally {
             if (connection != null) connection.disconnect();
             // Cached/NDK outbox files are acknowledged/deleted by their SDK directory processor.
-            if (!cached && (success || !retry)) cache.discard(envelope);
+            if (HintUtils.hasType(hint, SyncAttemptDiagnostics.PendingAttempt.class)) {
+                // The attempt JSON survives a 503, process termination and an archive-only
+                // acknowledgement. Replaying two independent caches would double-send it.
+                if (success) HintUtils.runIfHasType(hint, SyncAttemptDiagnostics.PendingAttempt.class,
+                        delivery -> delivery.delivered(envelope.getHeader().getEventId()));
+            } else if (!cached && (success || !retry)) cache.discard(envelope);
             complete(hint, success, retry);
         }
     }

@@ -23,6 +23,10 @@
     "retention": "Retain source versions and projections until whole-migration acceptance and lifecycle review."
   },
   "facets": {
+    "review-20261225-checks16": {
+      "role": "semantic_review_and_preserved_consumers",
+      "value": "Previous pin b71ad8a1497d692606e462b8668b2f1bc6279a87c4bbfcabc0a251ca9fce012b. Проверено сохранение счётчиков последней отправки при пустом повторе того же проекта. Ошибка, исправленная операция, новая отправка и полная синхронизация публикуют собственную сводку. Состав ключа, порядок конкурирующих записей и подтверждение времени полного обмена не менялись. На A56 после остановки с двумя ожидающими вложениями подтверждён итог 2 из 2 до и после перезапуска."
+    },
     "review-20261220-attempt": {
       "role": "semantic_review_and_preserved_consumers",
       "value": "Previous pin f60f79eca4be45d21c497bcf0994b0085597270a33b27d80ad041778323eeca6. Count distinct ready objects and new file associations per layer. Unknown plans on older receipts remain unknown. Clock publication code unchanged."
@@ -51,7 +55,7 @@
         "contract_ids": [
           "UI-SYNC-COMPLETION-CLOCK"
         ],
-        "sha256": "b71ad8a1497d692606e462b8668b2f1bc6279a87c4bbfcabc0a251ca9fce012b"
+        "sha256": "d65d63480b404d9448a2c16162a0efd0e984e8e5255d16376987a7f8f7d30212"
       }
     },
     "review-sync04-ux04-20261220": {

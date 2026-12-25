@@ -50,6 +50,26 @@ public class SyncAttemptDiagnosticsTest {
         assertEquals("partial",SyncAttemptDiagnostics.outcome(false,total.hasError(),total.stats.numInserts > 0));
     }
 
+    @Test public void compactCausesSurviveLargeProjectSnapshotsInOriginalOrder() throws Exception {
+        JSONObject record = new JSONObject().put("attempt_id", java.util.UUID.randomUUID().toString())
+                .put("outcome", "failed").put("current_pair", new JSONObject().put("data", "x".repeat(24000)));
+        for (int code : new int[]{503,403,422}) SyncAttemptDiagnostics.addWarning(record,
+                new JSONObject().put("phase","exchange").put("http_status",code).put("request_id","req-" + code));
+        SentryEvent result = AppDiagnostics.sanitize(SyncAttemptDiagnostics.event(record, "failed"));
+        Map<?, ?> attempt = (Map<?, ?>) result.getContexts().get("sync_attempt");
+        assertEquals(3, attempt.get("warnings"));
+        java.util.List<?> causes = (java.util.List<?>) attempt.get("warning_causes");
+        assertEquals(3, causes.size());
+        int index = 0;
+        for (int code : new int[]{503,403,422}) {
+            Map<?, ?> cause = (Map<?, ?>) causes.get(index++);
+            assertEquals(code, cause.get("http_status"));
+            assertEquals("req-" + code, cause.get("request_id"));
+        }
+        assertEquals(503, ((Map<?, ?>) attempt.get("first_warning")).get("http_status"));
+        assertEquals(422, ((Map<?, ?>) attempt.get("last_warning")).get("http_status"));
+    }
+
     @Test public void resultSeparatesNoWorkPartialFailureAndInterruption() {
         assertEquals("success", SyncAttemptDiagnostics.outcome(false, false, false));
         assertEquals("failed", SyncAttemptDiagnostics.outcome(false, true, false));
@@ -139,6 +159,7 @@ public class SyncAttemptDiagnosticsTest {
             assertTrue(envelope.contains("process_ended_without_result"));
             assertTrue(envelope.contains("second-account"));
             assertTrue(envelope.contains("https://second.example"));
+            Sentry.flush(5000);
             assertFalse(file.exists());
         } finally {
             Sentry.close();

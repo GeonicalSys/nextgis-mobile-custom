@@ -246,10 +246,31 @@ public final class SyncAttemptDiagnostics {
     }
 
     private void warning(JSONObject observation) {
+        addWarning(record, observation);
+    }
+
+    static void addWarning(JSONObject record, JSONObject observation) {
         int count = record.optInt("warnings") + 1;
         put(record, "warnings", count);
         if (count == 1) put(record, "first_warning", observation);
         put(record, "last_warning", observation);
+        // The large per-project snapshots can exhaust the envelope budget. Keep a
+        // compact ordered history of causes before them, including intermediate refusals.
+        JSONArray causes = record.optJSONArray("warning_causes");
+        if (causes == null) {
+            causes = new JSONArray();
+            put(record, "warning_causes", causes);
+        }
+        if (causes.length() < 8) {
+            JSONObject reason = new JSONObject();
+            for (String key : new String[]{"phase", "http_status", "transport_code", "resource_id",
+                    "request_id", "request_attempt", "exception_type", "decision", "operation_id"}) {
+                if (observation.has(key)) put(reason, key, observation.opt(key));
+            }
+            causes.put(reason);
+        } else {
+            put(record, "warnings_omitted", count - causes.length());
+        }
     }
 
     synchronized void recovery(com.nextgis.maplib.util.SyncWorkspaceSession.Recovery step) {
@@ -429,7 +450,7 @@ public final class SyncAttemptDiagnostics {
             return;
         }
         if (save()) IO.execute(() -> replay(context));
-        else IO.execute(() -> capture(record, outcome, file::delete));
+        else IO.execute(() -> capture(record, outcome, file::delete, false));
     }
 
     synchronized void abandon() {
@@ -490,7 +511,7 @@ public final class SyncAttemptDiagnostics {
             if (!reportable(previous, outcome)) {
                 file.delete();
             } else if (!outcome.isEmpty()) {
-                capture(previous, outcome, file::delete);
+                capture(previous, outcome, file::delete, true);
             }
         } catch (Exception error) {
             Log.w(TAG, "Cannot replay a sync diagnostic record", error);
@@ -583,7 +604,7 @@ public final class SyncAttemptDiagnostics {
         }
     }
 
-    private static void capture(JSONObject record, String outcome, Runnable ack) {
+    private static void capture(JSONObject record, String outcome, Runnable ack, boolean journaled) {
         try {
             SentryEvent event = event(record, outcome);
             String key = event.getEventId().toString();
@@ -599,7 +620,11 @@ public final class SyncAttemptDiagnostics {
                     submitting.remove(key);
                 }
             };
-            Sentry.captureEvent(event, HintUtils.createWithTypeCheckHint(new Persisted(event.getEventId(), persisted)));
+            // A saved attempt has exactly one durable retry owner. If its last
+            // checkpoint failed, fall back to ordinary SDK envelope persistence.
+            Object delivery = journaled ? new PendingAttempt(event.getEventId(), persisted)
+                    : new Persisted(event.getEventId(), persisted);
+            Sentry.captureEvent(event, HintUtils.createWithTypeCheckHint(delivery));
         } catch (RuntimeException error) {
             Log.w(TAG, "Cannot submit sync diagnostic event", error);
         }
@@ -624,6 +649,7 @@ public final class SyncAttemptDiagnostics {
         event.setMessage(message);
         Map<String, Object> context = new LinkedHashMap<>();
         for (String key : new String[]{"attempt_id", "source", "scope", "stage", "interruption",
+                "outcome", "warnings", "warnings_omitted", "warning_causes", "first_warning", "last_warning",
                 "exit_reason", "exit_status", "ended_ms", "end_time_known", "exit_importance",
                 "exit_category", "exit_pss_kib", "exit_rss_kib",
                 "elapsed_ms", "started_ms", "pairs_planned", "pairs_completed", "pairs_failed", "pairs_without_result",
@@ -637,6 +663,20 @@ public final class SyncAttemptDiagnostics {
         context.put("outcome", outcome);
         event.getContexts().put("sync_attempt", context);
         return event;
+    }
+
+    static final class PendingAttempt {
+        private final SentryId id;
+        private final Runnable ack;
+
+        PendingAttempt(SentryId id, Runnable ack) {
+            this.id = id;
+            this.ack = ack;
+        }
+
+        void delivered(SentryId sent) {
+            if (id.equals(sent)) ack.run();
+        }
     }
 
     private static final class Persisted implements DiskFlushNotification {
